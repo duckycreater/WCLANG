@@ -1,0 +1,14 @@
+
+func get_ptr() -> *int {
+    return null
+}
+
+func main() -> int {
+    let x: int = 42;
+    unsafe {
+       let ptr: *int = get_ptr();
+       let val: int = *ptr; 
+       return val;
+    }
+    return 0
+}

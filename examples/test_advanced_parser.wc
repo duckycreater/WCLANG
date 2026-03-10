@@ -1,0 +1,22 @@
+
+module Graphics {
+    use std::math::*
+    
+    enum Shape {
+        Circle(float),
+        Rectangle { width: float, height: float },
+        Point
+    }
+    
+    async func render(s: Shape) -> bool {
+        match (s) {
+            Shape::Circle => {
+                print("Rendering circle")
+                await load_texture()
+            }
+            Shape::Rectangle => print("Rendering rect")
+            _ => print("Other")
+        }
+        return true
+    }
+}

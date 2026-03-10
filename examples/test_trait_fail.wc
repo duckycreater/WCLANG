@@ -1,0 +1,12 @@
+
+trait Show {
+    func to_string() -> string;
+}
+
+impl Show for int {
+    # Missing to_string implementation
+}
+
+func main() -> int {
+    return 0;
+}

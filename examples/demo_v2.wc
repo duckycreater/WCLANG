@@ -1,0 +1,50 @@
+// WCLANG 2.0 Demo
+// Showcasing AI and Web capabilities
+
+import math
+
+// 1. AI: Tensor Operations
+func ai_demo() {
+    print("--- AI Tensor Demo ---")
+    // New Tensor literal syntax
+    let A = tensor [
+        [1.0, 2.0],
+        [3.0, 4.0]
+    ]
+    let B = tensor [
+        [0.5, 0.5],
+        [1.0, 0.0]
+    ]
+
+    // Matrix Multiplication using '@' operator
+    let C = A @ B 
+    
+    // Pipe operator |>
+    C |> print
+}
+
+// 2. Web: Native Server Block
+server {
+    route "GET" "/hello" {
+        return "Hello from WCLANG 2.0!"
+    }
+
+    route "POST" "/echo" {
+        return "Received POST request"
+    }
+
+    // HTML Literals (simulated string for now)
+    route "GET" "/" {
+        return "<html><body><h1>Welcome to WCLANG Web</h1></body></html>"
+    }
+}
+
+func main() {
+    ai_demo()
+    // Server starts automatically or we could invoke it explicitly if designed that way.
+    // In this design, 'server' block registers routes, runtime starts listener? 
+    // Or maybe we need `server.start(8080)`?
+    // Current runtime implementation has `wc_server_start(port)`.
+    // The codegen would generate a call to `wc_server_start` at end of main or separate thread.
+    print("Server ready on port 8080...")
+}

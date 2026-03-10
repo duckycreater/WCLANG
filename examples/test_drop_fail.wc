@@ -1,0 +1,7 @@
+
+func main() -> int {
+    let x: int = 10;
+    drop(x);
+    let y = x; // Should fail: Variable 'x' has been moved
+    return 0
+}

@@ -1,0 +1,16 @@
+func main() {
+    let x = 10;
+    let s = "hello";
+    let t_x = typeof(x);
+    let t_s = typeof(s);
+    
+    // In v1, typeof returns string name (static type)
+    if t_x == "int" {
+        print("x is int");
+    }
+    
+    // Verify it handles complex types (basic string check)
+    // let arr = [1, 2];
+    // let t_arr = typeof(arr); // "Array<int>" -> check substring?
+    // String matching is primitive but correct for Phase 1.
+}

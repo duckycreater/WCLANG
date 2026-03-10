@@ -1,0 +1,7 @@
+
+func main() -> int {
+    noalloc {
+        let p = new int(10); # Should fail
+    }
+    return 0
+}

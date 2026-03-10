@@ -1,0 +1,9 @@
+@inline
+func add<T>(a: int, b: int) -> int {
+    return a + b
+}
+
+func main() {
+    let x = add::<int>(1, 2);
+    let y = add(3, 4); // Implicit
+}

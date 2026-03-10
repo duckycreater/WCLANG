@@ -1,0 +1,7 @@
+[package]
+name = "test_project"
+version = "0.1.0"
+authors = ["User"]
+
+[dependencies]
+std = "1.0.0"

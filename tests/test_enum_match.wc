@@ -1,0 +1,40 @@
+
+enum Shape {
+    Circle,
+    Rectangle(float, float),
+    Point { x: float, y: float } 
+}
+
+# Generic Enum
+enum Option<T> {
+    Some(T),
+    None
+}
+
+@effect(IO)
+func main() {
+    let s = Shape::Circle;
+    
+    # Match on Enum Constant
+    match s {
+        Shape::Circle => print("It is a circle"),
+        _ => print("Not a circle")
+    }
+
+    # Match on Constructor
+    let r = Shape::Rectangle(10.0, 5.0);
+    match r {
+        Shape::Circle => {},
+        Shape::Rectangle(w, h) => {
+            print("Rect");
+        },
+        _ => {}
+    }
+
+    # Generic Option
+    let o = Option::Some(42);
+    match o {
+        Option::Some(val) => print("Value"),
+        Option::None => print("None")
+    }
+}

@@ -1,0 +1,16 @@
+
+trait Show {
+    func to_string() -> string;
+}
+
+# Assume 'int' is a known type. impl for primitive might be tricky if we don't have a class wrapper, 
+# but TypeChecker resolves 'int' to IntType.
+impl Show for int {
+    func to_string() -> string {
+        return "integer";
+    }
+}
+
+func main() -> int {
+    return 0;
+}

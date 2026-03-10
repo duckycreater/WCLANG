@@ -1,0 +1,6 @@
+
+func main() -> int {
+    let x: int = 10;
+    let y: &mut int = &mut x;
+    return 0
+}

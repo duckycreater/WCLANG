@@ -1,0 +1,1 @@
+﻿[{"rule":"R1_ExclusiveMutable","severity":"error","message":"mutable borrow conflicts with prior shared borrow","span":{"start":[4,1],"end":[7,1]},"explain":{"state_before":"Active shared borrow of `data` from step 3 to 5","state_after":"Invalidated at step 4 due to mutable borrow","fix_hint":"End the shared borrow before starting the mutable borrow"}}]

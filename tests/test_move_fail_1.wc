@@ -1,0 +1,5 @@
+func main() {
+    let x = 100;
+    let y = move(x);
+    let z = x; // Error: Variable 'x' is already moved
+}

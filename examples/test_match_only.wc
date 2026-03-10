@@ -1,0 +1,6 @@
+
+func main() {
+    match (x) {
+        Shape::Circle => print("Circle")
+    }
+}

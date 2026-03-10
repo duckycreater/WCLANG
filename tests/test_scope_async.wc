@@ -1,0 +1,19 @@
+async func async_op(v: int) -> int {
+    # Implicitly returns Promise<int>
+    return v; 
+}
+
+func main() {
+    scope {
+        let x = 10;
+        // print(x);
+        let y = x + 1;
+    }
+    // x is not visible here, checking would fail
+}
+
+async func load(val: int) -> int {
+    let p: Promise<int> = async_op(val); 
+    let res = await p;
+    return await 5; 
+}

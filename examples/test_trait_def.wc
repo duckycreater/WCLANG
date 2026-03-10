@@ -1,0 +1,8 @@
+
+trait Show {
+    func to_string() -> string;
+}
+
+func main() -> int {
+    return 0;
+}

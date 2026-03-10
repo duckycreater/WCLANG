@@ -1,0 +1,6 @@
+// Test Immutability Logic V2
+func main() -> int {
+    let x: int = 42;
+    x = 100; // Error: Cannot assign to immutable variable 'x'
+    return 0;
+}

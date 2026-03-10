@@ -1,0 +1,7 @@
+class A {
+    var x: int;
+    func f() {
+        let b = (this.x);
+        let c = (1 @ this.x);
+    }
+}

@@ -1,0 +1,10 @@
+
+func get_ptr() -> *int {
+    return null
+}
+
+func main() -> int {
+    let ptr: *int = get_ptr();
+    let val: int = *ptr; # Error: Dereference of raw pointer requires 'unsafe' block
+    return 0
+}

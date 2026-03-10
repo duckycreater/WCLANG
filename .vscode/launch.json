@@ -1,0 +1,40 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "WC: run current file (Python CLI)",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}\\src\\frontend\\cli.py",
+      "args": ["run", "${file}"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "WC: REPL",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}\\src\\frontend\\cli.py",
+      "args": ["repl"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "WC: run via cargo (wc.exe)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}\\target\\debug\\wc.exe",
+      "args": ["run", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false
+    },
+    {
+      "name": "WC Extension: Extension Host",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}\\ide\\vscode-wc"
+      ]
+    }
+  ]
+}

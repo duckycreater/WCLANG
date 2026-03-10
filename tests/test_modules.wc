@@ -1,0 +1,9 @@
+module Lib {
+    export func public_op() -> int { return 42; }
+    func private_op() -> int { return 0; }
+}
+
+func main() {
+    let x = Lib::public_op();
+    // let y = Lib::private_op(); // Uncommenting this should fail
+}

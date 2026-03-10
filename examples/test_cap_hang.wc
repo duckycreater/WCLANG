@@ -1,0 +1,2 @@
+capability net, gpu;
+func main() -> int { return 0; }

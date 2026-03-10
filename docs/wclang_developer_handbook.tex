@@ -1,0 +1,298 @@
+\documentclass[11pt,a4paper]{book}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath, amsthm, amssymb}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{tabularx}
+\usepackage{booktabs}
+
+\geometry{
+    a4paper,
+    total={170mm,257mm},
+    left=25mm,
+    right=25mm,
+    top=25mm,
+    bottom=25mm,
+}
+
+% Code highlighting setup tailored for WClang
+\definecolor{wcbg}{rgb}{0.96,0.96,0.98}
+\definecolor{wckeyword}{rgb}{0.13,0.13,0.8}
+\definecolor{wccomment}{rgb}{0.25,0.5,0.35}
+\definecolor{wcstring}{rgb}{0.8,0.3,0.1}
+
+\lstdefinestyle{wcstyle}{
+    backgroundcolor=\color{wcbg},   
+    commentstyle=\color{wccomment}\itshape,
+    keywordstyle=\color{wckeyword}\bfseries,
+    numberstyle=\tiny\color{gray},
+    stringstyle=\color{wcstring},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=10pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4,
+    morekeywords={func, let, var, mut, typeof, print, if, else, return, class, struct, import, true, false, null, int, string, float, bool, public, private, protected, extends, implements, interface, override, new, unsafe, volatile, tensor, html, in, while, for, break, continue, match}
+}
+\lstset{style=wcstyle}
+
+\title{\Huge \textbf{Sổ Tay \& Đặc Tả Ngôn Ngữ WClang} \\ \vspace{0.7cm} \Large \textit{Bách Khoa Toàn Thư Về Ngữ Pháp, Kiến Trúc Compiler \& Triết Lý Cốt Lõi (Phiên bản Toàn Diện Cấp Chuyên Gia)}}
+\author{\textbf{duckycreator}}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\frontmatter
+\tableofcontents
+\newpage
+
+\chapter{Lời Nói Đầu}
+Cuốn Sổ tay này là tài liệu tham khảo tối cao (Ultimate Specification) cho ngôn ngữ lập trình WClang. WClang không đơn thuần là một công cụ tạo ra mã máy hay một bộ phân tích định tuyến cú pháp; nó là kết tinh của một lý tưởng: \textbf{sự thống nhất tuyệt đối giữa năng suất lập trình đa hệ chuẩn (Universal Syntax) và tính xác đáng toán học của hệ thống bộ nhớ (Formal Correctness).}
+
+Tài liệu này không chỉ hướng dẫn bạn cách viết code. Nó mổ xẻ từng hệ thống con của trình biên dịch WClang, giải nghĩa từng Abstract Syntax Tree (AST) node, chứng minh các phương trình của Explainable Memory Safety Engine (EMSE), và định nghĩa toàn bộ Standard Library. 
+
+\mainmatter
+
+% =======================================================
+\chapter{Mệnh Đề Cốt Lõi \& Triết Lý Thiết Kế}
+Sự ra đời của WClang bắt nguồn từ một bài toán muôn thuở: Các ngôn ngữ kịch bản (Python, JavaScript) mang lại tốc độ phát triển cực cao nhưng tiềm ẩn rủi ro sụp đổ hệ thống lúc runtime. Các ngôn ngữ lập trình hệ thống (Rust, C++) mang lại độ an toàn và hiệu suất, nhưng lại sở hữu đường cong học tập dốc đứng và bộ báo lỗi khó hiểu. WClang giải quyết vấn đề bằng \textbf{Toán Học Giảng Giải (Explainable Formalism)}.
+
+\section{Ba Bất Biến Nền Tảng (The Three Formal Axioms)}
+Trình biên dịch WClang hoạt động như một cỗ máy chứng minh định lý. Mã nguồn của bạn chỉ được chấp nhận nếu nó tuân thủ vô điều kiện 3 Tiên đề Bộ nhớ sau:
+
+\begin{tcolorbox}[colback=blue!5!white,colframe=blue!75!black,title=Định Lý 1: Độc Tôn Trạng Thái Đột Biến (AXIOM-1\_EXCLUSIVITY)]
+Tại bất kỳ một Node nào trên Đồ thị Luồng điều khiển (CFG), trạng thái bộ nhớ $S$ chỉ được phép chứa \textbf{chính xác 1} tham chiếu đột biến (Mutable) HOẶC \textbf{vô hạn} tham chiếu chia sẻ (Shared).
+$$ \forall b_1, b_2 \in B_{active} : (b_1.\text{kind} = \text{Mut}) \implies (b_2 = b_1 \lor b_1 \cap b_2 = \emptyset) $$
+\textbf{Sứ mệnh:} Triệt tiêu hoàn toàn khả năng Data Race và Iterator Invalidation. Nếu một biến đang bị mượn để ghi (`\&mut`), không một luồng hay hàm nào khác được phép đọc nó cho đến khi quyền ghi kết thúc.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=red!5!white,colframe=red!75!black,title=Định Lý 2: Sự Tuyệt Diệt Của Quyền Sở Hữu (AXIOM-2\_MOVE\_SEMANTICS)]
+Một thực thể $X$ chỉ có duy nhất một Memory Owner. Khi quyền sở hữu này bị chuyển giao (Move), trạng thái sở hữu của biến gốc biến mất hoàn toàn.
+$$ Move(X \to Y) \implies O_{state}(X) = \bot $$
+\textbf{Sứ mệnh:} Ngăn chặn triệt để Use-After-Free và Double-Free. Bạn không thể sử dụng một món đồ mà bạn đã sang tên. WClang không cần Garbage Collector vì bản thân CFG đã biết chính xác lúc nào biến hết hạn.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=green!5!white,colframe=green!75!black,title=Định Lý 3: Tính Minh Bạch Vòng Đời (AXIOM-3\_LIFETIME\_BOUNDS)]
+Một khoản mượn $B$ từ chủ thể $X$ không bao giờ được phép tồn tại lâu hơn chủ thể $X$.
+$$ Lifetime(B) \subseteq Lifetime(X) $$
+\textbf{Sứ mệnh:} Cấm chỉ những con trỏ lạc (Dangling Pointers) trỏ vào không gian stack đã bị thu hồi. 
+\end{tcolorbox}
+
+\section{Khế Ước Báo Lỗi 3T (The Diagnostic Contract)}
+WClang phản đối mạnh mẽ các câu lệnh báo lỗi như \texttt{Cannot borrow as mutable}. Mọi lỗi bộ nhớ trong WClang đều được áp dụng Khế Ước 3T, cấu trúc hóa thành văn bản rõ ràng hoặc hệ thống JSON:
+\begin{enumerate}
+    \item \textbf{Timeline (Thời Điểm):} Giao điểm Node CFG xảy ra xung đột.
+    \item \textbf{Tracking State (Tiền Trạng Thái):} Ký ức của EMSE về trạng thái bộ nhớ \textit{trước đó} (vd: Khoản mượn đọc đã bắt đầu ở dòng 4).
+    \item \textbf{The Broken Axiom (Tiên Đề Vi Phạm):} Báo cáo rõ Định lý Toán học nào đã bị chà đạp.
+\end{enumerate}
+
+% =======================================================
+\chapter{Kiến Trúc Máy Cơ Cấu (Compiler Architecture)}
+
+\section{Giai đoạn 1: Lexical Analysis (Quét Từ Vựng)}
+WClang sở hữu một Lexer quét luồng ký tự với độ nén cực cao. Bảng băm (HashMap) nội bộ hỗ trợ hơn 40 từ khóa Đa Hệ Chuẩn:
+\begin{itemize}
+    \item \textbf{Core:} \texttt{let, var, mut, func, return, if, else}
+    \item \textbf{Control:} \texttt{while, for, break, continue, match}
+    \item \textbf{Types:} \texttt{int, string, bool, float, tensor, html}
+    \item \textbf{OOP:} \texttt{class, public, private, extends, interface, new}
+    \item \textbf{Low-level:} \texttt{unsafe, volatile} (\&, *, \_)
+\end{itemize}
+
+\section{Giai đoạn 2: Parsing \& AST Builder (Phân Tích Cú Pháp)}
+Sử dụng thuật toán \textbf{Recursive Descent Parsing}, WClang ánh xạ Token thành các AST Nodes (`Expr`, `Stmt`).
+Thuật toán phân độ ưu tiên toán tử (Pratt Parsing algorithm logic) đảm bảo:
+1. Operations trong ngoặc `()`.
+2. Unary: `-`, `!`, `&`, `*`.
+3. Nhập môn Toán học: `*`, `/`, `%` (Độ ưu tiên 8).
+4. Cộng Trừ: `+`, `-` (Độ ưu tiên 7).
+5. So Sánh: `<`, `>`, `<=`, `>=` (Độ ưu tiên 5).
+6. Bình Vực (Equality): `==`, `!=` (Độ ưu tiên 4).
+
+\section{Giai đoạn 3: EMSE \& Alias Analysis (Công Động Cơ Học Bộ Nhớ)}
+AST được chuyển hóa thành \textbf{Control Flow Graph (CFG)}. 
+EMSE khởi tạo `BorrowTracker`. Mỗi khi phân tích một câu lệnh, nó đẩy một `BorrowInterval(start\_step, end\_step, kind)` vào Tracker. Tại giai đoạn `AliasAnalysis::check\_conflicts`, thuật toán chéo hóa không gian sẽ kiểm tra xem có bất kỳ sự kiện nào vi phạm Tiên đề 1, 2, 3 hay không. 
+Nếu vi phạm, cấu trúc `CounterExample` ra đời. Nếu hoàn hảo, `SafetyCertificate` được xuất trình.
+
+\section{Giai đoạn 4: Native AST Interpreter (Bộ Thông Dịch Nội Nhúng)}
+`src/backend/interpreter.rs` chứa một lõi thông dịch độc lập. Nó nhận AST sau khi được chứng minh an toàn và tiến hành chạy lệnh thông qua một `Environment` đệ quy để xử lý Scope của biến. Tốc độ cao, không cần tốn thời gian biên dịch sang Assembly/C++.
+
+% =======================================================
+\chapter{Cú Pháp Hệ Chuẩn Nhất Vị (The Universal God Language)}
+WClang cung cấp sức mạnh biểu đạt vô hạn khi hợp nhất toàn bộ các tinh hoa ngôn ngữ.
+
+\section{Hệ Thống Biến Số \& Kiểu Cầm Kịch}
+\subsection{Tính Bất Biến (Immutability)}
+WClang mặc định chống lại trạng thái thay đổi.
+\begin{lstlisting}[language=C]
+    let base_damage = 500;
+    // base_damage = 600; // COMPILATION PANIC: Immutable variable modified!
+\end{lstlisting}
+
+Để được phép thay đổi, bạn phải minh bạch ý đồ với `var mut`:
+\begin{lstlisting}[language=C]
+    var mut health_pool: int = 1500;
+    health_pool = health_pool - base_damage; // Hợp lệ
+\end{lstlisting}
+
+\subsection{Cấu trúc kiểu dữ liệu \& Mảng Cắt (Array Slicing)}
+Hỗ trợ List comprehensions tĩnh, Mảng động đa chiều và Cú pháp cắt (Slicing) của Python.
+\begin{lstlisting}[language=Python]
+    let timeline = [1990, 1995, 2000, 2005, 2010];
+    let modern_era = timeline[2:5]; // [2000, 2005, 2010]
+    
+    // Khai báo Dictionary JSON trực tiếp
+    let payload = {
+        "user_id": 9921,
+        "token": "aX8bK9",
+        "is_admin": false
+    };
+\end{lstlisting}
+
+\section{Lập Trình Hướng Đối Tượng (OOP) Chuẩn Enterprise}
+Cung cấp khả năng định hình Domain Logic chặt chẽ như Java/C\#.
+\begin{lstlisting}[language=Java]
+    public interface IRenderable {
+        func render() -> html;
+    }
+    
+    public class UIComponent implements IRenderable {
+        private let node_id = "root_div";
+        public var mut is_visible = true;
+        
+        public func toggle() {
+            this.is_visible = !this.is_visible;
+        }
+        
+        public override func render() -> html {
+            if this.is_visible {
+                return html<div id="root_div">Rendered</div>;
+            }
+            return html<div style="display:none">Hidden</div>;
+        }
+    }
+    
+    let comp = new UIComponent();
+    comp.toggle();
+\end{lstlisting}
+
+\section{Native AI \& Declarative UI (Thế Hành Tương Lai)}
+WClang là ngôn ngữ đầu tiên coi Toán Học Học Sâu (Deep Learning Tensor) và Giao Diện Trực Quan (DOM HTML) là CẤU TRÚC GỐC của ngôn ngữ, tương đương với Integer hay String.
+
+\begin{lstlisting}[language=C]
+    // Tensor Toán Học
+    let weights = tensor[[0.5, -0.2], [0.1, 0.9]];
+    let bias = tensor[0.1, 0.1];
+    let normalized = (weights * 2.0) + bias; // Toán tử nạp chồng cho Tensor!
+
+    // Declarative HTML (Thay thế JSX)
+    func Dashboard(user_name: string) -> html {
+        let view = html<div class="dashboard shadow-lg">
+            <h1>Welcome to WClang System, {user_name}!</h1>
+            <p>Your processes are optimal.</p>
+        </div>;
+        return view;
+    }
+\end{lstlisting}
+DOM Tree trong WClang được AST xử lý dưới dạng `HtmlLiteral` Node, điều này có nghĩa compiler lập tức phát hiện nếu bạn quên đóng thẻ (ví dụ `<div></h1>`), bắt lỗi ngay từ khâu gõ code, điều mà Javascript thông thường không làm được nếu không có linter cực nặng!
+
+\section{C \& C++: Kiểm Soát Con Trỏ Cấp Thấp}
+Khi cần hiệu năng siêu cấp độ phần cứng (như lập trình Nhúng, viết Driver), bạn cần qua khỏi mắt của EMSE bằng khối `unsafe`.
+\begin{lstlisting}[language=C]
+    func memory_hack() {
+        let x = 404;
+        unsafe {
+            volatile let ptr = &x;     // Gắn chặt vào vật lý, tránh tối ưu quá mức
+            let raw_value = *ptr;      // Cố tình giải tham chiếu raw
+            print(to_string(raw_value)); 
+        }
+    }
+\end{lstlisting}
+
+
+% =======================================================
+\chapter{Chuẩn Giao Tiếp Hệ Thống (VS Code \& LSP \& Agent)}
+
+WClang sinh ra để làm trung tâm của một công cụ (Toolchain) chứ không phải chỉ là một compiler tách rời.
+
+\section{Hệ Thống Diagnostic JSON (LSP Integration)}
+Khi VS Code chạy WClang dưới background, nó sẽ chèn cờ `--lsp`. WClang sẽ tắt vĩnh viễn hệ thống ghi ASCII nghệ thuật và serialize Memory Faults thành JSON:
+\begin{lstlisting}[language=json]
+[
+  {
+    "rule": "AXIOM-1_EXCLUSIVITY",
+    "severity": "error",
+    "message": "mutable borrow conflicts with prior shared borrow",
+    "span": { "start": [4, 1], "end": [7, 1] },
+    "explain": {
+      "state_before": "Active shared borrow of `data` from step 3 to 5",
+      "state_after": "Invalidated at step 4 due to mutable borrow",
+      "fix_hint": "End the shared borrow before starting the mutable borrow"
+    }
+  }
+]
+\end{lstlisting}
+VS Code, bằng chuẩn chung, sẽ đọc file JSON này, dịch `"span"` ra chính tả, và bôi gạch đít đỏ (squiggly lines) đồng thời nhúng `explain` vào Hover tooltip. Lập trình viên nhận lỗi toán học trực tiếp trên Editor!
+
+Nếu an toàn, nó trả về Authentication Certificate:
+\begin{lstlisting}[language=json]
+{"function":"main","rules_checked":["AXIOM-1_EXCLUSIVITY","AXIOM-2_MOVE_SEMANTICS"],"status":"safe"}
+\end{lstlisting}
+
+\section{VS Code Extension (duckycreator/wclang)}
+Cài file `wclang-1.0.0.vsix`. Extension bao gồm:
+\begin{itemize}
+    \item \texttt{language-configuration.json}: Khai báo regex để ngắt dòng, auto-indent khi ấn Enter trong ngoặc nhọn `\{\}`.
+    \item \texttt{wclang.tmLanguage.json}: Ngữ pháp tô màu Semantic theo chuẩn TextMate cho chủ đề tối (Dark Theme) làm nổi bật toàn bộ hơn 40 Token của WClang Universal Syntax.
+\end{itemize}
+
+\section{Trợ Lý Trình Biên Dịch Cấp Tướng (Agentic Assistant)}
+Lệnh cứu chuộc tuyệt đối: `wclang fix <file.wc>`. Khi lệnh này khởi chạy, một đối tượng `AgenticAssistant` nội tại được khởi tạo. Nó phân tích lỗi cú pháp (cột, hàng) kết hợp với file mã nguồn để đưa ra Heuristic Fix (Sửa chữa thực nghiệm):
+\begin{quote}
+\textit{Ví dụ:} Bạn gõ `let x = 5` (quên chấm phẩy).
+Parser ném lỗi `Expect ';'`.
+Agent nạp lỗi, in ra: 
+\textcolor{green}{>> Agentic Assistant: Lỗi thiếu dấu phẩy. Gợi ý thay thế dòng 1 thành `let x = 5;`. Bạn có muốn tôi tự động apply không?}
+\end{quote}
+
+% =======================================================
+\chapter{Thư Viện Tiêu Chuẩn Nền Tảng (Standard Library API)}
+Để giúp hệ thống đạt trạng thái Turing Complete trên Native Interpreter, WClang cung cấp các API nền tảng:
+
+\begin{tabularx}{\textwidth}{|l|l|X|}
+    \hline
+    \textbf{Function} & \textbf{Signature} & \textbf{Description} \\ \hline
+    \texttt{print} & \texttt{(expr: Any) -> void} & Chuyển đổi mọi biểu thức thành chuẩn STDOUT. Quá tải nạp chồng chuỗi trực tiếp. \\ \hline
+    \texttt{input} & \texttt{(prompt: string) -> string} & Chặn tiểu trình OS, yêu cầu IO Console từ người dùng. Trả về STDIN String. \\ \hline
+    \texttt{to\_int} & \texttt{(val: string) -> int} & Phân giải chuỗi thành Int-32. Kích hoạt Panic nếu chuỗi chứa Non-Numeric (Phòng chống Injection). \\ \hline
+    \texttt{to\_string} & \texttt{(val: Any) -> string} & Giải nén cấu trúc đối tượng về dạng hiển thị văn bản (Stringification).\\ \hline
+    \texttt{len} & \texttt{(val: string/array) -> int} & Thuật toán độ phức tạp $O(1)$ trả về quy mô của tập hợp dữ liệu. \\ \hline
+\end{tabularx}
+
+\vspace{2cm}
+\begin{center}
+    \textbf{\Large Tương Lai Của Công Nghệ Biên Dịch} \\
+    \vspace{0.5cm}
+    \textit{WClang không sinh ra để cạnh tranh với các ngôn ngữ cũ. Nó sinh ra để khai sáng cách chúng ta nhìn nhận Cấu Trúc Kiểm Soát Bộ Nhớ Thông Minh, làm mờ đi ranh giới giữa một Lập Trình Viên Web và một Lập Trình Viên Hệ Thống.} \\
+    \vspace{1cm}
+    $\sim$ \textbf{The WClang Engineering Team}
+\end{center}
+
+\end{document}

@@ -1,0 +1,8 @@
+func main() {
+    let message = "Hello, World!";
+    
+    // Test EMSE S-Grade: Trình biên dịch sẽ cấp Certificate cho file này
+    let ref_msg = message; 
+
+    print(message);
+}

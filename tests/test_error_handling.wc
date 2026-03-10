@@ -1,0 +1,19 @@
+
+@effect(IO, throws)
+func fails_sometimes(bad: bool) -> int {
+    if bad {
+        throw "Error occurred";
+    }
+    return 100;
+}
+
+@effect(IO)
+func main() {
+    # Try/Catch Expression
+    let result = try {
+        # potentially failing code
+        fails_sometimes(true);
+    } catch (e) {
+        0; # recover
+    }
+}

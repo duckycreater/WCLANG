@@ -1,0 +1,111 @@
+warning: unused import: `std::fmt`
+ --> src\frontend\ast.rs:1:5
+  |
+1 | use std::fmt;
+  |     ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Span`
+ --> src\cfg\cfg.rs:1:60
+  |
+1 | ...de, Span};
+  |        ^^^^
+
+warning: unused import: `std::fmt`
+ --> src\tools\agent.rs:3:5
+  |
+3 | use std::fmt;
+  |     ^^^^^^^^
+
+warning: unused variable: `start_pos`
+   --> src\frontend\lexer.rs:191:17
+    |
+191 | ...et start_pos = ...
+    |       ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_start_pos`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `i`
+   --> src\frontend\lexer.rs:281:22
+    |
+281 | ...r (i, ch) i...
+    |       ^ help: if this is intentional, prefix it with an underscore: `_i`
+
+warning: value assigned to `message` is never read
+  --> src\tools\agent.rs:13:9
+   |
+13 | ...ub message: S...
+   |       ^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `src` is never read
+  --> src\tools\agent.rs:15:9
+   |
+15 |     pub src: Na...
+   |         ^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `span` is never read
+  --> src\tools\agent.rs:17:9
+   |
+17 |     pub span: S...
+   |         ^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `message` is never read
+  --> src\tools\agent.rs:13:9
+   |
+13 | ...ub message: S...
+   |       ^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `suggestion` is never read
+  --> src\tools\agent.rs:18:9
+   |
+18 | ...ub suggestion: O...
+   |       ^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `suggestion` is never read
+  --> src\tools\agent.rs:36:30
+   |
+36 | ... = String::new();
+   |       ^^^^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: method `peek_nth` is never used
+  --> src\frontend\parser.rs:23:8
+   |
+10 | impl Parser {
+   | ----------- method in this implementation
+...
+23 |     fn peek_nth(&s...
+   |        ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `wc_compiler` (lib) generated 18 warnings (6 duplicates) (run `cargo fix --lib -p wc_compiler` to apply 5 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running `target\debug\wc.exe check --explain tests/test_emse_invalid.wc`
+
+CounterExample {
+  violating_step: 4
+  violating_action: mutable borrow of `data`
+  prior_state: Active shared borrow of `data` from step 3 to 5
+  violated_rule: RULE R1:
+    Exclusive(mutable) ∧ Active(shared) ⇒ violation
+}
+
+💡 Rule Trace Analysis:
+  What: Multiple interfering borrows detected.
+  Why: Rule R1 was violated.
+  How to fix: Decouple the borrows or restrict lifetimes using independent lexical scopes.
+error: process didn't exit successfully: `target\debug\wc.exe check --explain tests/test_emse_invalid.wc` (exit code: 1)

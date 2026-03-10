@@ -1,0 +1,66 @@
+// WCLANG 2.0 - Real World Demo: AI Inference Server
+
+import math
+
+// --- 1. AI: Simple Neural Network Layer ---
+class LinearLayer {
+    var weights: tensor;
+    var bias: tensor;
+
+    func init(in_features: int, out_features: int) {
+        // Initialize random weights (mocked with fixed values for now)
+        this.weights = tensor [
+            [0.5, -0.5],
+            [0.5, 0.5]
+        ];
+        this.bias = tensor [[0.1, 0.1]];
+    }
+
+    func forward(input: tensor) -> tensor {
+        // y = xW + b
+        // Using Pipe operator |> for clean data flow
+        return (input @ this.weights);
+    }
+}
+
+// --- 2. Web: Prediction API ---
+const layer = LinearLayer(2, 2);
+
+server {
+    // API Endpoint: /predict
+    route "POST" "/predict" {
+        // Mocking parsing input from request body
+        // In real app: input = parse_json(request.body)
+        let input = tensor [[1.0, 2.0]];
+        
+        // Run inference
+        let output = layer.forward(input);
+        
+        // Return result
+        return "Prediction: " + output |> toString;
+    }
+
+    // Dashboard
+    route "GET" "/" {
+        return html_dashboard();
+    }
+}
+
+// --- 3. UI: React-like Component ---
+component UserDashboard(name: string) {
+    return "<html><h1>Welcome " + name + "</h1></html>";
+}
+
+// --- 4. Security: Rust-like Unsafe Block ---
+func low_level_op() {
+    unsafe {
+        // Direct memory manipulation simulation
+        print("Executing unsafe low-level code...");
+    }
+}
+
+func main() {
+    print("AI Model loaded.");
+    print("Starting Inference Server on port 8080...");
+    low_level_op();
+}

@@ -1,0 +1,90 @@
+   Compiling wc_compiler v0.1.0 (E:\WClang)
+warning: unused import: `std::fmt`
+ --> src\frontend\ast.rs:1:5
+  |
+1 | use std::fmt;
+  |     ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Span`
+ --> src\cfg\cfg.rs:1:60
+  |
+1 | use crate::frontend::ast::{Expr, Stmt, BlockItem, ASTNode, Span};
+  |                                                            ^^^^
+
+warning: unused import: `std::fmt`
+ --> src\tools\agent.rs:3:5
+  |
+3 | use std::fmt;
+  |     ^^^^^^^^
+
+warning: unused variable: `start_pos`
+   --> src\frontend\lexer.rs:198:17
+    |
+198 |             let start_pos = self.pos;
+    |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_start_pos`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `i`
+   --> src\frontend\lexer.rs:288:22
+    |
+288 |                 for (i, ch) in current_slice[1..].char_indices() {
+    |                      ^ help: if this is intentional, prefix it with an underscore: `_i`
+
+warning: value assigned to `message` is never read
+  --> src\tools\agent.rs:13:9
+   |
+13 |     pub message: String,
+   |         ^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `src` is never read
+  --> src\tools\agent.rs:15:9
+   |
+15 |     pub src: NamedSource<String>,
+   |         ^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `span` is never read
+  --> src\tools\agent.rs:17:9
+   |
+17 |     pub span: SourceSpan,
+   |         ^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `message` is never read
+  --> src\tools\agent.rs:13:9
+   |
+13 |     pub message: String,
+   |         ^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `suggestion` is never read
+  --> src\tools\agent.rs:18:9
+   |
+18 |     pub suggestion: Option<String>,
+   |         ^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `suggestion` is never read
+  --> src\tools\agent.rs:36:30
+   |
+36 |         let mut suggestion = String::new();
+   |                              ^^^^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: `wc_compiler` (lib) generated 17 warnings (6 duplicates) (run `cargo fix --lib -p wc_compiler` to apply 5 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.91s
+     Running `target\debug\wclang.exe run tests/test_universal.wc`
+❌ Parsing failed with errors:
+Expect expression at line 38, col 14
+error: process didn't exit successfully: `target\debug\wclang.exe run tests/test_universal.wc` (exit code: 1)

@@ -1,0 +1,5 @@
+func main() {
+    let a = 10;
+    let r = &a;
+    let b = move(a); // Error: Cannot move 'a' because it is borrowed
+}

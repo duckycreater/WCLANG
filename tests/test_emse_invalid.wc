@@ -1,0 +1,3 @@
+let data = 10;
+let ref1 = data;
+let ref2 = data;

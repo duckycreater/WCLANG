@@ -1,0 +1,45 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "WC: build",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["build"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "WC: run current file",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["run", "--bin", "wc", "--", "run", "${file}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "WC: parse current file",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["run", "--bin", "wc", "--", "parse", "${file}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "WC: AST JSON (current file)",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["run", "--bin", "wc", "--", "ast", "${file}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "WC: check current file",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["run", "--bin", "wc", "--", "check", "${file}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

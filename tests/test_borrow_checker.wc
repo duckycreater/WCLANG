@@ -1,0 +1,21 @@
+func main() {
+    var x = 10;
+    
+    // Scope 1: Shared borrow
+    {
+        let r1 = &x;
+        let r2 = &x; // OK: multiple shared
+        let m = &mut x; // Error: cannot borrow mut while shared
+    }
+    // r1, r2 die here. x is free.
+
+    // Scope 2: Mutable borrow
+    {
+        let m = &mut x;
+        // let r = &x; // Error: cannot borrow shared while mut
+        *m = 20;
+    }
+    // m dies here. x is free.
+    
+    let final_val = x;
+}

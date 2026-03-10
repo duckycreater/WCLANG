@@ -1,0 +1,7 @@
+
+func main() -> int {
+    var x: int = 10;
+    let b1: &mut int = &mut x;
+    let b2: &int = &x; // Should fail
+    return 0
+}

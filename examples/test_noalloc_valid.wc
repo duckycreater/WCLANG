@@ -1,0 +1,13 @@
+
+noalloc func main() -> int {
+    let x: int = 42;
+    # Stack allocation is fine
+    noalloc {
+        let y: int = x + 1;
+    }
+    return 0
+}
+
+func normal() -> *mut int {
+    return new int(10);
+}

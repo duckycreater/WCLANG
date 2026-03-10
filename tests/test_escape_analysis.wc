@@ -1,0 +1,9 @@
+func dangler() -> &int {
+    let x = 42;
+    return &x; // Error: Cannot return reference to local variable 'x'
+}
+
+func main() {
+    let d = dangler();
+    print("Dangler called");
+}

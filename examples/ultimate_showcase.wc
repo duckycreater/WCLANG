@@ -1,0 +1,285 @@
+// =============================================================================
+// WCLANG ULTIMATE LANGUAGE SHOWCASE
+// Demonstrates ALL advanced features:
+// - Memory & Safety (ownership, borrowing, defer, unsafe)
+// - Performance (inline, comptime, noalloc)
+// - Type System (enum, match, pattern matching)
+// - Async & Reactive (async/await, signal, effect)
+// - Metaprogramming (@derive, macro)
+// - Security (sandbox, capability)
+// Author: Nguyen Minh Duc
+// =============================================================================
+
+// === 1. MEMORY & SAFETY ===
+
+// Ownership and Borrowing
+func demonstrate_ownership() {
+    var data = [1, 2, 3, 4, 5];
+    
+    // Immutable borrow
+    let borrowed = &data;
+    print(borrowed);
+    
+    // Mutable borrow
+    let mutable_ref = &mut data;
+    mutable_ref[0] = 100;
+    
+    // Explicit move
+    let moved_data = move(data);
+    // data is now invalid - compile-time error if used
+    
+    // RAII with defer
+    defer {
+        print("Cleanup executed automatically");
+    }
+    
+    // Explicit drop
+    drop(moved_data);
+}
+
+// Unsafe block for low-level operations
+unsafe func raw_memory_access(ptr: *mut int, offset: int) -> int {
+    return *(ptr + offset);
+}
+
+// === 2. TYPE SYSTEM (ADT & Pattern Matching) ===
+
+// Algebraic Data Type (Sum Type)
+enum Result<T, E> {
+    Ok(T),
+    Err(E)
+}
+
+enum Option<T> {
+    Some(T),
+    None
+}
+
+enum Message {
+    Quit,
+    Move { x: int, y: int },
+    Write(string),
+    ChangeColor(int, int, int)
+}
+
+// Pattern matching with exhaustive checking
+func handle_message(msg: Message) -> string {
+    match msg {
+        Message::Quit => {
+            return "Goodbye!";
+        }
+        Message::Move { x, y } => {
+            return "Moving to (" + x + ", " + y + ")";
+        }
+        Message::Write(text) => {
+            return "Writing: " + text;
+        }
+        Message::ChangeColor(r, g, b) => {
+            return "Color: rgb(" + r + ", " + g + ", " + b + ")";
+        }
+    }
+}
+
+// Type alias
+type UserId = int;
+type Callback = (int) -> void;
+
+// === 3. PERFORMANCE ===
+
+// Inline function
+@inline
+func fast_add(a: int, b: int) -> int {
+    return a + b;
+}
+
+// No-inline for debugging
+@noinline
+func debug_print(msg: string) {
+    print("[DEBUG] " + msg);
+}
+
+// Compile-time evaluation
+const BUFFER_SIZE = comptime { 1024 * 64 };
+
+// No-allocation constraint
+@noalloc
+func stack_only_compute(x: int, y: int) -> int {
+    return x * y + x - y;
+}
+
+// Pure function (no side effects)
+@pure
+func mathematical_formula(x: float) -> float {
+    return x * x + 2.0 * x + 1.0;
+}
+
+// === 4. ASYNC & REACTIVE ===
+
+// Async function
+async func fetch_data(url: string) -> Result<string, Error> {
+    let response = await http_get(url);
+    return Result::Ok(response.body);
+}
+
+// Structured concurrency
+async func process_parallel() {
+    let task1 = spawn { compute_heavy_task(1) };
+    let task2 = spawn { compute_heavy_task(2) };
+    
+    let result1 = await task1;
+    let result2 = await task2;
+    
+    print("Results: " + result1 + ", " + result2);
+}
+
+// Reactive signals
+signal count = 0;
+signal name = "Guest";
+
+// Reactive effect (auto-runs when dependencies change)
+effect {
+    print("Count changed to: " + count);
+    update_ui();
+}
+
+// Computed signal
+signal double_count = count * 2;
+
+func increment() {
+    count += 1;  // Automatically triggers effect
+}
+
+// === 5. METAPROGRAMMING ===
+
+// Derive macro
+@derive(Debug, Clone, Serialize)
+struct User {
+    id: UserId,
+    name: string,
+    email: string
+}
+
+// Custom attribute
+@web(method = "GET", path = "/api/users/{id}")
+func get_user(id: UserId) -> User {
+    return database.find_user(id);
+}
+
+// AI attribute
+@ai(model = "gpt-4", temperature = 0.7)
+func generate_text(prompt: string) -> string {
+    // Compiler generates AI inference code
+}
+
+// Macro definition
+macro log!($level, $msg) {
+    print("[" + $level + "] " + timestamp() + ": " + $msg);
+}
+
+// Macro usage
+func example_logging() {
+    log!("INFO", "Application started");
+    log!("ERROR", "Something went wrong");
+}
+
+// === 6. SECURITY ===
+
+// Capability-based access control
+capability fs, net;
+
+func secure_operation() {
+    // Sandboxed execution
+    sandbox {
+        // Only fs and net operations allowed here
+        let data = fs.read_file("config.json");
+        net.send("https://api.example.com", data);
+    }
+}
+
+// No implicit global state
+@pure @sandbox
+func isolated_compute(input: tensor) -> tensor {
+    // Cannot access global variables
+    // Cannot perform I/O
+    return input @ weights;
+}
+
+// === 7. WEB & UI (React-like) ===
+
+component Counter(initial: int) {
+    signal count = initial;
+    
+    effect {
+        document.title = "Count: " + count;
+    }
+    
+    return html {
+        <div className="counter">
+            <h1>Count: {count}</h1>
+            <Button label="+" onClick={() => count += 1} />
+            <Button label="-" onClick={() => count -= 1} />
+        </div>
+    };
+}
+
+component App() {
+    return html {
+        <div className="app">
+            <Counter initial={0} />
+            <UserDashboard user={current_user} />
+        </div>
+    };
+}
+
+// Server with typed routes
+server {
+    route "GET" "/" {
+        return App().render();
+    }
+    
+    route "POST" "/api/increment" {
+        count += 1;
+        return json({ "count": count });
+    }
+}
+
+// === 8. AI / NUMERICAL (MATLAB-like) ===
+
+func neural_network_forward(x: tensor) -> tensor {
+    // MATLAB-like tensor syntax
+    let W1 = tensor randn(784, 256);
+    let W2 = tensor randn(256, 10);
+    
+    // Matrix multiplication with @
+    let h = x @ W1 |> relu;
+    let out = h @ W2 |> softmax;
+    
+    return out;
+}
+
+// Compile-time shape checking
+func type_safe_matmul(a: tensor<float, [M, K]>, b: tensor<float, [K, N]>) -> tensor<float, [M, N]> {
+    return a @ b;  // Shape error caught at compile time!
+}
+
+// === ENTRY POINT ===
+
+func main() -> int {
+    print("╔═══════════════════════════════════════════════════════════╗");
+    print("║         WCLANG - THE ULTIMATE PROGRAMMING LANGUAGE        ║");
+    print("╠═══════════════════════════════════════════════════════════╣");
+    print("║ Features:                                                 ║");
+    print("║  ✓ Memory Safety (Ownership, Borrowing, RAII)            ║");
+    print("║  ✓ Zero-Cost Abstractions (@inline, comptime)            ║");
+    print("║  ✓ Algebraic Data Types (enum, match)                    ║");
+    print("║  ✓ Pattern Matching (exhaustive checking)                ║");
+    print("║  ✓ Async/Await (structured concurrency)                  ║");
+    print("║  ✓ Reactive Signals (signal, effect)                     ║");
+    print("║  ✓ Metaprogramming (@derive, macro!)                     ║");
+    print("║  ✓ Component-Based UI (React-like)                       ║");
+    print("║  ✓ Tensor Computing (MATLAB-like)                        ║");
+    print("║  ✓ Security (sandbox, capability)                        ║");
+    print("╚═══════════════════════════════════════════════════════════╝");
+    
+    return 0;
+}

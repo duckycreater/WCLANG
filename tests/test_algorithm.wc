@@ -1,0 +1,21 @@
+func main() {
+    print("=== Máy Tính Tuổi ===");
+    let year_str = input("Nhập năm sinh của bạn: ");
+    let year = to_int(year_str);
+    
+    let current_year = 2026;
+    let age = current_year - year;
+    
+    if age < 0 {
+        print("Lỗi: Năm sinh không thể lớn hơn năm hiện tại!");
+    } else {
+        print("Tuổi của bạn là: " + to_string(age));
+        
+        let rem = age % 2;
+        if rem == 0 {
+            print("Đây là một số tuổi chẵn.");
+        } else {
+            print("Đây là một số tuổi lẻ.");
+        }
+    }
+}

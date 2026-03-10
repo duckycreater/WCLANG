@@ -1,0 +1,14 @@
+
+trait Show {
+    func to_string() -> string;
+}
+
+impl Show for int {
+    func to_string() -> string {
+        return "int";
+    }
+}
+
+func main() -> int {
+    return 0;
+}

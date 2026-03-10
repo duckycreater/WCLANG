@@ -1,0 +1,14 @@
+@effect(IO)
+func do_io() {
+    print("IO happening");
+}
+
+func pure_func() {
+    do_io(); // Error: 'pure_func' does not have 'IO' effect
+}
+
+@effect(IO)
+func main() {
+    do_io();
+    pure_func();
+}

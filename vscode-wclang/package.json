@@ -1,0 +1,36 @@
+{
+    "name": "wclang",
+    "displayName": "WClang Support",
+    "description": "Language support for WClang including Syntax Highlighting and EMSE.",
+    "version": "1.0.0",
+    "publisher": "duckycreator",
+    "engines": {
+        "vscode": "^1.80.0"
+    },
+    "categories": [
+        "Programming Languages"
+    ],
+    "contributes": {
+        "languages": [
+            {
+                "id": "wc",
+                "aliases": [
+                    "WClang",
+                    "wclang",
+                    "wc"
+                ],
+                "extensions": [
+                    ".wc"
+                ],
+                "configuration": "./language-configuration.json"
+            }
+        ],
+        "grammars": [
+            {
+                "language": "wc",
+                "scopeName": "source.wc",
+                "path": "./syntaxes/wclang.tmLanguage.json"
+            }
+        ]
+    }
+}

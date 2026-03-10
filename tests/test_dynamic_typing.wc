@@ -1,0 +1,8 @@
+func main() {
+    let d: dynamic = 100;
+    let a: any = "hello";
+    let t: string = typeof(d);
+    
+    let ten = tensor [1, 2, 3];
+    let h = html "<div>Simple HTML</div>";
+}

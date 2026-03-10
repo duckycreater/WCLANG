@@ -1,0 +1,7 @@
+
+func main() -> int {
+    let a: string = "hello";
+    let b = move(a);
+    let c = a; // Should fail
+    return 0
+}

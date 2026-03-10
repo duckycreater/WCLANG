@@ -1,0 +1,15 @@
+enum Color {
+    Red,
+    Green,
+    Blue
+}
+
+func main() -> int {
+    let c: Color = Color::Red;
+    match c {
+        Color::Red => { return 1; },
+        Color::Green => { return 2; }
+        // Missing Blue
+    }
+    return 0;
+}

@@ -1,0 +1,9 @@
+func main() {
+    let mut x = 10;
+    {
+        let r1 = &x;
+    }
+    {
+        let m = &mut x;
+    }
+}
