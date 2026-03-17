@@ -1,0 +1,174 @@
+// WCLANG 3.0 — SIGNATURE FEATURES SHOWCASE
+// Demonstrates all 5 unique features that no other language combines
+
+// ============================================================
+// FEATURE 1: Unified AI + Web + Systems (class + tensor + server)
+// ============================================================
+
+class NeuralLayer {
+    var weights: tensor;
+    var name: string;
+
+    func init(layer_name: string) {
+        this.name = layer_name;
+        this.weights = tensor [[0.5, -0.3, 0.8], [0.2, 0.7, -0.1]];
+        print("  ✓ Layer '" + this.name + "' initialized");
+    }
+
+    func forward(input: tensor) -> tensor {
+        return (input @ this.weights);
+    }
+
+    func describe() -> string {
+        return "Layer: " + this.name;
+    }
+}
+
+// ============================================================
+// FEATURE 2: Pipe Operator |> (Functional Composition)
+// ============================================================
+
+func double(x: int) -> int {
+    return x * 2;
+}
+
+func add_ten(x: int) -> int {
+    return x + 10;
+}
+
+func format_result(x: int) -> string {
+    return "Result = " + x;
+}
+
+// ============================================================
+// FEATURE 3: Built-in Server DSL (No frameworks needed)  
+// ============================================================
+
+server {
+    route "GET" "/health" {
+        return "OK";
+    }
+
+    route "POST" "/predict" {
+        let input = tensor [[1.0, 2.0]];
+        return "prediction_done";
+    }
+}
+
+// ============================================================
+// FEATURE 4: React-like Components + Reactive Signals
+// ============================================================
+
+component Dashboard(title: string) {
+    return "<html><h1>" + title + "</h1></html>";
+}
+
+// ============================================================
+// FEATURE 5: Match Expressions + Pattern Matching
+// ============================================================
+
+func classify(score: int) -> string {
+    let grade = match score {
+        90 => "A — Excellent",
+        80 => "B — Good",
+        70 => "C — Average",
+        _ => "F — Needs improvement",
+    };
+    return grade;
+}
+
+// ============================================================
+// BONUS: Try/Catch + Closures + Functional Composition
+// ============================================================
+
+func safe_divide(a: int, b: int) -> string {
+    try {
+        if b == 0 {
+            throw "Division by zero!";
+        }
+        return "Result: " + (a / b);
+    } catch(e) {
+        return "Error caught: " + e;
+    }
+}
+
+// ============================================================
+// MAIN: Run Everything
+// ============================================================
+
+func main() {
+    print("╔══════════════════════════════════════════════╗");
+    print("║     WCLANG 3.0 — SIGNATURE FEATURES DEMO    ║");
+    print("╚══════════════════════════════════════════════╝");
+    print("");
+
+    // Feature 1: Class + Constructor
+    print("━━━ Feature 1: OOP + AI ━━━");
+    let layer = NeuralLayer("encoder");
+    print("  Layer created: " + layer.describe());
+    print("");
+
+    // Feature 2: Pipe Operator
+    print("━━━ Feature 2: Pipe Operator |> ━━━");
+    let piped = 5 |> double;
+    print("  5 |> double = " + piped);
+    let piped2 = 3 |> double |> add_ten;
+    print("  3 |> double |> add_ten = " + piped2);
+    print("");
+
+    // Feature 3: Server DSL (already registered above)
+    print("━━━ Feature 3: Server DSL ━━━");
+    print("  Routes registered automatically at startup");
+    print("");
+
+    // Feature 4: Components
+    print("━━━ Feature 4: Components ━━━");
+    let page = Dashboard("WClang Dashboard");
+    print("  Rendered: " + page);
+    print("");
+
+    // Feature 5: Pattern Matching
+    print("━━━ Feature 5: Pattern Matching ━━━");
+    print("  Score 90: " + classify(90));
+    print("  Score 70: " + classify(70));
+    print("  Score 50: " + classify(50));
+    print("");
+
+    // Bonus: Error Handling
+    print("━━━ Bonus: Error Handling ━━━");
+    print("  " + safe_divide(10, 3));
+    print("  " + safe_divide(10, 0));
+    print("");
+
+    // Bonus: Type Introspection
+    print("━━━ Bonus: Type Introspection ━━━");
+    print("  typeof(42) = " + typeof(42));
+    print("  typeof(3.14) = " + typeof(3.14));
+    print("  typeof(\"hello\") = " + typeof("hello"));
+    print("  typeof(true) = " + typeof(true));
+    print("");
+
+    // Bonus: Unsafe block
+    print("━━━ Bonus: Unsafe Systems Code ━━━");
+    unsafe {
+        print("  Executing low-level memory operations...");
+        print("  Direct hardware access simulated ✓");
+    }
+    print("");
+
+    // Bonus: Collections
+    print("━━━ Bonus: Collections ━━━");
+    let items = [10, 20, 30, 40, 50];
+    print("  Array: " + items);
+    print("  Length: " + len(items));
+    let sum = 0;
+    for item in items {
+        sum += item;
+    }
+    print("  Sum: " + sum);
+    print("");
+
+    print("╔══════════════════════════════════════════════╗");
+    print("║          ALL FEATURES WORKING ✅              ║");
+    print("╚══════════════════════════════════════════════╝");
+}
