@@ -1,0 +1,882 @@
+# ============================================================
+# KỊCH BẢN THUYẾT TRÌNH WCLANG
+# Theo cấu trúc: docs/main.tex
+# Tác giả: Nguyễn Minh Đức
+# ============================================================
+# Hướng dẫn: Đây là kịch bản nói - đọc theo tuần tự.
+# Mỗi mục gồm: Nội dung chính, Thời gian, Lệnh demo
+# ============================================================
+
+# ============================================================
+# PHẦN MỞ ĐẦU
+# ============================================================
+
+[MỤC] Giới thiệu chung
+[THỜI GIAN] 2 phút
+
+Xin chào tất cả mọi người,
+
+Hôm nay, em xin trình bày báo cáo về WClang - một ngôn ngữ lập trình
+đa hệ hình (multi-paradigm) được phát triển trên nền tảng Rust,
+vừa hoàn thành phiên bản 0.5.0.
+
+Để tạo được một ngôn ngữ như vậy, em đã phải giải quyết nhiều bài
+toán kỹ thuật phức tạp, từ thiết kế hệ thống kiểm tra kiểu,
+quản lý bộ nhớ tĩnh, cho đến việc xây dựng các mô-đun xử lý
+ảnh, tensor, và giao tiếp đa ngôn ngữ.
+
+Trong báo cáo hôm nay, em sẽ lần lượt đi qua từng thành phần
+kiến trúc của WClang, giải thích thuật toán, cơ chế hoạt động,
+và minh họa bằng các ví dụ cụ thể. Tất cả đều có thể
+tương tác trực tiếp bằng lệnh "wclang..."
+
+---
+
+# ============================================================
+# CHƯƠNG 1: Tổng quan hệ thống
+# ============================================================
+
+## 1.1 Tổng quan WClang
+
+[MỤC] 1.1 Tổng quan WClang
+[THỜI GIAN] 4 phút
+
+WClang là gì? Nói chung, WClang là một ngôn ngữ lập trình đa hệ hình
+được xây dựng bởi em, phát triển hoàn toàn trên nền tảng Rust.
+Điểm đột phá của WClang là việc Hội tụ 7 miền tính toán chuyên biệt
+vào một hệ sinh thái ngôn ngữ đồng nhất, thật sự hiếm gặp ở bất kỳ
+ngôn ngữ nào hiện nay.
+
+Bây giờ em sẽ đi qua 7 miền tính toán này:
+
+Miền thứ nhất, Lập trình hệ thống (System Programming):
+Đây là nền tảng của WClang - đảm bảo Memory safety tại compile-time
+thông qua Borrow Checker. Không như C/C++, không có buffer overflow,
+use-after-free hay dangling pointer. Không như Java/C#/Python,
+không có Garbage Collector làm chậm tốc độ.
+
+Miền thứ hai, Tensor & AI:
+WClang tích hợp cơ chế Autograd tự động, hỗ trợ phép toán trên
+tensor đa chiều với gradient tracking. Có thể xây dựng mạng nơ-ron
+như Feedforward, RNN, LSTM ngay trong ngôn ngữ, không cần external
+framework như PyTorch.
+
+Miền thứ ba, Thị giác máy tính (Computer Vision):
+Các primitive xử lý ảnh được tích hợp sẵn: đọc/ghi ảnh, chuyển
+màu sắc, lọc Gaussian, phát hiện đường biên (Canny), nhận diện
+đối tượng bằng YOLO, mã hóa MJPEG stream cho webcam.
+
+Miền thứ tư, Web Server DSL:
+Một ngôn ngữ đặc thù cho phép viết HTTP server, WebSocket,
+REST API bằng cú pháp tự nhiên. Async runtime dựa trên Tokio
+đảm bảo hiệu suất cao, xử lý nổi tải (concurrency) hiệu quả.
+
+Miền thứ năm, Khoa học Dữ liệu:
+DataFrame tích hợp, xử lý tín hiệu số (FFT), giải phương trình
+vi phân (ODE/PDE), các thuật toán thống kê và tối ưu hóa.
+
+Miền thứ sáu, Lập trình Hàm:
+Hàm là first-class citizen, hỗ trợ lambda, currying, pattern matching,
+closures, và type inference mạnh mẽ dựa trên thuật toán Hindley-Milner.
+
+Miền thứ bảy, Giao diện Phản ứng (Reactive UI):
+Cơ chế data-flow tự động, binding hai chiều (two-way binding),
+tính toán phản ứng theo thời gian thực.
+
+[MINH HỌA] Mở terminal, chạy:
+    wclang run examples/demo_ch1_overview.wc
+(Hiển thị tất cả 7 miền tính toán của WClang)
+
+---
+
+## 1.2 Bài toán thực tế
+
+[MỤC] 1.2 Bài toán thực tế
+[THỜI GIAN] 3 phút
+
+Tại sao cần WClang? Em xin đặt câu hỏi này.
+
+Trong thực tế, một dự án phần mềm hiện đại thường yêu cầu nhiều
+ngôn ngữ lập trình cùng lúc. Một dự án AI/ML cần Python cho model
+training, nhưng C++ cho inference tốc độ cao. Một hệ thống web
+cần JavaScript cho frontend, nhưng Go hoặc Java cho backend. Một
+hệ thống nhúng nhiệt cần C cho driver, nhưng Rust hoặc C++ cho
+logic chính. Một hệ thống phân tích dữ liệu cần R hoặc MATLAB.
+
+Vấn đề xảy ra:
+- Phụ thuộc nhiều framework và runtime khác nhau.
+- FFI (Foreign Function Interface) tạo overhead.
+- Không đồng nhất về type system.
+- Không đồng nhất về memory model.
+- Giao tiếp giữa các ngôn ngữ phức tạp.
+
+Giải pháp của WClang: Thiết kế một ngôn ngữ NGUYÊN KHỐI (monolithic).
+Một ngôn ngữ duy nhất, có thể:
+- Đạt được memory safety tuyệt đối như Rust.
+- Vẫn giữ được hiệu suất close-to-metal.
+- Hỗ trợ đầy đủ các miền tính toán từ AI đến CV đến Web.
+
+[MINH HỌA] Không cần chạy code, đây là phần lý thuyết.
+Nếu muốn minh họa, chạy:
+    wclang run examples/showcase_v3.wc
+(Showcase tổng hợp các tính năng)
+
+---
+
+## 1.3 Năm nguyên lý thiết kế
+
+[MỤC] 1.3 Năm nguyên lý thiết kế
+[THỜI GIAN] 4 phút
+
+Em đã đưa ra 5 nguyên lý thiết kế cho WClang:
+
+Nguyên lý 1, An toàn bộ nhớ Tĩnh định nghĩa:
+Borrow Checker phát hiện 100% các vi phạm bộ nhớ
+ngay tại thời điểm biên dịch, trước khi chương trình chạy.
+Không như Garbage Collector phát hiện lỗi LÚC CHẠY,
+Borrow Checker làm việc TRƯỚC KHI CHẠY, tạo ra Safety Certificate.
+
+Nguyên lý 2, Đa hệ hình Hội tụ:
+WClang không ép buộc một paradigm duy nhất.
+Mà hòa hợp tự nhiên các phong cách: Hướng đối tượng,
+Lập trình hàm, Generic, Thủ tục. Người lập trình tự do
+chọn cách viết phù hợp với bài toán.
+
+Nguyên lý 3, Trừu tượng Phi chi phí:
+Nguyên lý "zero-cost abstraction" của Rust.
+async, generics, trait sau khi biên dịch không sinh ra
+mã máy dư thừa. Hiệu suất tương đương với code viết tay.
+
+Nguyên lý 4, Tương thích Ngoại vi Xuyên suốt:
+WClang giao tiếp trực tiếp với 13 ngôn ngữ khác
+mà không qua lớp trung gian nặng nề. Không cần RPC,
+không cần IPC, không cần message queue.
+
+Nguyên lý 5, Hệ sinh thái Công cụ Tích hợp:
+REPL cho thử nghiệm nhanh, Linter phân tích tính
+cơ bản, Formatter định dạng tự động, Debugger hỗ trợ
+breakpoint, Profiler đo hiệu suất, AI Agent sửa lỗi
+tự động, và LLM integration cho phân tích thông minh.
+
+[MINH HỌA] Chạy các lệnh công cụ:
+    wclang repl
+    wclang fmt examples/demo_ch1_overview.wc
+    wclang lint examples/demo_ch1_overview.wc
+(Bấm Ctrl+C để thoát REPL)
+
+---
+
+## 1.4 So sánh với các ngôn ngữ khác
+
+[MỤC] 1.4 So sánh với các ngôn ngữ khác
+[THỜI GIAN] 3 phút
+
+Em xin bắt đầu so sánh WClang với các ngôn ngữ phổ biến.
+
+WClang vs Rust:
+Giống nhau: Borrow semantics, Ownership model, Zero-cost abstraction,
+Memory safety 100% tại compile-time, không null pointer, không data race.
+Khác nhau: WClang có Computer Vision, Tensor, Web DSL, nhiều backend,
+dễ học hơn với error messages chi tiết hơn.
+
+WClang vs Python:
+Giống nhau: Type inference mạnh, REPL tích hợp, dễ dang viết nhanh,
+đọc dữ liệu, xử lý văn bản.
+Khác nhau: WClang compile-time safe, tốc độ nhanh hơn 100x,
+không Garbage Collector, không trì trệ ngẫu nhiên.
+
+WClang vs JavaScript:
+Giống nhau: Web DSL, async/await, pattern matching.
+Khác nhau: WClang compile-time type checking, memory safety tuyệt đối,
+backend đa nền tảng (JVM, C, LLVM, WASM).
+
+WClang vs C/C++:
+Giống nhau: Hiệu suất cao, control bậc thấp.
+Khác nhau: WClang hoàn toàn memory-safe, không buffer overflow,
+không use-after-free, có borrow checker.
+
+[MINH HỌA] Chạy:
+    wclang run examples/demo_ch7_comparison.wc
+(Bảng so sánh chi tiết WClang vs Rust, Python, JavaScript)
+
+---
+
+# ============================================================
+# CHƯƠNG 2: Kiến trúc trình biên dịch
+# ============================================================
+
+## 2.1 Tổng quan Pipeline
+
+[MỤC] 2.1 Tổng quan Pipeline trình biên dịch
+[THỜI GIAN] 4 phút
+
+Em sẽ trình bày kiến trúc trình biên dịch của WClang.
+Đây là một Pipeline gồm 5 giai đoạn phân tích từng bước,
+bắt đầu từ File nguồn và kết thúc tại Backend.
+
+Giai đoạn thứ nhất, Lexer: Phân tích từ vựng.
+Chuyển đổi chuỗi ký tự thành dãy Token.
+58 loại token khác nhau: từ khóa, toán tử, ký hiệu,
+hằng số. Lexer xử lý ký tự UTF-8, thanh lọc khoảng
+trắng và chú thích.
+
+Giai đoạn thứ hai, Parser: Cấu trúc hóa cú pháp.
+Nhận danh sách Token từ Lexer, chuyển thành Cây cú pháp
+trừu tượng (AST). Phát hiện lỗi cú pháp, xây dựng
+cây biểu diễn cấu trúc logic của chương trình.
+
+Giai đoạn thứ ba, Type Checker: Kiểm tra định kiểu.
+Sử dụng thuật toán Hindley-Milner để suy ra và kiểm tra
+kiểu của mỗi biểu thức. Gán nhãn kiểu cho từng nút AST,
+thiết lập Bảng Ký Hiệu (Symbol Table).
+
+Giai đoạn thứ tư, Borrow Checker: Quản lý bộ nhớ.
+Phân tích tính cốt lõi của mỗi truy xuất bộ nhớ.
+Thiết lập đồ thị Ownership, kiểm soát vòng đời (lifetime)
+của mỗi tham chiếu. Chứng minh tính hợp lệ toán học.
+
+EMSE Engine (tùy chọn): Chứng minh định lý.
+Sử dụng EMSE Proof Engine để tạo Safety Certificate
+xác nhận rằng chương trình không có vi phạm an toàn.
+
+Giai đoạn thứ năm, Backend: Sinh mã thực thi.
+Chuyển AST thành mã có thể thực thi. WClang hỗ trợ
+nhiều backend: Interpreter, JVM Bytecode, C Code Generator,
+LLVM JIT, WebAssembly.
+
+[MINH HỌA] Đây là phần lý thuyết, có thể vẽ sơ đồ luồng
+trên bảng. Nếu muốn xem pipeline, chạy:
+    wclang check examples/demo_ch1_overview.wc
+    wclang check examples/demo_ch1_overview.wc --explain
+(Lệnh --explain xuất Safety Certificate)
+
+---
+
+## 2.2 Lexer - Phân tích từ vựng
+
+[MỤC] 2.2 Lexer - Phân tích từ vựng
+[THỜI GIAN] 5 phút
+
+Lexer là giao diện vật lý tương tác với mã nguồn.
+Nhiệm vụ của nó là thanh lọc khoảng trắng và chú thích,
+rồi biến đổi lượng ký tự UTF-8 thành dãy Token có cấu trúc.
+
+Em định nghĩa một Token như sau:
+Mỗi Token gồm 4 thành phần: Loại (TokenType), Chuỗi ký hiệu gốc
+(lexeme), Tọa độ văn bản (dòng/cột), và Giá trị nguyên thủy
+(literal) nếu là hằng số.
+
+WClang có 58 loại Token, được chia thành 5 nhóm:
+
+Nhóm 1, Từ khóa: let, var, func, class, async, defer, try, catch,
+match, if, else, for, while, return, break, continue...
+
+Nhóm 2, Toán tử: +, -, *, /, ==, !=, &&, ||, @, |>, ->, =>, ::, ..
+
+Nhóm 3, Ký hiệu phân giới: ( ) { } [ ] ; , : :: .
+
+Nhóm 4, Hằng số: số nguyên, số thực, chuỗi, ký tự, Boolean.
+
+Nhóm 5, Đặc biệt: @ (attribute), |> (pipe), -> (return type),
+=> (arrow), :: (namespace).
+
+Bây giờ em sẽ nói về 3 kỹ thuật tối ưu của Lexer:
+
+Kỹ thuật 1, Bảng tra cứu không nhánh (Branchless LUT):
+Một mảng 256 phần tử, mỗi phần tử lưu trữ phân lớp của
+một ký tự byte. Đọc 1 byte, tra cứu O(1), không cần
+if/else chain. Tránh hiện tượng CPU Branch Misprediction.
+
+Kỹ thuật 2, Giải phối kích thước Word (Word-size dispatch):
+Hàm u16::from_bytes(đọc 2 byte) cho phép đọc 2 byte cùng
+lúc thành một số nguyên u16. So sánh nguyên khối với toán
+tử kép, nhanh hơn việc gọi hàm nhiều lần.
+
+Kỹ thuật 3, Perfect Hashing FNV:
+Cho phép tra cứu từ khóa bằng FNV hash trong thời gian O(1),
+tránh vòng lặp duyệt tuyến tính.
+
+Ví dụ: với mã nguồn "let x = 42;" thì Lexer sinh ra:
+"let" là Keyword, "x" là Identifier, "=" là Operator,
+"42" là Literal(Int), ";" là Delimiter.
+
+[MINH HỌA] Chạy:
+    wclang run examples/demo_ch2_lexer.wc
+(Hiển thị bảng token chi tiết, 3 kỹ thuật tối ưu, 58 loại token)
+
+---
+
+## 2.3 Parser - Cấu trúc hóa cú pháp
+
+[MỤC] 2.3 Parser - Cấu trúc hóa cú pháp
+[THỜI GIAN] 5 phút
+
+Parser nhận danh sách Token từ Lexer, chuyển thành Cây cú pháp
+trừu tượng (AST). Nếu thứ tự token vi phạm Văn phạm cú pháp,
+Parser sẽ báo lỗi ngay tại bước này.
+
+Em định nghĩa AST là gì? AST là một cấu trúc đồ thị hữu hướng,
+phi chu trình. Nút trong của cây là toán tử hoặc lệnh điều
+khiển. Nút lá của cây là toán hạng hoặc biến.
+
+WClang sử dụng Recursive Descent Parser - một thuật toán Top-Down,
+rất trực quan, mỗi quy tắc Văn phạm tương ứng với một hàm đệ quy.
+Thứ tự đọc mã nguồn 1 lần, có khả năng phục hồi lỗi tốt.
+
+Các hàm API của Parser:
+
+- peek(): Soi trước một token (lookahead k=1)
+- advance(): Thu nạp token và tính tiến con trỏ
+- check(T): Kiểm tra token hiện tại có phải loại T không
+- match_token(T): Nếu là T thì advance(), nếu không thì báo lỗi
+- consume(T): Bắt buộc phải có T tại đây, nếu không thì lỗi
+
+Bây giờ em đi qua 6 giai đoạn phân tích một hàm:
+
+Giai đoạn 1, Khớp tiền hiệu "func": Parser yêu cầu token tiếp
+theo phải là từ khóa FUNC.
+
+Giai đoạn 2, Trích xuất định danh: Đọc tên hàm.
+
+Giai đoạn 3, Ràng buộc tham số: Phân tích danh sách tham số
+nằm trong dấu ngoặc, mỗi tham số có kiểu.
+
+Giai đoạn 4, Xác thực chuỗi kiểu: Đọc kiểu trả về sau ->.
+
+Giai đoạn 5, Đệ quy phân tích khối: Phân tích thành phần
+bên trong dấu ngoặc {} bằng gọi đệ quy.
+
+Giai đoạn 6, Hoàn thiện nút: Tạo nút FnDecl hoàn chỉnh.
+
+Precedence Climbing: Để xử lý độ ưu tiên toán tử,
+Parser sử dụng Precedence Climbing. Bảng ưu tiên gồm 9 mức,
+từ Logic Or (thấp nhất) đến Giá trị nguyên tử (cao nhất).
+Ví dụ: 10 + 20 * 3 sẽ tạo cây 10 + (20 * 3), không phải
+(10 + 20) * 3 vì nhân có ưu tiên cao hơn cộng.
+
+[MINH HỌA] Chạy:
+    wclang run examples/demo_ch2_parser.wc
+(Hiển thị cây AST, 6 giai đoạn, precedence)
+
+---
+
+## 2.4 Type Checker - Kiểm tra định kiểu
+
+[MỤC] 2.4 Type Checker - Kiểm tra định kiểu
+[THỜI GIAN] 6 phút
+
+Sau khi có cây AST, Type Checker đảm bảo mỗi phép toán
+được thực hiện với đúng kiểu dữ liệu. Nó kiểm tra tính
+tương thích bộ nhớ, gán nhãn kiểu cho từng nút AST,
+và thiết lập Bảng Ký Hiệu (Symbol Table).
+
+Hệ thống kiểm tra kiểu của WClang là Bidirectional - song hướng.
+Có hai luồng: Infer (dưới lên) suy ra kiểu từ giá trị cụ thể,
+và Check (trên xuống) kiểm tra đối số có khớp với tham số không.
+
+Em sử dụng thuật toán Hindley-Milner, cho phép tự động suy ra
+kiểu mà không cần khai báo tường minh.
+
+Ví dụ: let x = 10; -> x được suy ra là Int.
+let y = 3.14; -> y được suy ra là Float.
+let identity = fn(z) { z }; -> kiểu được suy ra là alpha -> alpha.
+Khi gọi identity(42), compiler instantiates thành Int -> Int.
+
+4 bước của thuật toán:
+
+Bước 1, Cấp phát Tham số kiểu: Tạo một biến kiểu mới (TypeVarId)
+cho mỗi vị trí chưa biết.
+
+Bước 2, Khởi tạo Ràng buộc: Sinh ra các ràng buộc kiểu
+từ phép gán, phép so sánh, phép gọi hàm.
+
+Bước 3, Thuật toán Hợp nhất: Giải quyết ràng buộc bằng
+thuật toán Unification. Giống như giải phương trình,
+tìm giá trị của biến kiểu sao cho ràng buộc được thỏa mãn.
+
+Bước 4, Kiểm định Đệ quy (Occurs-check): Đảm bảo rằng
+không có kiểu nào định nghĩa theo chính nó.
+Ví dụ: type X = X là SAI, còn type Tree = (Int, Tree) là ĐÚNG.
+
+WClang có 24 biến thể WCType:
+
+- Kiểu cơ bản: Int, Float, Bool, Char, String, Unit, Never, Unknown.
+- Kiểu tham chiếu: Ref(&T) cho borrow bất biến, MutRef(&mut) cho borrow có thể thay đổi.
+- Kiểu generic: Vec<T>, Option<T>, Result<T,E>, Function types.
+- Kiểu phức hợp: Tuple, Array, Slice, Pointer.
+- Kiểu đặc biệt: Tensor, Async, DynTrait, WithLifetime.
+
+[MINH HỌA] Chạy:
+    wclang run examples/demo_ch2_type_checker.wc
+(Hiển thị Hindley-Milner, 24 WCType, unification)
+
+Chạy kiểm tra kiểu:
+    wclang check examples/demo_ch2_type_checker.wc
+
+---
+
+## 2.5 Borrow Checker - Quản lý bộ nhớ
+
+[MỤC] 2.5 Borrow Checker - Quản lý bộ nhớ tại compile-time
+[THỜI GIAN] 7 phút
+
+Đây là thành phần quan trọng nhất của WClang.
+Borrow Checker là cơ chế phân tích tính cốt lõi, thiết lập
+nền móng sự an toàn tuyệt đối về bộ nhớ cho toàn bộ ngôn ngữ.
+Nó không chỉ phát hiện lỗi mà còn CHỨNG MINH rằng chương
+trình hợp lệ về mặt toán học.
+
+Điểm khác biệt với Garbage Collector:
+
+- GC (Python, Java, JavaScript): Phát hiện lỗi LÚC CHẠY (runtime),
+tốn CPU và RAM để thu thập, có thể trì trệ ngẫu nhiên.
+
+- Borrow Checker (WClang, Rust): Phát hiện lỗi TRƯỚC KHI CHẠY
+(compile-time), không tốn thêm tài nguyên khi chạy,
+100% lỗi được loại bỏ trước khi chạy.
+
+3 Nguyên lý (Tiên đề) của Borrow Checker:
+
+Nguyên lý 1, Ownership - Vòng đời đọc bằng:
+Mỗi giá trị chỉ có MỘT Owner duy nhất tại mỗi thời điểm.
+Khi owner di chuyển (move), giá trị cũ không còn truy xuất được.
+
+Nguyên lý 2, Borrow Independence - Tính độc lập của Borrow:
+Tại bất kỳ thời điểm nào, chỉ được phép có:
+- MỘT mutable borrow (&mut), hoặc
+- NHIỀU immutable borrows (&).
+
+Nguyên lý 3, Lifetime Bounds - Giới hạn vòng đời:
+Thời gian sống của borrow phải nằm trong thời gian sống
+của owner. Borrow không thể sống dài hơn owner.
+
+Cấu trúc dữ liệu:
+
+OwnershipGraph lưu trữ: các nút là owners, các cạnh là borrows,
+và scope hiện tại. Borrow chứa: tên người vay, tên chủ sở hữu,
+loại borrow (shared hay exclusive), bước bắt đầu và kết thúc,
+và có mutable hay không.
+
+Luồng phân tích gồm 4 bước:
+
+Bước 1, Số hóa Xung nhịp: Chia mã nguồn thành tập lệnh
+vi mô rời rạc thành step_0, step_1, step_2...
+
+Bước 2, Quét Tín hiệu: Ghi nhận các sự kiện Tạo mới
+(Alive), Phân tách (Moved) vào đồ thị.
+
+Bước 3, Kiểm soát Vòng đời: Thẩm định thời gian sống
+tĩnh của mỗi tham chiếu.
+
+Bước 4, Kiểm tra Độc quyền: Xác thực tiên đề Exclusivity
+loại trừ lẫn nhau giữa Đọc và Ghi.
+
+4 lớp lỗi mà Borrow Checker phát hiện:
+
+1. UseAfterMove: Sử dụng giá trị sau khi đã di chuyển.
+2. ConflictingBorrow: Mutable và Immutable borrow cùng lúc.
+3. MoveWhileBorrowed: Di chuyển khi còn borrow active.
+4. DoubleMutable: 2 mutable borrow đồng thời.
+
+Công thức toán học cho Exclusivity Axiom:
+
+  forall p, v: ExclusiveBorrow(p,v)
+    -> not exists q != p: SharedBorrow(q,v)
+
+Nghĩa: Mut borrow và shared borrow không thể cùng tồn tại.
+
+Đây là cơ sở toán học cho EMSE Proof Engine.
+
+[MINH HỌA] Chạy:
+    wclang run examples/demo_ch2_borrow_checker.wc
+(Hiển thị 3 nguyên lý, 4 bước, 4 lớp lỗi, công thức)
+
+Chạy file bị lỗi để thấy borrow checker cảnh báo:
+    wclang run examples/test_borrow_fail.wc
+(Lỗi: use-after-move, conflicting borrow...)
+
+Chạy file hợp lệ để thấy không có lỗi:
+    wclang run examples/test_borrow_scope.wc
+(Không có lỗi - code hợp lệ)
+
+---
+
+# ============================================================
+# CHƯƠNG 3: Tự động hóa sửa lỗi
+# ============================================================
+
+[MỤC] 3. Động cơ tự động sửa lỗi
+[THỜI GIAN] 3 phút
+
+WClang đi kèm một mô-đun tự động sửa lỗi.
+Thay vì chỉ in ra lỗi như nhiều trình biên dịch khác,
+WClang có khả năng phân tích AST của phần lỗi,
+nói súy ngôn của vấn đề, và đề xuất code thay thế.
+
+Có hai chế độ:
+
+Chế độ 1, Rule-based Fix: Sử dụng 18 quy tắc cố định
+để sửa các lỗi thông thường. Nhanh, chính xác, không
+cần mạng.
+
+Chế độ 2, LLM-powered Fix: Kết nối với Groq/xAI API,
+sử dụng các mô hình ngôn ngữ lớn để phân tích và sửa
+các lỗi phức tạp hơn.
+
+Ví dụ: Một hàm đệ quy bị lỗi, trình biên dịch phát hiện
+và gợi ý thêm điều kiện dừng.
+
+[MINH HỌA] Chạy:
+    wclang run examples/demo_ch3_autofix.wc
+(Giới thiệu 2 chế độ fix, 18 quy tắc)
+
+Chạy file lỗi để test:
+    wclang run examples/test_error.wc
+(Xem lỗi cụ thể)
+
+Thử fix rule-based:
+    wclang fix examples/test_error.wc
+
+Thử fix LLM-powered:
+    wclang fix --ai examples/test_error.wc
+
+---
+
+# ============================================================
+# CHƯƠNG 4: Xử lý ảnh và thị giác
+# ============================================================
+
+[MỤC] 4. Xử lý ảnh và thị giác máy tính
+[THỜI GIAN] 5 phút
+
+WClang tích hợp các primitive xử lý ảnh trực tiếp trong ngôn ngữ.
+Đây là miền tính toán thứ ba em đã giới thiệu.
+
+Các chức năng chính:
+
+Đọc và ghi ảnh: cv.imread(), cv.imwrite() hỗ trợ
+các định dạng: JPEG, PNG, BMP, TIFF.
+
+Chuyển đổi màu sắc: cv.cvtColor() chuyển đổi giữa
+các không gian màu BGR, RGB, GRAY, HSV.
+
+Lọc ảnh: Gaussian filter làm mượt, Median filter khử nhiễu
+salt-and-pepper, Bilateral filter giữ lại đường biên.
+
+Phát hiện đường biên: Sobel tính gradient, Laplacian
+phát hiện thay đổi cường độ, Canny tạo đường biên
+chính xác, Multi-scale qua pyramidal representation.
+
+Nhận diện đối tượng: YOLO và MobileNet tích hợp sẵn,
+hỗ trợ phân loại, localization, và object detection.
+
+Mã hóa video: MJPEG stream cho webcam, đọc từ camera
+theo thời gian thực.
+
+Công thức toán học:
+
+Luminance (độ sáng): Y = 0.299*R + 0.587*G + 0.114*B
+
+Gaussian Blur: G(x,y) = (1/2*pi*sigma^2) * exp(-(x^2+y^2)/2*sigma^2)
+
+Sobel Operator: Gx = [-1 0 1; -2 0 2; -1 0 1] * A
+
+[MINH HỌA] Chạy:
+    wclang run examples/test_cv.wc
+(Thử đọc ảnh, chuyển màu, lọc Gaussian)
+
+Chạy webcam demo (nếu có webcam):
+    wclang run examples/webcam_demo.wc
+(Capture webcam, phát hiện đường biên)
+
+Chạy các demo CV khác:
+    wclang run examples/cv_demo.wc
+    wclang run examples/cv_ext_demo.wc
+
+---
+
+# ============================================================
+# CHƯƠNG 5: Tensor và Trí tuệ Nhân tạo
+# ============================================================
+
+[MỤC] 5. Tensor và Trí tuệ Nhân tạo
+[THỜI GIAN] 5 phút
+
+Miền tính toán thứ hai: Tensor & AI.
+
+WClang có hệ thống Tensor tích hợp mạnh mẽ:
+- Tensor đa chiều như NumPy, hỗ trợ broadcasting.
+- Autograd tự động: tracking gradient qua mỗi phép tính.
+- Mạng nơ-ron: Fully Connected, Convolutional, LSTM, Attention.
+
+Ví dụ về Autograd:
+
+let x = tensor([1.0, 2.0, 3.0], requires_grad=true);
+let y = x * 2;         // y = [2, 4, 6]
+let z = y.sum();        // z = 12
+z.backward();          // Tính gradient
+print(x.grad());       // [2, 2, 2]
+
+Ví dụ về Mạng nơ-ron:
+
+let model = Sequential([
+    Linear(784, 128, activation=ReLU),
+    Linear(128, 64, activation=ReLU),
+    Linear(64, 10)
+]);
+let output = model.forward(input);
+
+Công thức toán học của chain rule:
+
+  dL/dx = dL/dy * dy/dx
+
+Activation functions: Sigmoid, ReLU, Tanh, Softmax.
+
+[MINH HỌA] Chạy:
+    wclang run examples/mnist_classifier.wc
+(Demo mạng nơ-ron phân loại chữ viết tay)
+
+Chạy tensor demo:
+    wclang run examples/stdlib_demo.wc
+(Thử tensor operations, autograd)
+
+Chạy sentiment analysis:
+    wclang run examples/sentiment_analysis.wc
+
+---
+
+# ============================================================
+# CHƯƠNG 6: Giao tiếp đa ngôn ngữ
+# ============================================================
+
+[MỤC] 6. Giao tiếp đa ngôn ngữ (Polyglot FFI)
+[THỜI GIAN] 4 phút
+
+Miền tính toán thứ tư: Tương thích Ngoại vi Xuyên suốt.
+
+WClang giải quyết vấn nạn phân mảng ngôn ngữ bằng bộ phận
+Giao diện Hàm Ngoài (FFI), hỗ trợ truy xuất đến 13 ngôn ngữ
+khác nhau mà không qua lớp truyền thống trung gian nặng nề.
+
+13 ngôn ngữ hỗ trợ:
+
+1.  Python (qua PyO3): import python:numpy as np
+2.  C (qua libffi): import c:"math.h" as math
+3.  Java (qua JNI): import java:java.util.HashMap
+4.  Rust (doc crate): import rust:my_crate
+5.  WebAssembly: import wasm:my_module
+6.  Lua (qua luaffi): import lua:luajit
+7.  Go (qua cgo): import go:my_go_lib
+8.  C# (.NET): import dotnet:System.Collections
+9.  Julia: import julia:LinearAlgebra
+10. MATLAB: import matlab:signal
+11. R: import r:stats
+12. Zig: import zig:comptime
+13. Swift: import swift:Foundation
+
+Ví dụ: Sử dụng NumPy trong WClang
+
+import python:numpy as np;
+let arr = np.array([1, 2, 3]);
+let mean = np.mean(arr);
+print(mean);  // 2.0
+
+Điểm vượt trội: Không cần RPC, không cần message queue,
+không cần external server. Giao tiếp trực tiếp, hiệu suất cao.
+
+[MINH HỌA] Chạy:
+    wclang run examples/demo_ch6_polyglot.wc
+(Giới thiệu 13 ngôn ngữ, cú pháp import)
+
+Chạy Python interop demo:
+    wclang run examples/redis_demo.wc
+(Nếu có Redis, kết nối Python)
+
+---
+
+# ============================================================
+# CHƯƠNG 7: Web Server và Async Runtime
+# ============================================================
+
+[MỤC] 7. Web Server và Async Runtime
+[THỜI GIAN] 4 phút
+
+Miền tính toán thứ năm: Web Server DSL.
+
+WClang có ngôn ngữ đặc thù cho việc viết web server,
+dựa trên Async Runtime Tokio, xử lý nổi tải hiệu quả.
+
+Cú pháp web:
+
+let server = http.server(8080);
+server.get("/", fn(req) {
+    return http.response("Chào mừng!");
+});
+server.post("/api/data", fn(req) {
+    let body = req.body();
+    return http.json(body);
+});
+
+Async Runtime:
+
+async func fetch_data(url: String) -> String {
+    let resp = await http.get(url);
+    return resp.text();
+}
+
+Các tính năng: Middleware, Routing, Session management,
+JWT authentication, Database connection pool.
+
+[MINH HỌA] Chạy:
+    wclang run examples/rest_api.wc
+(Khởi tạo REST API server)
+
+Chạy async demo:
+    wclang run examples/async_demo.wc
+(Thử async/await)
+
+Chạy websocket demo:
+    wclang run examples/websocket_demo.wc
+
+---
+
+# ============================================================
+# CHƯƠNG 8: Hệ thống Backend
+# ============================================================
+
+[MỤC] 8. Hệ thống Backend
+[THỜI GIAN] 4 phút
+
+WClang có 5 backend sinh mã:
+
+Backend 1, Interpreter (mặc định): Đọc trực tiếp AST,
+không cần biên dịch. Ưu điểm: phát triển nhanh, debug dễ dang.
+
+Backend 2, JVM Bytecode: Biên dịch sang bytecode Java,
+chạy trên JVM, tốc độ ngang Java.
+
+Backend 3, C Code Generator: Sinh mã C thuần,
+biên dịch bằng GCC/Clang, tốc độ tối đa.
+
+Backend 4, LLVM JIT (đang phát triển): Sinh machine code
+trực tiếp qua LLVM, optimize hoàn hảo, auto-vectorization.
+
+Backend 5, WebAssembly (đang phát triển): Biên dịch sang
+.wasm, chạy trong trình duyệt.
+
+[MINH HỌA] Chạy:
+    wclang run examples/demo_ch5_backends.wc
+(Giới thiệu 5 backend)
+
+Chạy với backend khác nhau:
+    wclang run examples/demo_ch1_overview.wc        -- Interpreter
+    wclang compile-jvm examples/demo_ch1_overview.wc   -- JVM (nếu có)
+    wclang compile-c examples/demo_ch1_overview.wc     -- C (nếu có)
+
+---
+
+# ============================================================
+# PHẦN KẾT LUẬN
+# ============================================================
+
+[MỤC] Kết luận
+[THỜI GIAN] 3 phút
+
+Em xin tóm tắt lại nội dung chính của báo cáo.
+
+WClang mang lại hướng tiếp cận toàn diện, giải quyết
+triệt để bài toán phân mảng miền và an toàn bộ nhớ
+trong lĩnh vực kiến trúc phần mềm máy tính.
+
+Nhờ sử dụng hóa thành công cơ chế quản lý vòng đời tĩnh
+(Static Borrow Checking) và các chứng minh toán học (Formal Proofs),
+hệ thống không chỉ đặt chuẩn bảo mật tuyệt đối mà còn cung cấp
+môi trường tính toán nguyên bản cho Trí tuệ Nhân tạo
+và Thị giác Máy tính.
+
+Trong hành trình này, WClang vẫn đang tiếp tục nghiên cứu,
+khắc phục độ trễ sinh mã so với C gốc thông qua dự án
+LLVM JIT Optimizer.
+
+Em cảm ơn tất cả mọi người đã lắng nghe!
+
+---
+
+# ============================================================
+# PHỤ LỤC: BẢNG LỆNH WCLANG - CHẠY NHANH
+# ============================================================
+
+## Tổng quan & giới thiệu
+
+    wclang run examples/demo_ch1_overview.wc
+    wclang run examples/showcase_v3.wc
+
+## Công cụ cơ bản
+
+    wclang repl                                     -- Console tương tác
+    wclang fmt examples/demo_ch1_overview.wc        -- Định dạng code
+    wclang lint examples/demo_ch1_overview.wc       -- Phân tích code
+
+## Lexer & Parser
+
+    wclang run examples/demo_ch2_lexer.wc
+    wclang run examples/demo_ch2_parser.wc
+
+## Type Checker
+
+    wclang run examples/demo_ch2_type_checker.wc
+    wclang check examples/demo_ch2_type_checker.wc
+
+## Borrow Checker
+
+    wclang run examples/demo_ch2_borrow_checker.wc
+    wclang run examples/test_borrow_fail.wc          -- Lỗi borrow
+    wclang run examples/test_borrow_scope.wc        -- Hợp lệ
+
+## Tự động sửa lỗi
+
+    wclang fix examples/test_error.wc
+    wclang fix --ai examples/test_error.wc
+
+## Xử lý ảnh (CV)
+
+    wclang run examples/test_cv.wc
+    wclang run examples/webcam_demo.wc
+    wclang run examples/cv_demo.wc
+
+## Tensor & AI
+
+    wclang run examples/mnist_classifier.wc
+    wclang run examples/stdlib_demo.wc
+    wclang run examples/sentiment_analysis.wc
+
+## Polyglot FFI
+
+    wclang run examples/demo_ch6_polyglot.wc
+
+## Web Server & Async
+
+    wclang run examples/rest_api.wc
+    wclang run examples/async_demo.wc
+    wclang run examples/websocket_demo.wc
+
+## Backend
+
+    wclang run examples/demo_ch5_backends.wc
+
+## So sánh
+
+    wclang run examples/demo_ch7_comparison.wc
+
+## Kiểm tra kiểu + Safety Certificate
+
+    wclang check examples/demo_ch1_overview.wc
+    wclang check examples/demo_ch1_overview.wc --explain
+
+## Quick Reference
+
+    wclang run examples/demo_quick_reference.wc
+
+# ============================================================
+# KẾT THÚC KỊCH BẢN
+# ============================================================

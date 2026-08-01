@@ -1,0 +1,40 @@
+// websocket_demo.wc
+// Demo: WebSocket-like messaging simulation in WClang
+
+func main() -> int {
+    print("=== WEBSOCKET DEMO ===");
+
+    // Simulate WebSocket connection
+    let connected = true;
+
+    // Message queue
+    let inbox = [];
+    let sent = [];
+
+    // Send message simulation
+    let msg1 = { type: "message", content: "Hello from WClang!" };
+    push(sent, msg1);
+    print("Sent: message - Hello from WClang!");
+
+    // Message event simulation
+    let msg2 = { type: "message", content: "Server acknowledgment" };
+    push(inbox, msg2);
+    print("Received: message - Server acknowledgment");
+
+    // Broadcast simulation
+    let room = "lobby";
+    let broadcast = { type: "system", message: "User joined" };
+    print("Broadcast to " + room + ": " + to_string(broadcast));
+
+    // Connection management
+    if connected {
+        print("WebSocket connection active");
+    }
+
+    // Simulate disconnect
+    connected = false;
+    print("Connection closed");
+
+    print("=== WEBSOCKET DEMO COMPLETE ===");
+    return 0;
+}

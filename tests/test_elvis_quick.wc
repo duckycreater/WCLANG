@@ -1,0 +1,5 @@
+func main() {
+    var mut x = null;
+    x =?: "default";
+    print(x);
+}

@@ -1,0 +1,447 @@
+========================================================
+     WCLANG - SCRIPT THUYET TRINH
+     Theo cau truc: docs/main.tex
+     Tac gia: Nguyen Minh Duc
+     Phien ban: v0.5.0
+========================================================
+
+--- MO DAU ---
+
+Kiem tra build:
+  wclang build
+  (hoac: cargo build --release)
+
+--- CHUONG 1: TONG QUAN HE THONG ---
+
+1.1 DINH NGHIA WCLANG
+  WClang la ngon ngu lap trinh da he hinh (multi-paradigm).
+  Phat trien tren nen tang Rust.
+  Dac diem dot pha: Hoi tu 7 mien tinh toan chuyen biet
+  vao mot he sinh thai ngon ngu dong nhat.
+
+  7 Mien tinh toan:
+    1. Lap trinh he thong       - Memory safety tai compile-time
+    2. Tensor & AI             - Autograd, mang noron
+    3. Thi giac may tinh       - Xu ly anh, nhan dien doi tuong
+    4. Web Server DSL          - HTTP, WebSocket, REST
+    5. Khoa hoc du lieu        - Dataframe, signal processing
+    6. Lap trinh ham           - First-class functions, lambda, pattern matching
+    7. Giao dien phan ung       - Reactive UI, data-flow
+
+  Demo:
+    wclang run examples/demo_ch1_overview.wc
+
+1.2 BAI TOAN THUC TE
+  Bai toan: Phan mang cong nghe trong du an hien dai.
+  Moi ngon ngu di kem he sinh thai rieng:
+    AI/ML     -> Python, C++ -> Phu thuoc framework, FFI overhead
+    He thong  -> C, C++      -> Ruy ro buffer overflow, use-after-free
+    Web       -> JavaScript  -> Thieu dinh kieu tinh, kho bao tri
+    Backend   -> Java, C#    -> Ngon tai nguyen do VM
+    Phan tich  -> R, MATLAB  -> He sinh thai dong, gia tri ban quyen
+
+  Giai phap: Mot ngon ngu nguyen khoi (monolithic language design)
+  dat duoc memory safety tuyet doi nhung van giu
+  hieu suat can kim loai (close-to-metal).
+
+1.3 5 NGUYEN LY THIET KE
+  1. An toan bo nho Tinh dinh nghia
+     Borrow Checker phat hien 100% cac vi pham bo nho
+     ngay tai thoi diem bien dich (compile-time).
+
+  2. Da he hinh Hoi tu
+     Hoa hop tu nhien giua OOP, Ham, Generic, Thuc tuc.
+
+  3. Truu tuong phi chi phi (Zero-cost)
+     async, generics sau bien dich khong sinh ma may du thua.
+
+  4. Tuong thich Ngoai vi Xuyen suot (Polyglot)
+     Giao tiep truc tiep voi C/Rust va 11 ngon ngu khac
+     ma khong qua lop trung gian nang ne.
+
+  5. He sinh thai Cong cu Tich hop
+     REPL, Linter, Profiler, LLM Agent, Debugger.
+
+--- CHUONG 2: KIEN TRUC TRINH BIEN DICH ---
+
+2.1 TONG QUAN PIPELINE
+
+  Pipeline gom 5 giai doan phan tich tuan tu:
+
+    File nguon (.wc)
+         |
+         v
+    [1] Lexer           -> Chuyen chuoi thanh Token
+         |
+         v
+    [2] Parser          -> Chuyen Token thanh Cay AST
+         |
+         v
+    [3] Type Checker    -> Kiem tra tinh nhat quan kieu
+         |
+         v
+    [4] Borrow Checker  -> Phat hien loi bo nho
+         |
+         v
+    [EMSE Engine]        -> Chung minh dinh ly (tuy chon)
+         |
+         v
+    [5] Backend         -> Sinh ma thuc thi
+
+  Cac Backend:
+    - Interpreter (mac dinh)
+    - JVM Bytecode
+    - C Code Generator
+    - LLVM JIT (dang phat trien)
+    - WebAssembly (dang phat trien)
+
+--- PHA 1: LEXER ---
+
+1.1  VAI TRO CUAE LEXER
+  Lexer la giao dien vat ly tuong tac voi ma nguon.
+  Nhiem vu: Thanh loc khoang trang, chu thich,
+  bien doi luong ky tu UTF-8 thanh day Token co cau truc.
+
+1.2  CAU TRUC TOKEN
+  Token la vi don vi ngon ngu hop le.
+  Dong goi thong tin ve:
+    - Chum loai (TokenType)
+    - Toa do van ban (line/column)
+    - Chuoi ky hieu goc (lexeme)
+    - Du lieu nguyen thuy (literal) neu can
+
+  58 bien the Token:
+    - Tu khoa: let, var, func, class, async, ...
+    - Toan tu: +, -, *, /, ==, !=, &&, ||, @
+    - Ky hieu phan gioi: (, ), {, }, [, ], ;, ,
+    - Hang so: so nguyen, so thuc, chuoi, Boolean
+    - Dac biet: @, |>, ->, =>, ::, ...
+
+1.3  THUAT TOAN TOI UU
+  [Ki thuat 1] Branchless LUT O(1)
+    byte [0-255] -> Phan lop ky tu
+    Khong can if/else chain, tranh CPU Branch Misprediction
+
+  [Ki thuat 2] Word-size dispatch
+    u16::from_bytes(c1, c2)
+    Doc 2 byte cung luc thanh u16, so sanh nguyen khoi
+
+  [Ki thuat 3] Perfect Hashing (FNV)
+    FNV(lexeme) -> Keyword, tranh chu ky duyet lap
+
+1.4  VI DU: let x = 42;
+  Lexeme              Loai        Gia tri
+  ----------------------------------------
+  "let"               Keyword     -
+  "x"                 Identifier  -
+  "="                 Operator    -
+  "42"                Literal     42
+  ";"                 Delimiter   -
+
+  Demo:
+    wclang run examples/demo_ch2_lexer.wc
+
+--- PHA 2: PARSER ---
+
+2.1  VAI TRO CUAE PARSER
+  Parser nhan danh sach Token, chuyen thanh AST.
+  Phat hien loi cu phap neu thu tu vi pham Van pham.
+
+  Dinh nghia AST:
+    Cay cu phap tru tuong (Abstract Syntax Tree)
+    La cau truc do thi huu huong, phi chu trinh.
+    Nut trong: toan tu hoac lenh dieu khien
+    Nut la: toan hang hoac bien
+
+2.2  RECURSIVE DESCENT PARSER
+  Thuat toan: Top-Down Recursive Descent Parsing
+    - Doc 1 quy tac Van pham -> 1 ham de quy
+    - Truc quan, thong bao loi sinh dong
+    - Phuc hoi loi tot (Error Recovery)
+
+  Cac ham API:
+    peek()        : Soi truoc (lookahead k=1)
+    advance()     : Thu nap token, tinh tien con tro
+    check(T)      : Kiem tra token co khop voi T
+    match_token(T): Kiem tra va advance() neu khop
+    consume(T)    : Bat buoc phai co T, neu khong bao loi
+
+2.3  VI DU: func tinh_tong
+  Giai doan 1: Khop tien hieu FUNC
+  Giai doan 2: Trich xuat dinh danh (ten ham)
+  Giai doan 3: Rang buoc Tham so (trong ())
+  Giai doan 4: Xac thuc Chu ky kieu (sau ->)
+  Giai doan 5: De quy Phan tich Khoi (trong {})
+  Giai doan 6: Hoan thien Nut (FnDecl)
+
+  Demo:
+    wclang run examples/demo_ch2_parser.wc
+
+2.4  PRECEDENCE CLIMBING
+  Xu ly do uu tien toan tu:
+
+  Muc   | Nhom              | Ky hieu
+  --------------------------------------
+  0     | Logic Or           | ||
+  1     | Logic And          | &&
+  2     | So sanh bang        | == !=
+  3     | So sanh quan he     | < > <= >=
+  4     | Cong tru (Term)     | + -
+  5     | Nhan chia (Factor)  | * / %
+  6     | Don to (Unary)     | - !
+  7     | Truy xuat/goi ham   | () []
+  8     | Gia tri Nguyen tu   | literals
+
+  Vi du: 10 + 20 * 3 -> Cay dung: 10 + (20 * 3)
+  Khong phai: (10 + 20) * 3
+
+--- PHA 3: TYPE CHECKER ---
+
+3.1  CO CHE HOAT DONG
+  Type Checker dam bao moi phep toan dung kieu.
+  Kiem tra tinh tuong thich bo nho,
+  gan nhan (annotate) kieu cho tung nut AST,
+  dong thoi thiet lap Bang Ky Hieu (Symbol Table).
+
+  He thong Kiem tra kieu Song huong (Bidirectional):
+    - Infer (Bottom-up)  : Suy ra kieu tu gia tri
+    - Check (Top-down)   : Kiem tra doi so voi tham so
+
+3.2  THUAT TOAN HINDLEY-MILNER
+  Cho phep tu dong suy ra kieu ma khong can
+  khai bao tuong minh:
+
+    let x = 10;         -> x: Int
+    let y = 3.14;       -> y: Float
+    let mang = [1,2,3]; -> mang: Array<Int, 3>
+
+    fn identity(x) { x }
+    -> Compiler suy ra: forall alpha: alpha -> alpha
+    Khi goi identity(42) -> identity<Int>(42): Int
+
+  4 buoc:
+    1. Cap phat Tham so kieu (Type Variables)
+    2. Khoi tao Rang buoc (Constraint Generation)
+    3. Thuat toan Hop nhat (Unification)
+    4. Kiem dinh De quy (Occurs-check)
+
+  Demo:
+    wclang run examples/demo_ch2_type_checker.wc
+
+3.3  24 BIEN THE WCTYPE
+  [Kieu co ban]
+    Int, Float, Bool, Char, String, Unit, Never, Unknown
+
+  [Kieu tham chieu]
+    Ref(&T)       - Borrow bat bien
+    MutRef(&mut) - Borrow co the thay doi
+
+  [Kieu generic]
+    App(Vec<T>), Option<T>, Result<T,E>
+    Var(TypeVarId) - Bien kieu cho inference
+
+  [Kieu phuc hop]
+    Tuple, Fn, Array, Slice, Ptr
+
+  [Kieu dac biet]
+    Tensor(Vec<usize>), Async, WithLifetime, DynTrait
+
+--- PHA 4: BORROW CHECKER ---
+
+4.1  CO SO LY LUAN
+  Borrow Checker la co che phan tich tinh cot loi
+  thiet lap nen su an toan ve cua ngon ngu.
+  He thong nay chung minh tinh hop le toan hoc
+  cua moi truy xuat bo nho, loai bo 100%
+  loi vong doi bien truoc khi khoi chay.
+
+  Diem khac biet voi Garbage Collector:
+    - GC: Phat hien loi LUC CHAY (runtime), ton CPU
+    - Borrow Checker: Phat hien loi TRUOC KHI CHAY (compile-time)
+
+  3 Nguyen ly (Tien de):
+    [1] Vong doi doc bang (Ownership)
+        Moi gia tri chi co mot Owner duy nhat.
+    [2] Tinh doc lap cua Borrow
+        Tai bat ky thoi diem: 1 mutable borrow
+        HOAC nhieu immutable borrows.
+    [3] Gioi han Vong doi (Lifetime)
+        lifetime(borrow) phai nam trong lifetime(owner).
+
+4.2  CAU TRUC DU LIEU
+  struct OwnershipGraph {
+      nodes: HashMap<String, OwnerNode>,
+      borrows: Vec<Borrow>,
+      current_scope: ScopeId
+  }
+
+  struct Borrow {
+      borrower: String,   // Tu di vay (vd: r1)
+      owner: String,      // Tu cho vay (vd: x)
+      kind: BorrowKind,  // Shared | Exclusive
+      start_step: usize,  // Buoc bat dau
+      end_step: usize,    // Buoc ket thuc
+      mutable: bool       // true = mutable
+  }
+
+4.3  LUONG PHAN TICH 4 BUOC
+  Buoc 1: So hoa Xung nhip
+    Chia ma nguon thanh tap lenh vi mo roi rac step_i
+
+  Buoc 2: Quet Tinh hieu
+    Ghi nhan su kien Tao moi (Alive),
+    Phan tach (Moved) vao do thi
+
+  Buoc 3: Kiem soat Vong doi
+    Tham dinh thoi gian song tinh cua tham chieu
+
+  Buoc 4: Kiem tra Doc quyen
+    Xac thuc tien de loai tru luan giua Doc/Ghi
+
+4.4  4 LOP LOI
+  UseAfterMove
+    Tai di chuyen gia tri, con tro cu van con
+
+  ConflictingBorrow
+    Mutable + Immutable cung ton tai cung luc
+
+  MoveWhileBorrowed
+    Di chuyen khi con borrow active
+
+  DoubleMutable
+    2 kenh ghi dong thoi tren cung dia chi
+
+  Demo:
+    wclang run examples/demo_ch2_borrow_checker.wc
+
+4.5  CONG THUC TOAN HOC
+  Cong thuc chung minh Doc quyen (Exclusivity Axiom):
+
+    forall p, v: ExclusiveBorrow(p,v)
+      -> not exists q != p: SharedBorrow(q,v)
+
+    Nghia: Mut borrow va shared borrow khong the
+    cung ton tai tai bat ky thoi diem nao.
+
+  Day la co so cho EMSE Proof Engine.
+
+--- BACKEND: HE THONG SINH MA NEN TANG ---
+
+5.1  CAC BACKEND HO TRO
+  Interpreter     -> Doc truc tiep AST, nhanh de phat trien
+  JVM Bytecode    -> Bien dich sang bytecode JVM, toc do = Java
+  C Generator     -> Sinh ma C thuan, toc do = C
+  LLVM JIT        -> Sinh machine code truc tiep (dang phat trien)
+  WebAssembly     -> Chay trong trinh duyet (dang phat trien)
+
+5.2  LENH TUY CHON BACKEND
+  wclang run examples/demo.wc           -- Interpreter (mac dinh)
+  wclang compile-jvm examples/demo.wc    -- JVM Bytecode
+  wclang compile-c examples/demo.wc      -- C Code Gen
+  wclang compile-wasm examples/demo.wc   -- WebAssembly (future)
+
+  Demo:
+    wclang run examples/demo_ch5_backends.wc
+
+--- DONG CO TU DONG SUA LOI ---
+
+  WClang di kem module va loi tu dong
+  thong qua ket noi API voi cac mo hinh
+  ngon ngu lon (Groq/xAI).
+
+  Thay vi chi in ra loi, trinh bien dich
+  co kha nang noi suy ngon cu cua AST loi,
+  tu dong dieu chinh logic vay muon
+  va gui de xuat va loi hoan chinh.
+
+  Lenh:
+    wclang fix file.wc        -- Rule-based (18+ quy tac)
+    wclang fix --ai file.wc   -- LLM-powered
+
+  Demo:
+    wclang run examples/demo_ch3_autofix.wc
+
+--- GIAO TIEP DA NGON NGU (POLYGLOT FFI) ---
+
+  WClang giai quyet van nan phan mang ngon ngu
+  bang bo phan Giao dien Ham Ngoai (FFI)
+  ho tro truy xuat den 13 he sinh thai khac nhau
+  ma khong qua lop truyen thong trung gian nang ne.
+
+  13 Ngon ngu:
+    Python (PyO3), C (libffi), Java (JNI),
+    WASM (wasm-bindgen), Rust, Lua (luaffi),
+    Go (cgo), C# (.NET interop), Julia,
+    MATLAB, R, Zig, Swift
+
+  Cu phap: import <ngon-ngu>:<module> as <alias>
+
+  Vi du:
+    import python:numpy as np
+    import c:"mylib.h" as lib
+    import java:java.util.HashMap
+
+  Demo:
+    wclang run examples/demo_ch6_polyglot.wc
+
+--- CHUONG 7: SO SANH VOI CAC NGON NGU KHAC ---
+
+               | WClang    | Rust     | Python | JS
+  ---------------------------------------------------
+  Memory Safety | Compile-t | Compile-t | GC     | GC
+  Performance   | Medium    | High     | Low    | Medium
+  Type Inference| Co        | Co       | Co     | Co
+  Generic       | Co        | Co       | Khong  | Co
+  CV tich hop   | Co        | Khong    | Khong  | Khong
+  Tensor tich hop| Co        | Ngoai   | Co     | Ngoai
+  Web DSL       | Co        | Khong    | Khong  | Co
+  Multi-Backend | Co        | Khong    | Khong  | Khong
+  Polyglot      | 13 lang  | Han che  | Co     | Khong
+  EMSE Proof    | Co        | Khong    | Khong  | Khong
+
+  WClang vs Rust:
+    Giong   : Borrow semantics, ownership, zero-cost
+    Khac    : WClang co CV, Tensor, Web DSL, nhieu backend
+
+  WClang vs Python:
+    Giong   : Type inference, REPL, de viet
+    Khac    : WClang compile-time safe, nhanh hon, khong GC
+
+  Demo:
+    wclang run examples/demo_ch7_comparison.wc
+
+--- KET LUAN ---
+
+  WClang mang lai huong tien that toan dien,
+  giai quyet triet de bai toan phan mang mien
+  va an toan bo nho trong linh vuc kien truc
+  phan mem may tinh.
+
+  Nho su dung hoa thanh cong co che quan ly
+  vong doi tinh (Static Borrow Checking) va cac
+  chung minh toan hoc (Formal Proofs), he thong
+  khong chi dat chuan bao mat tuyet doi
+  ma con cung cap moi truong tinh toan nguyen ban
+  cho Tri tue Nhan tao va Thi giac May tinh.
+
+  Trong hanh voi do, WClang van dang tiep tuc
+  nghien cuu, khac phuc do tre sinh ma so voi
+  C goc thong qua du an nhung sau LLVM JIT Optimizer.
+
+========================================================
+             TAT CA LENH DEU BAT DAU BANG: wclang...
+========================================================
+
+  wclang run <file.wc>              -- Chay chuong trinh
+  wclang check <file.wc>             -- Kiem tra kieu
+  wclang check <file.wc> --explain    -- Xuat Safety Certificate
+  wclang fix <file.wc>               -- Sua loi tu dong
+  wclang fmt <file.wc>                -- Dinh dang code
+  wclang lint <file.wc>               -- Phan tich code
+  wclang debug <file.wc>              -- Debug voi breakpoint
+  wclang profile <file.wc>            -- Do hieu suat
+  wclang repl                          -- Console tuong tac
+  wclang compile-jvm <file.wc>        -- JVM Bytecode
+  wclang compile-c <file.wc>          -- C Code Gen
+
+========================================================

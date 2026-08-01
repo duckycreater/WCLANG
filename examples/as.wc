@@ -1,0 +1,122 @@
+signal total_requests = 0;
+signal last_score = 0.0;
+
+
+// ============================
+// Pipeline
+// ============================
+
+func normalize(x: float) -> float {
+    return x / 10;
+}
+
+func amplify(x: float) -> float {
+    return x * 3;
+}
+
+
+// ============================
+// AI model
+// ============================
+
+func model(x: float) -> float {
+
+    let W = tensor[[1.4]];
+    let B = tensor[0.6];
+
+    let input = tensor[x];
+
+    let result = (W @ input) + B;
+
+    return result[0];
+
+}
+
+
+// ============================
+// Classifier
+// ============================
+
+func classify(score: float) -> string {
+
+    match score {
+        s if s < 2 => "LOW",
+        s if s < 5 => "MEDIUM",
+        _ => "HIGH"
+    };
+
+}
+
+
+// ============================
+// Dashboard HTML
+// ============================
+
+func dashboard_html() -> string {
+
+    return
+        "<html>"
+        + "<body style='font-family:Arial;text-align:center;margin-top:80px;'>"
+        + "<h1>WClang AI Dashboard</h1>"
+        + "<p>Total requests: " + to_string(total_requests) + "</p>"
+        + "<p>Last score: " + to_string(last_score) + "</p>"
+        + "<form action='/analyze' method='POST'>"
+        + "<button style='padding:10px 20px;font-size:16px;'>Run AI</button>"
+        + "</form>"
+        + "</body>"
+        + "</html>";
+
+}
+
+
+// ============================
+// Effect
+// ============================
+
+effect {
+    print("Requests: " + total_requests);
+}
+
+
+// ============================
+// Server
+// ============================
+
+server {
+
+    route "GET" "/" {
+
+        return dashboard_html();
+
+    }
+
+
+    route "POST" "/analyze" {
+
+    total_requests = total_requests + 1;
+
+    let x = 4.0;
+
+    let score =
+        x
+        |> normalize
+        |> amplify
+        |> model;
+
+    last_score = score;
+
+    let category = classify(score);
+
+    return
+        "<html>"
+        + "<body style='font-family:Arial;text-align:center;margin-top:80px;'>"
+        + "<h2>AI Result</h2>"
+        + "<p>Score: " + to_string(score) + "</p>"
+        + "<p>Category: " + category + "</p>"
+        + "<a href='/'>Back</a>"
+        + "</body>"
+        + "</html>";
+
+}
+
+}

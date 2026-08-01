@@ -1,0 +1,316 @@
+// ===========================================
+// WClang REST API Example
+// Demonstrates: HTTP server, routing, JSON handling
+// ===========================================
+
+// Simple REST API server
+class RESTAPI {
+    let routes: map;
+    let mut running: bool;
+
+    init() {
+        self.routes = {};
+        self.running = false;
+
+        // Register default routes
+        self.register_route("GET", "/", self.handle_home);
+        self.register_route("GET", "/health", self.handle_health);
+        self.register_route("GET", "/api/users", self.handle_list_users);
+        self.register_route("POST", "/api/users", self.handle_create_user);
+        self.register_route("GET", "/api/users/:id", self.handle_get_user);
+        self.register_route("PUT", "/api/users/:id", self.handle_update_user);
+        self.register_route("DELETE", "/api/users/:id", self.handle_delete_user);
+    }
+
+    func register_route(self, method: string, path: string, handler: (map) -> map) {
+        let key = method + ":" + path;
+        self.routes[key] = handler;
+    }
+
+    func handle_home(self, params: map) -> map {
+        return {
+            "status": 200,
+            "body": {
+                "message": "Welcome to WClang REST API",
+                "version": "1.0.0",
+                "endpoints": [
+                    "GET /health",
+                    "GET /api/users",
+                    "POST /api/users",
+                    "GET /api/users/:id",
+                    "PUT /api/users/:id",
+                    "DELETE /api/users/:id"
+                ]
+            }
+        };
+    }
+
+    func handle_health(self, params: map) -> map {
+        return {
+            "status": 200,
+            "body": {
+                "status": "healthy",
+                "uptime_ms": now(),
+                "timestamp": now()
+            }
+        };
+    }
+
+    func handle_list_users(self, params: map) -> map {
+        // Simulated user database
+        let users = [
+            {"id": 1, "name": "Alice", "email": "alice@example.com"},
+            {"id": 2, "name": "Bob", "email": "bob@example.com"},
+            {"id": 3, "name": "Charlie", "email": "charlie@example.com"}
+        ];
+
+        return {
+            "status": 200,
+            "body": {
+                "users": users,
+                "count": len(users)
+            }
+        };
+    }
+
+    func handle_create_user(self, params: map) -> map {
+        let body = params["body"];
+
+        // Validate required fields
+        if body == null or body["name"] == null or body["email"] == null {
+            return {
+                "status": 400,
+                "body": {"error": "Missing required fields: name, email"}
+            };
+        }
+
+        // Simulate user creation
+        let new_user = {
+            "id": 4,
+            "name": body["name"],
+            "email": body["email"]
+        };
+
+        return {
+            "status": 201,
+            "body": {
+                "message": "User created successfully",
+                "user": new_user
+            }
+        };
+    }
+
+    func handle_get_user(self, params: map) -> map {
+        let user_id = params["id"];
+
+        if user_id == "1" {
+            return {
+                "status": 200,
+                "body": {"id": 1, "name": "Alice", "email": "alice@example.com"}
+            };
+        } else if user_id == "2" {
+            return {
+                "status": 200,
+                "body": {"id": 2, "name": "Bob", "email": "bob@example.com"}
+            };
+        } else {
+            return {
+                "status": 404,
+                "body": {"error": "User not found"}
+            };
+        }
+    }
+
+    func handle_update_user(self, params: map) -> map {
+        let user_id = params["id"];
+        let body = params["body"];
+
+        if user_id != "1" and user_id != "2" and user_id != "3" {
+            return {
+                "status": 404,
+                "body": {"error": "User not found"}
+            };
+        }
+
+        let updated_user = {
+            "id": to_int(user_id),
+            "name": body["name"],
+            "email": body["email"]
+        };
+
+        return {
+            "status": 200,
+            "body": {
+                "message": "User updated successfully",
+                "user": updated_user
+            }
+        };
+    }
+
+    func handle_delete_user(self, params: map) -> map {
+        let user_id = params["id"];
+
+        if user_id != "1" and user_id != "2" and user_id != "3" {
+            return {
+                "status": 404,
+                "body": {"error": "User not found"}
+            };
+        }
+
+        return {
+            "status": 200,
+            "body": {"message": "User deleted successfully"}
+        };
+    }
+
+    // Start the server
+    func start(self, port: int) {
+        self.running = true;
+        print("REST API server starting on port " + to_string(port));
+        print("Available endpoints:");
+        print("  GET  /");
+        print("  GET  /health");
+        print("  GET  /api/users");
+        print("  POST /api/users");
+        print("  GET  /api/users/:id");
+        print("  PUT  /api/users/:id");
+        print("  DELETE /api/users/:id");
+        print("");
+
+        // In real implementation, this would start an HTTP server
+        // For demo purposes, we'll simulate requests
+    }
+
+    // Simulate handling a request
+    func handle_request(self, method: string, path: string, body: map) -> map {
+        let key = method + ":" + path;
+        let params = {"body": body};
+
+        if key in self.routes {
+            return self.routes[key](params);
+        }
+
+        return {
+            "status": 404,
+            "body": {"error": "Endpoint not found"}
+        };
+    }
+
+    func stop(self) {
+        self.running = false;
+        print("REST API server stopped");
+    }
+}
+
+// HTTP client demo
+class HTTPClient {
+    func get(self, url: string) -> map {
+        let response = http_get(url);
+        return response;
+    }
+
+    func post(self, url: string, data: map) -> map {
+        let response = http_post(url, data);
+        return response;
+    }
+
+    func get_json(self, url: string) -> map {
+        let response = self.get(url);
+
+        if response["status"] == 200 {
+            return json_parse(response["body"]);
+        }
+
+        return null;
+    }
+}
+
+func main() {
+    print("=== WClang REST API Demo ===");
+    print("");
+
+    // Create and start API server
+    let api = RESTAPI();
+    api.start(8080);
+
+    // Simulate client requests
+    let client = HTTPClient();
+
+    print("--- Simulating Client Requests ---");
+    print("");
+
+    // Health check
+    print("1. GET /health");
+    let health = api.handle_request("GET", "/health", null);
+    print("   Status: " + to_string(health["status"]));
+    print("   Response: " + json_stringify(health["body"]));
+    print("");
+
+    // List users
+    print("2. GET /api/users");
+    let users = api.handle_request("GET", "/api/users", null);
+    print("   Status: " + to_string(users["status"]));
+    print("   Response: " + json_stringify(users["body"]));
+    print("");
+
+    // Get single user
+    print("3. GET /api/users/1");
+    let user = api.handle_request("GET", "/api/users/1", null);
+    print("   Status: " + to_string(user["status"]));
+    print("   Response: " + json_stringify(user["body"]));
+    print("");
+
+    // Create user
+    print("4. POST /api/users");
+    let new_user = {"name": "Diana", "email": "diana@example.com"};
+    let created = api.handle_request("POST", "/api/users", new_user);
+    print("   Status: " + to_string(created["status"]));
+    print("   Response: " + json_stringify(created["body"]));
+    print("");
+
+    // Update user
+    print("5. PUT /api/users/1");
+    let update_data = {"name": "Alice Smith", "email": "alice.smith@example.com"};
+    let updated = api.handle_request("PUT", "/api/users/1", update_data);
+    print("   Status: " + to_string(updated["status"]));
+    print("   Response: " + json_stringify(updated["body"]));
+    print("");
+
+    // Delete user
+    print("6. DELETE /api/users/3");
+    let deleted = api.handle_request("DELETE", "/api/users/3", null);
+    print("   Status: " + to_string(deleted["status"]));
+    print("   Response: " + json_stringify(deleted["body"]));
+    print("");
+
+    // Error handling - user not found
+    print("7. GET /api/users/999 (not found)");
+    let not_found = api.handle_request("GET", "/api/users/999", null);
+    print("   Status: " + to_string(not_found["status"]));
+    print("   Response: " + json_stringify(not_found["body"]));
+    print("");
+
+    // Error handling - missing fields
+    print("8. POST /api/users (missing fields)");
+    let invalid = api.handle_request("POST", "/api/users", {"name": "Test"});
+    print("   Status: " + to_string(invalid["status"]));
+    print("   Response: " + json_stringify(invalid["body"]));
+    print("");
+
+    // External API call (simulated)
+    print("--- External API Demo ---");
+    print("");
+
+    // In real usage:
+    // let response = http_get("https://api.github.com/users");
+    // print("GitHub API status: " + to_string(response["status"]));
+
+    print("External API calls would be made using:");
+    print("  http_get(url) - for GET requests");
+    print("  http_post(url, data) - for POST requests");
+    print("");
+
+    api.stop();
+
+    print("=== REST API Demo Complete ===");
+}

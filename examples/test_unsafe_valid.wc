@@ -1,14 +1,11 @@
-
-func get_ptr() -> *int {
-    return null
-}
+// test_unsafe_valid.wc
+// Valid unsafe block usage
 
 func main() -> int {
-    let x: int = 42;
     unsafe {
-       let ptr: *int = get_ptr();
-       let val: int = *ptr; 
-       return val;
+        print("Unsafe block: low-level operations simulated");
+        let ptr = 42;
+        print("Pointer address: " + to_string(ptr));
     }
-    return 0
+    return 0;
 }

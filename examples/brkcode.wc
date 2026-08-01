@@ -1,0 +1,6 @@
+
+fn main() {
+    var data = [1, 2, 3];
+    let borrowed = &data;       // Shared borrow
+    let moved = move(data);     //  Move while borrowed!
+}

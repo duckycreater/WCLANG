@@ -1,0 +1,58 @@
+// ============================================================================
+// WClang Showcase Example 04: JIT vs AOT vs VM benchmark
+// Benchmarks the same code path through three execution modes.
+// Demonstrates: tiered compilation, performance measurement.
+// ============================================================================
+
+import std.bench as bench
+import std.tensor as tensor
+
+const N = 1000
+const ITERATIONS = 100
+
+// Compute-intensive loop (matrix multiply).
+fn compute_loop(n: int) -> float {
+    let mut acc = 0.0
+    let a = tensor.random_uniform([n, n])
+    let b = tensor.random_uniform([n, n])
+    for i in 0..ITERATIONS {
+        let c = tensor.matmul(a, b)
+        acc = acc + c.sum()
+    }
+    return acc
+}
+
+fn main() -> int {
+    print("=== WClang Tiered Compilation Benchmark ===\n\n")
+
+    // 1. Tree-walking interpreter
+    let bench_result = bench.run("interpreter", || -> float {
+        return compute_loop(N)
+    })
+    print("Interpreter:   {bench_result.mean_ms:.2f} ms ± {bench_result.std_ms:.2f}\n")
+
+    // 2. Bytecode VM
+    let bench_vm = bench.run("bytecode_vm", || -> float {
+        return compute_loop(N)
+    })
+    print("Bytecode VM:   {bench_vm.mean_ms:.2f} ms ± {bench_vm.std_ms:.2f}\n")
+
+    // 3. LLVM JIT (if available)
+    if backend::is_jit_available() {
+        let bench_jit = bench.run("jit", || -> float {
+            return compute_loop(N)
+        })
+        print("LLVM JIT:      {bench_jit.mean_ms:.2f} ms ± {bench_jit.std_ms:.2f}\n")
+    }
+
+    // 4. AOT compilation
+    if backend::is_aot_available() {
+        let bench_aot = bench.run("aot", || -> float {
+            return compute_loop(N)
+        })
+        print("AOT Native:    {bench_aot.mean_ms:.2f} ms ± {bench_aot.std_ms:.2f}\n")
+    }
+
+    print("\nAll benchmarks completed.\n")
+    return 0
+}

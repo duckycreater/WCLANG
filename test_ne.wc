@@ -1,0 +1,7 @@
+func main() {
+    var x = 10;
+    if x {
+        print("truthy");
+    }
+    return 0;
+}

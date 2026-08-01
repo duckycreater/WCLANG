@@ -1,0 +1,1450 @@
+// =============================================================================
+// test_09_recursion.wc - Comprehensive Recursion and Algorithm Tests
+// =============================================================================
+// Tests for recursive algorithms, tree/graph traversal, sorting, and more.
+
+func test_result(name: string, passed: bool) {
+    if passed {
+        print("[PASS] " + name);
+    } else {
+        throw "test_recursion: " + name + " failed";
+    }
+}
+
+// =============================================================================
+// SECTION 1: Factorial Functions
+// =============================================================================
+
+func factorial_iterative(n: int) -> int {
+    if n < 0 { throw "factorial_iterative: negative input"; }
+    if n <= 1 { return 1; }
+    var mut result = 1;
+    var mut i = 2;
+    while i <= n {
+        result = result * i;
+        i = i + 1;
+    }
+    return result;
+}
+
+func factorial_recursive(n: int) -> int {
+    if n < 0 { throw "factorial_recursive: negative input"; }
+    if n <= 1 { return 1; }
+    return n * factorial_recursive(n - 1);
+}
+
+func test_factorial() {
+    // Test iterative
+    var mut passed = true;
+    if factorial_iterative(0) != 1 { passed = false; }
+    if factorial_iterative(1) != 1 { passed = false; }
+    if factorial_iterative(5) != 120 { passed = false; }
+    if factorial_iterative(10) != 3628800 { passed = false; }
+    test_result("factorial_iterative", passed);
+
+    // Test recursive
+    passed = true;
+    if factorial_recursive(0) != 1 { passed = false; }
+    if factorial_recursive(1) != 1 { passed = false; }
+    if factorial_recursive(5) != 120 { passed = false; }
+    if factorial_recursive(10) != 3628800 { passed = false; }
+    test_result("factorial_recursive", passed);
+
+    // Verify both methods produce same results
+    passed = true;
+    var mut k = 0;
+    while k <= 12 {
+        if factorial_iterative(k) != factorial_recursive(k) {
+            passed = false;
+        }
+        k = k + 1;
+    }
+    test_result("factorial_iterative_vs_recursive", passed);
+}
+
+// =============================================================================
+// SECTION 2: Fibonacci Functions
+// =============================================================================
+
+func fibonacci_naive(n: int) -> int {
+    if n <= 0 { return 0; }
+    if n == 1 { return 1; }
+    return fibonacci_naive(n - 1) + fibonacci_naive(n - 2);
+}
+
+func fibonacci_iterative(n: int) -> int {
+    if n <= 0 { return 0; }
+    if n == 1 { return 1; }
+    var mut prev = 0;
+    var mut curr = 1;
+    var mut i = 2;
+    while i <= n {
+        let next = prev + curr;
+        prev = curr;
+        curr = next;
+        i = i + 1;
+    }
+    return curr;
+}
+
+func fibonacci_memoized_impl(n: int, cache: {int: int}) -> int {
+    if n <= 0 { return 0; }
+    if n == 1 { return 1; }
+    if cache[str(n)] != 0 || (n == 1 && cache["1"] == 0) {
+        // Check if we already have it
+        var mut found = false;
+        for key in cache {
+            if to_int(key) == n && cache[key] != 0 {
+                found = true;
+            }
+        }
+        if found {
+            return cache[str(n)];
+        }
+    }
+    let result = fibonacci_memoized_impl(n - 1, cache) + fibonacci_memoized_impl(n - 2, cache);
+    cache[str(n)] = result;
+    return result;
+}
+
+func fibonacci_memoized(n: int) -> int {
+    var mut cache = {int: int};
+    return fibonacci_memoized_impl(n, cache);
+}
+
+func test_fibonacci() {
+    // Expected Fibonacci sequence: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144
+    var mut passed = true;
+
+    // Test iterative (ground truth)
+    if fibonacci_iterative(0) != 0 { passed = false; }
+    if fibonacci_iterative(5) != 5 { passed = false; }
+    if fibonacci_iterative(10) != 55 { passed = false; }
+    if fibonacci_iterative(15) != 610 { passed = false; }
+    test_result("fibonacci_iterative", passed);
+
+    // Test memoized
+    passed = true;
+    if fibonacci_memoized(0) != 0 { passed = false; }
+    if fibonacci_memoized(5) != 5 { passed = false; }
+    if fibonacci_memoized(10) != 55 { passed = false; }
+    if fibonacci_memoized(15) != 610 { passed = false; }
+    if fibonacci_memoized(20) != 6765 { passed = false; }
+    test_result("fibonacci_memoized", passed);
+
+    // Test naive vs iterative for small values
+    passed = true;
+    var mut i = 0;
+    while i <= 12 {
+        if fibonacci_naive(i) != fibonacci_iterative(i) {
+            passed = false;
+        }
+        i = i + 1;
+    }
+    test_result("fibonacci_naive_vs_iterative", passed);
+}
+
+// =============================================================================
+// SECTION 3: GCD and LCM
+// =============================================================================
+
+func gcd(a: int, b: int) -> int {
+    var mut x = a;
+    var mut y = b;
+    while y != 0 {
+        let temp = y;
+        y = x % y;
+        x = temp;
+    }
+    return x;
+}
+
+func gcd_recursive(a: int, b: int) -> int {
+    if b == 0 { return a; }
+    return gcd_recursive(b, a % b);
+}
+
+func lcm(a: int, b: int) -> int {
+    if a == 0 || b == 0 { return 0; }
+    return (a * b) / gcd(a, b);
+}
+
+func test_gcd_lcm() {
+    var mut passed = true;
+
+    // Test Euclidean algorithm
+    if gcd(48, 18) != 6 { passed = false; }
+    if gcd(100, 25) != 25 { passed = false; }
+    if gcd(17, 13) != 1 { passed = false; }
+    if gcd(24, 36) != 12 { passed = false; }
+    if gcd(0, 5) != 5 { passed = false; }
+    if gcd(5, 0) != 5 { passed = false; }
+    test_result("gcd_iterative", passed);
+
+    // Test recursive GCD
+    passed = true;
+    if gcd_recursive(48, 18) != 6 { passed = false; }
+    if gcd_recursive(100, 25) != 25 { passed = false; }
+    if gcd_recursive(17, 13) != 1 { passed = false; }
+    test_result("gcd_recursive", passed);
+
+    // Test LCM
+    passed = true;
+    if lcm(4, 6) != 12 { passed = false; }
+    if lcm(5, 7) != 35 { passed = false; }
+    if lcm(0, 5) != 0 { passed = false; }
+    test_result("lcm", passed);
+
+    // Verify gcd * lcm = a * b
+    passed = true;
+    if gcd(12, 18) * lcm(12, 18) != 12 * 18 { passed = false; }
+    if gcd(7, 13) * lcm(7, 13) != 7 * 13 { passed = false; }
+    test_result("gcd_lcm_relationship", passed);
+}
+
+// =============================================================================
+// SECTION 4: Power Calculation
+// =============================================================================
+
+func power_iterative(base: int, exp: int) -> int {
+    if exp < 0 { throw "power_iterative: negative exponent not supported"; }
+    if exp == 0 { return 1; }
+    var mut result = 1;
+    var mut e = exp;
+    while e > 0 {
+        if e % 2 == 1 {
+            result = result * base;
+        }
+        base = base * base;
+        e = e / 2;
+    }
+    return result;
+}
+
+func power_recursive(base: int, exp: int) -> int {
+    if exp < 0 { throw "power_recursive: negative exponent not supported"; }
+    if exp == 0 { return 1; }
+    if exp % 2 == 0 {
+        let half = power_recursive(base, exp / 2);
+        return half * half;
+    }
+    return base * power_recursive(base, exp - 1);
+}
+
+func test_power() {
+    var mut passed = true;
+
+    // Test iterative
+    if power_iterative(2, 0) != 1 { passed = false; }
+    if power_iterative(2, 5) != 32 { passed = false; }
+    if power_iterative(3, 4) != 81 { passed = false; }
+    if power_iterative(10, 3) != 1000 { passed = false; }
+    test_result("power_iterative", passed);
+
+    // Test recursive
+    passed = true;
+    if power_recursive(2, 0) != 1 { passed = false; }
+    if power_recursive(2, 5) != 32 { passed = false; }
+    if power_recursive(3, 4) != 81 { passed = false; }
+    if power_recursive(10, 3) != 1000 { passed = false; }
+    test_result("power_recursive", passed);
+
+    // Compare both methods
+    passed = true;
+    var mut b = 2;
+    while b <= 5 {
+        var mut e = 0;
+        while e <= 10 {
+            if power_iterative(b, e) != power_recursive(b, e) {
+                passed = false;
+            }
+            e = e + 1;
+        }
+        b = b + 1;
+    }
+    test_result("power_iterative_vs_recursive", passed);
+}
+
+// =============================================================================
+// SECTION 5: Array Sum (Recursive)
+// =============================================================================
+
+func sum_array_recursive(arr: [int], index: int) -> int {
+    if index >= len(arr) { return 0; }
+    return arr[index] + sum_array_recursive(arr, index + 1);
+}
+
+func sum_array(arr: [int]) -> int {
+    return sum_array_recursive(arr, 0);
+}
+
+func sum_array_iterative(arr: [int]) -> int {
+    var mut total = 0;
+    var mut i = 0;
+    while i < len(arr) {
+        total = total + arr[i];
+        i = i + 1;
+    }
+    return total;
+}
+
+func test_array_sum() {
+    var mut passed = true;
+
+    let arr1 = [1, 2, 3, 4, 5];
+    if sum_array(arr1) != 15 { passed = false; }
+    if sum_array_iterative(arr1) != 15 { passed = false; }
+
+    let arr2 = [10, 20, 30];
+    if sum_array(arr2) != 60 { passed = false; }
+    if sum_array_iterative(arr2) != 60 { passed = false; }
+
+    let arr3 = [];
+    if sum_array(arr3) != 0 { passed = false; }
+    if sum_array_iterative(arr3) != 0 { passed = false; }
+
+    let arr4 = [100];
+    if sum_array(arr4) != 100 { passed = false; }
+    test_result("array_sum", passed);
+}
+
+// =============================================================================
+// SECTION 6: Binary Search (Recursive)
+// =============================================================================
+
+func binary_search_recursive(arr: [int], target: int, left: int, right: int) -> int {
+    if left > right { return -1; }
+    let mid = left + (right - left) / 2;
+    if arr[mid] == target { return mid; }
+    if arr[mid] > target {
+        return binary_search_recursive(arr, target, left, mid - 1);
+    }
+    return binary_search_recursive(arr, target, mid + 1, right);
+}
+
+func binary_search(arr: [int], target: int) -> int {
+    return binary_search_recursive(arr, target, 0, len(arr) - 1);
+}
+
+func binary_search_iterative(arr: [int], target: int) -> int {
+    var mut left = 0;
+    var mut right = len(arr) - 1;
+    while left <= right {
+        let mid = left + (right - left) / 2;
+        if arr[mid] == target { return mid; }
+        if arr[mid] < target {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+    return -1;
+}
+
+func test_binary_search() {
+    var mut passed = true;
+
+    let sorted = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+
+    // Test recursive
+    if binary_search(sorted, 1) != 0 { passed = false; }
+    if binary_search(sorted, 7) != 3 { passed = false; }
+    if binary_search(sorted, 19) != 9 { passed = false; }
+    if binary_search(sorted, 4) != -1 { passed = false; }
+    if binary_search(sorted, 100) != -1 { passed = false; }
+    test_result("binary_search_recursive", passed);
+
+    // Test iterative
+    passed = true;
+    if binary_search_iterative(sorted, 1) != 0 { passed = false; }
+    if binary_search_iterative(sorted, 7) != 3 { passed = false; }
+    if binary_search_iterative(sorted, 19) != 9 { passed = false; }
+    if binary_search_iterative(sorted, 4) != -1 { passed = false; }
+    test_result("binary_search_iterative", passed);
+
+    // Compare both methods
+    passed = true;
+    var mut i = 0;
+    while i < len(sorted) {
+        if binary_search(sorted, sorted[i]) != binary_search_iterative(sorted, sorted[i]) {
+            passed = false;
+        }
+        i = i + 1;
+    }
+    test_result("binary_search_comparison", passed);
+}
+
+// =============================================================================
+// SECTION 7: Tree Traversals
+// =============================================================================
+
+class TreeNode {
+    var value;
+    var left;
+    var right;
+
+    func init(v, l, r) {
+        this.value = v;
+        this.left = l;
+        this.right = r;
+    }
+}
+
+func inorder_traversal(node) -> [int] {
+    var mut result = [];
+    if node == null { return result; }
+    let left = inorder_traversal(node.left);
+    let right = inorder_traversal(node.right);
+    var mut combined = left;
+    push(combined, node.value);
+    var mut i = 0;
+    while i < len(right) {
+        push(combined, right[i]);
+        i = i + 1;
+    }
+    return combined;
+}
+
+func preorder_traversal(node) -> [int] {
+    var mut result = [];
+    if node == null { return result; }
+    let left = preorder_traversal(node.left);
+    let right = preorder_traversal(node.right);
+    var mut combined = [node.value];
+    var mut i = 0;
+    while i < len(left) {
+        push(combined, left[i]);
+        i = i + 1;
+    }
+    i = 0;
+    while i < len(right) {
+        push(combined, right[i]);
+        i = i + 1;
+    }
+    return combined;
+}
+
+func postorder_traversal(node) -> [int] {
+    var mut result = [];
+    if node == null { return result; }
+    let left = postorder_traversal(node.left);
+    let right = postorder_traversal(node.right);
+    var mut combined = left;
+    var mut i = 0;
+    while i < len(right) {
+        push(combined, right[i]);
+        i = i + 1;
+    }
+    push(combined, node.value);
+    return combined;
+}
+
+func test_tree_traversals() {
+    //       4
+    //      / \
+    //     2   6
+    //    / \ / \
+    //   1  3 5  7
+    let root = TreeNode(4,
+        TreeNode(2, TreeNode(1, null, null), TreeNode(3, null, null)),
+        TreeNode(6, TreeNode(5, null, null), TreeNode(7, null, null))
+    );
+
+    var mut passed = true;
+
+    let inorder = inorder_traversal(root);
+    // Expected: 1, 2, 3, 4, 5, 6, 7
+    if inorder[0] != 1 { passed = false; }
+    if inorder[1] != 2 { passed = false; }
+    if inorder[2] != 3 { passed = false; }
+    if inorder[3] != 4 { passed = false; }
+    if inorder[4] != 5 { passed = false; }
+    if inorder[5] != 6 { passed = false; }
+    if inorder[6] != 7 { passed = false; }
+    test_result("inorder_traversal", passed);
+
+    let preorder = preorder_traversal(root);
+    // Expected: 4, 2, 1, 3, 6, 5, 7
+    passed = true;
+    if preorder[0] != 4 { passed = false; }
+    if preorder[1] != 2 { passed = false; }
+    if preorder[2] != 1 { passed = false; }
+    if preorder[3] != 3 { passed = false; }
+    if preorder[4] != 6 { passed = false; }
+    if preorder[5] != 5 { passed = false; }
+    if preorder[6] != 7 { passed = false; }
+    test_result("preorder_traversal", passed);
+
+    let postorder = postorder_traversal(root);
+    // Expected: 1, 3, 2, 5, 7, 6, 4
+    passed = true;
+    if postorder[0] != 1 { passed = false; }
+    if postorder[1] != 3 { passed = false; }
+    if postorder[2] != 2 { passed = false; }
+    if postorder[3] != 5 { passed = false; }
+    if postorder[4] != 7 { passed = false; }
+    if postorder[5] != 6 { passed = false; }
+    if postorder[6] != 4 { passed = false; }
+    test_result("postorder_traversal", passed);
+
+    // Test empty tree
+    passed = true;
+    let empty_traversal = inorder_traversal(null);
+    if len(empty_traversal) != 0 { passed = false; }
+    test_result("tree_traversal_empty", passed);
+}
+
+// =============================================================================
+// SECTION 8: Graph DFS and BFS
+// =============================================================================
+
+class Graph {
+    var adj; // adjacency list as {int: [int]}
+
+    func init() {
+        this.adj = {};
+    }
+
+    func add_edge(u: int, v: int) {
+        if this.adj[str(u)] == 0 {
+            this.adj[str(u)] = [];
+        }
+        push(this.adj[str(u)], v);
+        if this.adj[str(v)] == 0 {
+            this.adj[str(v)] = [];
+        }
+        push(this.adj[str(v)], u);
+    }
+}
+
+func dfs_recursive(graph: Graph, node: int, visited: {string: bool}) {
+    visited[str(node)] = true;
+    var mut i = 0;
+    let neighbors = graph.adj[str(node)];
+    if neighbors == 0 { return; }
+    while i < len(neighbors) {
+        let neighbor = neighbors[i];
+        if visited[str(neighbor)] == 0 || visited[str(neighbor)] == false {
+            dfs_recursive(graph, neighbor, visited);
+        }
+        i = i + 1;
+    }
+}
+
+func bfs(graph: Graph, start: int) -> [int] {
+    var mut visited = {};
+    var mut queue = [start];
+    var mut result = [];
+    visited[str(start)] = true;
+
+    while len(queue) > 0 {
+        let node = queue[0];
+        // Remove first element
+        var mut i = 1;
+        var mut new_queue = [];
+        while i < len(queue) {
+            push(new_queue, queue[i]);
+            i = i + 1;
+        }
+        queue = new_queue;
+
+        push(result, node);
+        let neighbors = graph.adj[str(node)];
+        if neighbors != 0 {
+            var mut j = 0;
+            while j < len(neighbors) {
+                let neighbor = neighbors[j];
+                if visited[str(neighbor)] == 0 || visited[str(neighbor)] == false {
+                    visited[str(neighbor)] = true;
+                    push(queue, neighbor);
+                }
+                j = j + 1;
+            }
+        }
+    }
+    return result;
+}
+
+func test_graph_traversal() {
+    // Create graph:
+    //   0 --- 1 --- 2
+    //   |     |
+    //   3 --- 4
+    let graph = Graph();
+    graph.add_edge(0, 1);
+    graph.add_edge(0, 3);
+    graph.add_edge(1, 2);
+    graph.add_edge(1, 4);
+    graph.add_edge(3, 4);
+
+    var mut visited = {};
+    dfs_recursive(graph, 0, visited);
+
+    var mut passed = true;
+    // DFS should visit all nodes
+    if visited["0"] != true { passed = false; }
+    if visited["1"] != true { passed = false; }
+    if visited["2"] != true { passed = false; }
+    if visited["3"] != true { passed = false; }
+    if visited["4"] != true { passed = false; }
+    test_result("dfs_traversal", passed);
+
+    // BFS from node 0
+    let bfs_result = bfs(graph, 0);
+    passed = true;
+    if len(bfs_result) != 5 { passed = false; }
+    // BFS should start with 0
+    if bfs_result[0] != 0 { passed = false; }
+    test_result("bfs_traversal", passed);
+}
+
+// =============================================================================
+// SECTION 9: Sorting Algorithms
+// =============================================================================
+
+// Merge Sort
+func merge_sort_impl(arr: [int], left: int, right: int) -> [int] {
+    if left >= right { return [arr[left]]; }
+    let mid = left + (right - left) / 2;
+    let left_sorted = merge_sort_impl(arr, left, mid);
+    let right_sorted = merge_sort_impl(arr, mid + 1, right);
+    return merge(left_sorted, right_sorted);
+}
+
+func merge(left: [int], right: [int]) -> [int] {
+    var mut result = [];
+    var mut i = 0;
+    var mut j = 0;
+    while i < len(left) && j < len(right) {
+        if left[i] <= right[j] {
+            push(result, left[i]);
+            i = i + 1;
+        } else {
+            push(result, right[j]);
+            j = j + 1;
+        }
+    }
+    while i < len(left) {
+        push(result, left[i]);
+        i = i + 1;
+    }
+    while j < len(right) {
+        push(result, right[j]);
+        j = j + 1;
+    }
+    return result;
+}
+
+func merge_sort(arr: [int]) -> [int] {
+    if len(arr) <= 1 { return arr; }
+    return merge_sort_impl(arr, 0, len(arr) - 1);
+}
+
+// Quick Sort
+func quick_sort_impl(arr: [int], low: int, high: int) -> [int] {
+    if low >= high { return arr; }
+    let pivot = arr[high];
+    var mut i = low;
+    var mut partition_result = [];
+    var mut j = 0;
+    while j < len(arr) { push(partition_result, arr[j]); j = j + 1; }
+
+    // Partition
+    var mut p = low;
+    j = low;
+    while j < high {
+        if arr[j] < pivot {
+            let temp = partition_result[p];
+            partition_result[p] = partition_result[j];
+            partition_result[j] = temp;
+            p = p + 1;
+        }
+        j = j + 1;
+    }
+    let temp2 = partition_result[p];
+    partition_result[p] = partition_result[high];
+    partition_result[high] = temp2;
+
+    let left = quick_sort_impl(partition_result, low, p - 1);
+    return quick_sort_impl(left, p + 1, high);
+}
+
+func quick_sort(arr: [int]) -> [int] {
+    if len(arr) <= 1 { return arr; }
+    return quick_sort_impl(arr, 0, len(arr) - 1);
+}
+
+// Heap Sort
+func heapify(arr: [int], n: int, i: int) -> [int] {
+    var mut largest = i;
+    let left = 2 * i + 1;
+    let right = 2 * i + 2;
+    if left < n && arr[left] > arr[largest] { largest = left; }
+    if right < n && arr[right] > arr[largest] { largest = right; }
+    if largest != i {
+        let temp = arr[i];
+        arr[i] = arr[largest];
+        arr[largest] = temp;
+        return heapify(arr, n, largest);
+    }
+    return arr;
+}
+
+func heap_sort(arr: [int]) -> [int] {
+    var mut n = len(arr);
+    if n <= 1 { return arr; }
+
+    // Build max heap
+    var mut i = n / 2 - 1;
+    while i >= 0 {
+        arr = heapify(arr, n, i);
+        i = i - 1;
+    }
+
+    // Extract elements
+    i = n - 1;
+    while i > 0 {
+        let temp = arr[0];
+        arr[0] = arr[i];
+        arr[i] = temp;
+        n = n - 1;
+        arr = heapify(arr, n, 0);
+        i = i - 1;
+    }
+    return arr;
+}
+
+func is_sorted(arr: [int]) -> bool {
+    var mut i = 1;
+    while i < len(arr) {
+        if arr[i] < arr[i - 1] { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+func test_sorting_algorithms() {
+    let unsorted = [64, 34, 25, 12, 22, 11, 90];
+    let reversed = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+    let with_dups = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5];
+    let single = [42];
+    let empty = [];
+
+    var mut passed = true;
+
+    // Test Merge Sort
+    let ms1 = merge_sort(unsorted);
+    if !is_sorted(ms1) { passed = false; }
+    let ms2 = merge_sort(reversed);
+    if !is_sorted(ms2) { passed = false; }
+    let ms3 = merge_sort(with_dups);
+    if !is_sorted(ms3) { passed = false; }
+    let ms4 = merge_sort(single);
+    if !is_sorted(ms4) { passed = false; }
+    let ms5 = merge_sort(empty);
+    if len(ms5) != 0 { passed = false; }
+    test_result("merge_sort", passed);
+
+    // Test Quick Sort
+    passed = true;
+    let qs1 = quick_sort(unsorted);
+    if !is_sorted(qs1) { passed = false; }
+    let qs2 = quick_sort(reversed);
+    if !is_sorted(qs2) { passed = false; }
+    let qs3 = quick_sort(with_dups);
+    if !is_sorted(qs3) { passed = false; }
+    let qs4 = quick_sort(single);
+    if !is_sorted(qs4) { passed = false; }
+    let qs5 = quick_sort(empty);
+    if len(qs5) != 0 { passed = false; }
+    test_result("quick_sort", passed);
+
+    // Test Heap Sort
+    passed = true;
+    let hs1 = heap_sort(unsorted);
+    if !is_sorted(hs1) { passed = false; }
+    let hs2 = heap_sort(reversed);
+    if !is_sorted(hs2) { passed = false; }
+    let hs3 = heap_sort(with_dups);
+    if !is_sorted(hs3) { passed = false; }
+    let hs4 = heap_sort(single);
+    if !is_sorted(hs4) { passed = false; }
+    let hs5 = heap_sort(empty);
+    if len(hs5) != 0 { passed = false; }
+    test_result("heap_sort", passed);
+}
+
+// =============================================================================
+// SECTION 10: Tower of Hanoi
+// =============================================================================
+
+func tower_of_hanoi(n: int, from: string, to: string, aux: string) -> [string] {
+    var mut moves = [];
+    func hanoi_impl(disks: int, source: string, dest: string, auxiliary: string) {
+        if disks == 1 {
+            push(moves, source + " -> " + dest);
+            return;
+        }
+        hanoi_impl(disks - 1, source, auxiliary, dest);
+        push(moves, source + " -> " + dest);
+        hanoi_impl(disks - 1, auxiliary, dest, source);
+    }
+    hanoi_impl(n, from, to, aux);
+    return moves;
+}
+
+func test_tower_of_hanoi() {
+    var mut passed = true;
+
+    // For 1 disk: 1 move
+    let moves1 = tower_of_hanoi(1, "A", "C", "B");
+    if len(moves1) != 1 { passed = false; }
+    if moves1[0] != "A -> C" { passed = false; }
+
+    // For 2 disks: 3 moves
+    let moves2 = tower_of_hanoi(2, "A", "C", "B");
+    if len(moves2) != 3 { passed = false; }
+
+    // For 3 disks: 7 moves
+    let moves3 = tower_of_hanoi(3, "A", "C", "B");
+    if len(moves3) != 7 { passed = false; }
+
+    // For 4 disks: 15 moves (2^4 - 1)
+    let moves4 = tower_of_hanoi(4, "A", "C", "B");
+    if len(moves4) != 15 { passed = false; }
+    test_result("tower_of_hanoi", passed);
+}
+
+// =============================================================================
+// SECTION 11: N-Queens Problem
+// =============================================================================
+
+func is_safe(board: [[int]], row: int, col: int, n: int) -> bool {
+    var mut i = 0;
+    while i < col {
+        if board[row][i] == 1 { return false; }
+        i = i + 1;
+    }
+    i = row;
+    var mut j = col;
+    while i >= 0 && j >= 0 {
+        if board[i][j] == 1 { return false; }
+        i = i - 1;
+        j = j - 1;
+    }
+    i = row;
+    j = col;
+    while i < n && j >= 0 {
+        if board[i][j] == 1 { return false; }
+        i = i + 1;
+        j = j - 1;
+    }
+    return true;
+}
+
+func solve_n_queens_impl(board: [[int]], col: int, n: int) -> bool {
+    if col >= n { return true; }
+    var mut i = 0;
+    while i < n {
+        if is_safe(board, i, col, n) {
+            board[i][col] = 1;
+            if solve_n_queens_impl(board, col + 1, n) {
+                return true;
+            }
+            board[i][col] = 0;
+        }
+        i = i + 1;
+    }
+    return false;
+}
+
+func solve_n_queens(n: int) -> bool {
+    var mut board = [];
+    var mut i = 0;
+    while i < n {
+        var mut row = [];
+        var mut j = 0;
+        while j < n {
+            push(row, 0);
+            j = j + 1;
+        }
+        push(board, row);
+        i = i + 1;
+    }
+    return solve_n_queens_impl(board, 0, n);
+}
+
+func count_n_queens_solutions_impl(board: [[int]], col: int, n: int, count: int) -> int {
+    if col >= n { return count + 1; }
+    var mut total = 0;
+    var mut i = 0;
+    while i < n {
+        if is_safe(board, i, col, n) {
+            board[i][col] = 1;
+            total = count_n_queens_solutions_impl(board, col + 1, n, total);
+            board[i][col] = 0;
+        }
+        i = i + 1;
+    }
+    return total;
+}
+
+func count_n_queens_solutions(n: int) -> int {
+    var mut board = [];
+    var mut i = 0;
+    while i < n {
+        var mut row = [];
+        var mut j = 0;
+        while j < n {
+            push(row, 0);
+            j = j + 1;
+        }
+        push(board, row);
+        i = i + 1;
+    }
+    return count_n_queens_solutions_impl(board, 0, n, 0);
+}
+
+func test_n_queens() {
+    var mut passed = true;
+
+    // Test solution existence
+    if !solve_n_queens(1) { passed = false; }
+    if !solve_n_queens(4) { passed = false; }
+    if !solve_n_queens(8) { passed = false; }
+
+    // No solution for 2 and 3
+    if solve_n_queens(2) { passed = false; }
+    if solve_n_queens(3) { passed = false; }
+    test_result("n_queens_solution", passed);
+
+    // Test known solution counts
+    // 4-queens has 2 solutions
+    let count4 = count_n_queens_solutions(4);
+    if count4 != 2 { passed = false; }
+    test_result("n_queens_count", passed);
+}
+
+// =============================================================================
+// SECTION 12: Subset Sum
+// =============================================================================
+
+func subset_sum_impl(arr: [int], n: int, target: int) -> bool {
+    if target == 0 { return true; }
+    if n == 0 { return false; }
+    if arr[n - 1] > target {
+        return subset_sum_impl(arr, n - 1, target);
+    }
+    return subset_sum_impl(arr, n - 1, target) || subset_sum_impl(arr, n - 1, target - arr[n - 1]);
+}
+
+func subset_sum(arr: [int], target: int) -> bool {
+    return subset_sum_impl(arr, len(arr), target);
+}
+
+func subset_sum_count_impl(arr: [int], n: int, target: int) -> int {
+    if target == 0 { return 1; }
+    if n == 0 { return 0; }
+    if arr[n - 1] > target {
+        return subset_sum_count_impl(arr, n - 1, target);
+    }
+    return subset_sum_count_impl(arr, n - 1, target) + subset_sum_count_impl(arr, n - 1, target - arr[n - 1]);
+}
+
+func subset_sum_count(arr: [int], target: int) -> int {
+    return subset_sum_count_impl(arr, len(arr), target);
+}
+
+func test_subset_sum() {
+    var mut passed = true;
+
+    let arr = [3, 34, 4, 12, 5, 2];
+
+    // Test subset sum existence
+    if !subset_sum(arr, 9) { passed = false; } // 4 + 5 = 9
+    if !subset_sum(arr, 30) { passed = false; } // 30 = 30
+    if !subset_sum(arr, 15) { passed = false; } // 3 + 12 = 15
+    if subset_sum(arr, 100) { passed = false; } // No subset sums to 100
+    test_result("subset_sum", passed);
+
+    // Test subset sum count
+    let count1 = subset_sum_count([1, 2, 3], 4);
+    if count1 < 1 { passed = false; } // Should have at least one way: 1+3 or 4
+
+    let count2 = subset_sum_count([1, 1, 1], 2);
+    if count2 != 3 { passed = false; } // Three ways: pick any two 1s
+    test_result("subset_sum_count", passed);
+}
+
+// =============================================================================
+// SECTION 13: Combinations and Permutations
+// =============================================================================
+
+func permutations_impl(items: [int], current: [int], used: [bool], results) {
+    if len(current) == len(items) {
+        // Store copy
+        var mut copy_result = [];
+        var mut i = 0;
+        while i < len(current) {
+            push(copy_result, current[i]);
+            i = i + 1;
+        }
+        push(results, copy_result);
+        return;
+    }
+    var mut i = 0;
+    while i < len(items) {
+        if !used[i] {
+            used[i] = true;
+            push(current, items[i]);
+            permutations_impl(items, current, used, results);
+            // Pop last
+            var mut new_current = [];
+            var mut j = 0;
+            while j < len(current) - 1 {
+                push(new_current, current[j]);
+                j = j + 1;
+            }
+            current = new_current;
+            used[i] = false;
+        }
+        i = i + 1;
+    }
+}
+
+func permutations(items: [int]) -> [[int]] {
+    var mut results = [];
+    var mut used = [];
+    var mut i = 0;
+    while i < len(items) {
+        push(used, false);
+        i = i + 1;
+    }
+    permutations_impl(items, [], used, results);
+    return results;
+}
+
+func combinations_impl(items: [int], start: int, n: int, r: int, current: [int], results) {
+    if len(current) == r {
+        var mut copy_result = [];
+        var mut i = 0;
+        while i < len(current) {
+            push(copy_result, current[i]);
+            i = i + 1;
+        }
+        push(results, copy_result);
+        return;
+    }
+    var mut i = start;
+    while i <= n && n - i + 1 >= r - len(current) {
+        push(current, items[i]);
+        combinations_impl(items, i + 1, n, r, current, results);
+        // Pop last
+        var mut new_current = [];
+        var mut j = 0;
+        while j < len(current) - 1 {
+            push(new_current, current[j]);
+            j = j + 1;
+        }
+        current = new_current;
+        i = i + 1;
+    }
+}
+
+func combinations(items: [int], r: int) -> [[int]] {
+    var mut results = [];
+    combinations_impl(items, 0, len(items) - 1, r, [], results);
+    return results;
+}
+
+func test_combinations_permutations() {
+    var mut passed = true;
+
+    // Test permutations of [1, 2, 3] - should have 6
+    let perms = permutations([1, 2, 3]);
+    if len(perms) != 6 { passed = false; }
+    test_result("permutations", passed);
+
+    // Test combinations of [1, 2, 3, 4] choose 2 - should have 6
+    let combs = combinations([1, 2, 3, 4], 2);
+    if len(combs) != 6 { passed = false; }
+    test_result("combinations", passed);
+
+    // Verify combination formula: C(5, 2) = 10
+    let combs2 = combinations([1, 2, 3, 4, 5], 2);
+    if len(combs2) != 10 { passed = false; }
+    test_result("combinations_count", passed);
+}
+
+// =============================================================================
+// SECTION 14: Deep Copy of Nested Structures
+// =============================================================================
+
+class Node {
+    var value;
+    var next;
+
+    func init(v: int, n: Node) {
+        this.value = v;
+        this.next = n;
+    }
+}
+
+func deep_copy_list(head) -> Node {
+    if head == null { return null; }
+    var mut current = head;
+    var mut new_head = null;
+    var mut new_prev = null;
+
+    while current != null {
+        let new_node = Node(current.value, null);
+        if new_prev == null {
+            new_head = new_node;
+        } else {
+            new_prev.next = new_node;
+        }
+        new_prev = new_node;
+        current = current.next;
+    }
+    return new_head;
+}
+
+func list_to_array(head) -> [int] {
+    var mut result = [];
+    var mut current = head;
+    while current != null {
+        push(result, current.value);
+        current = current.next;
+    }
+    return result;
+}
+
+func deep_copy_nested_array(arr: [[int]]) -> [[int]] {
+    var mut result = [];
+    var mut i = 0;
+    while i < len(arr) {
+        var mut inner_copy = [];
+        var mut j = 0;
+        while j < len(arr[i]) {
+            push(inner_copy, arr[i][j]);
+            j = j + 1;
+        }
+        push(result, inner_copy);
+        i = i + 1;
+    }
+    return result;
+}
+
+func deep_copy_map(m: {string: int}) -> {string: int} {
+    var mut result = {};
+    for key in m {
+        result[key] = m[key];
+    }
+    return result;
+}
+
+func test_deep_copy() {
+    var mut passed = true;
+
+    // Test linked list deep copy
+    let list = Node(1, Node(2, Node(3, null)));
+    let copied = deep_copy_list(list);
+    let arr1 = list_to_array(list);
+    let arr2 = list_to_array(copied);
+    if len(arr1) != len(arr2) { passed = false; }
+    var mut i = 0;
+    while i < len(arr1) {
+        if arr1[i] != arr2[i] { passed = false; }
+        i = i + 1;
+    }
+    test_result("deep_copy_linked_list", passed);
+
+    // Test nested array deep copy
+    let nested = [[1, 2], [3, 4], [5, 6]];
+    let nested_copy = deep_copy_nested_array(nested);
+    if len(nested) != len(nested_copy) { passed = false; }
+    i = 0;
+    while i < len(nested) {
+        if len(nested[i]) != len(nested_copy[i]) { passed = false; }
+        i = i + 1;
+    }
+    test_result("deep_copy_nested_array", passed);
+
+    // Test map deep copy
+    let original = {"a": 1, "b": 2, "c": 3};
+    let map_copy = deep_copy_map(original);
+    if len(original) != len(map_copy) { passed = false; }
+    for key in original {
+        if map_copy[key] != original[key] { passed = false; }
+    }
+    test_result("deep_copy_map", passed);
+}
+
+// =============================================================================
+// SECTION 15: Mutual Recursion
+// =============================================================================
+
+func is_even(n: int) -> bool {
+    if n == 0 { return true; }
+    return is_odd(n - 1);
+}
+
+func is_odd(n: int) -> bool {
+    if n == 0 { return false; }
+    return is_even(n - 1);
+}
+
+func is_divisible_by_3(n: int) -> bool {
+    if n == 0 { return true; }
+    if n < 0 { return is_divisible_by_3_neg(-n); }
+    return is_divisible_by_3_pos(n);
+}
+
+func is_divisible_by_3_pos(n: int) -> bool {
+    if n == 0 { return true; }
+    if n < 3 { return false; }
+    return is_divisible_by_3_pos(n - 3);
+}
+
+func is_divisible_by_3_neg(n: int) -> bool {
+    if n == 0 { return true; }
+    if n < 3 { return false; }
+    return is_divisible_by_3_neg(n - 3);
+}
+
+func test_mutual_recursion() {
+    var mut passed = true;
+
+    // Test even/odd
+    if !is_even(0) { passed = false; }
+    if is_even(1) { passed = false; }
+    if !is_even(100) { passed = false; }
+    if is_even(101) { passed = false; }
+    if is_odd(0) { passed = false; }
+    if !is_odd(1) { passed = false; }
+    if is_odd(100) { passed = false; }
+    if !is_odd(101) { passed = false; }
+    test_result("mutual_recursion_even_odd", passed);
+
+    // Test divisibility
+    if !is_divisible_by_3(0) { passed = false; }
+    if !is_divisible_by_3(9) { passed = false; }
+    if !is_divisible_by_3(27) { passed = false; }
+    if is_divisible_by_3(10) { passed = false; }
+    if !is_divisible_by_3(-9) { passed = false; }
+    test_result("mutual_recursion_divisibility", passed);
+}
+
+// =============================================================================
+// SECTION 16: Tail Recursion Pattern
+// =============================================================================
+
+func factorial_tail_impl(n: int, accumulator: int) -> int {
+    if n <= 1 { return accumulator; }
+    return factorial_tail_impl(n - 1, n * accumulator);
+}
+
+func factorial_tail(n: int) -> int {
+    return factorial_tail_impl(n, 1);
+}
+
+func sum_range_tail_impl(start: int, end: int, accumulator: int) -> int {
+    if start > end { return accumulator; }
+    return sum_range_tail_impl(start + 1, end, accumulator + start);
+}
+
+func sum_range_tail(start: int, end: int) -> int {
+    return sum_range_tail_impl(start, end, 0);
+}
+
+func count_down_tail(n: int) -> int {
+    func countdown_impl(current: int, accumulator: int) -> int {
+        if current < 0 { return accumulator; }
+        return countdown_impl(current - 1, accumulator + 1);
+    }
+    return countdown_impl(n, 0);
+}
+
+func test_tail_recursion() {
+    var mut passed = true;
+
+    // Test factorial tail recursion
+    if factorial_tail(0) != 1 { passed = false; }
+    if factorial_tail(1) != 1 { passed = false; }
+    if factorial_tail(5) != 120 { passed = false; }
+    if factorial_tail(10) != 3628800 { passed = false; }
+    test_result("factorial_tail_recursion", passed);
+
+    // Test sum range tail recursion
+    if sum_range_tail(1, 10) != 55 { passed = false; }
+    if sum_range_tail(0, 100) != 5050 { passed = false; }
+    if sum_range_tail(5, 5) != 5 { passed = false; }
+    test_result("sum_range_tail_recursion", passed);
+
+    // Test countdown
+    if count_down_tail(0) != 0 { passed = false; }
+    if count_down_tail(5) != 5 { passed = false; }
+    if count_down_tail(100) != 100 { passed = false; }
+    test_result("count_down_tail_recursion", passed);
+}
+
+// =============================================================================
+// SECTION 17: Recursive vs Iterative Comparison
+// =============================================================================
+
+func fibonacci_compare(n: int) -> {string: int} {
+    var mut result = {};
+
+    // Time recursive approach
+    let start_recursive = 0; // Placeholder - would need timing in real impl
+    let recursive_result = fibonacci_recursive(n);
+    // let end_recursive = ...
+    result["recursive"] = recursive_result;
+
+    // Time iterative approach
+    let iterative_result = fibonacci_iterative(n);
+    result["iterative"] = iterative_result;
+
+    // Verify same result
+    result["match"] = if recursive_result == iterative_result { 1 } else { 0 };
+
+    return result;
+}
+
+func test_recursive_vs_iterative() {
+    var mut passed = true;
+
+    // Compare Fibonacci implementations
+    var mut i = 0;
+    while i <= 10 {
+        let result = fibonacci_compare(i);
+        if result["match"] != 1 { passed = false; }
+        i = i + 1;
+    }
+    test_result("fibonacci_iterative_vs_recursive", passed);
+
+    // Compare factorial implementations
+    i = 0;
+    while i <= 10 {
+        if factorial_iterative(i) != factorial_recursive(i) {
+            passed = false;
+        }
+        if factorial_iterative(i) != factorial_tail(i) {
+            passed = false;
+        }
+        i = i + 1;
+    }
+    test_result("factorial_all_variants", passed);
+
+    // Compare power implementations
+    i = 0;
+    while i <= 8 {
+        if power_iterative(2, i) != power_recursive(2, i) {
+            passed = false;
+        }
+        i = i + 1;
+    }
+    test_result("power_iterative_vs_recursive", passed);
+}
+
+// =============================================================================
+// SECTION 18: Additional Recursive Patterns
+// =============================================================================
+
+func reverse_string_impl(s: string, index: int, result: string) -> string {
+    if index < 0 { return result; }
+    let char = substring(s, index, index + 1);
+    return reverse_string_impl(s, index - 1, result + char);
+}
+
+func reverse_string(s: string) -> string {
+    return reverse_string_impl(s, len(s) - 1, "");
+}
+
+func palindrome_check_impl(s: string, left: int, right: int) -> bool {
+    if left >= right { return true; }
+    let left_char = substring(s, left, left + 1);
+    let right_char = substring(s, right, right + 1);
+    if left_char != right_char { return false; }
+    return palindrome_check_impl(s, left + 1, right - 1);
+}
+
+func is_palindrome(s: string) -> bool {
+    return palindrome_check_impl(s, 0, len(s) - 1);
+}
+
+func count_vowels_impl(s: string, index: int) -> int {
+    if index >= len(s) { return 0; }
+    let char = substring(s, index, index + 1);
+    let vowels = ["a", "e", "i", "o", "u", "A", "E", "I", "O", "U"];
+    var mut is_vowel = false;
+    var mut i = 0;
+    while i < len(vowels) {
+        if char == vowels[i] { is_vowel = true; }
+        i = i + 1;
+    }
+    let rest = count_vowels_impl(s, index + 1);
+    return if is_vowel { rest + 1 } else { rest };
+}
+
+func count_vowels(s: string) -> int {
+    return count_vowels_impl(s, 0);
+}
+
+func test_additional_recursive_patterns() {
+    var mut passed = true;
+
+    // Test reverse string
+    if reverse_string("hello") != "olleh" { passed = false; }
+    if reverse_string("") != "" { passed = false; }
+    if reverse_string("a") != "a" { passed = false; }
+    if reverse_string("racecar") != "racecar" { passed = false; }
+    test_result("reverse_string_recursive", passed);
+
+    // Test palindrome check
+    if !is_palindrome("racecar") { passed = false; }
+    if !is_palindrome("level") { passed = false; }
+    if is_palindrome("hello") { passed = false; }
+    if !is_palindrome("A") { passed = false; }
+    if !is_palindrome("") { passed = false; }
+    test_result("palindrome_check_recursive", passed);
+
+    // Test count vowels
+    if count_vowels("hello") != 2 { passed = false; }
+    if count_vowels("AEIOU") != 5 { passed = false; }
+    if count_vowels("xyz") != 0 { passed = false; }
+    test_result("count_vowels_recursive", passed);
+}
+
+// =============================================================================
+// MAIN
+// =============================================================================
+
+func main() {
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  WCLANG RECURSION & ALGORITHMS TEST SUITE                   ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+
+    test_factorial();
+    test_fibonacci();
+    test_gcd_lcm();
+    test_power();
+    test_array_sum();
+    test_binary_search();
+    test_tree_traversals();
+    test_graph_traversal();
+    test_sorting_algorithms();
+    test_tower_of_hanoi();
+    test_n_queens();
+    test_subset_sum();
+    test_combinations_permutations();
+    test_deep_copy();
+    test_mutual_recursion();
+    test_tail_recursion();
+    test_recursive_vs_iterative();
+    test_additional_recursive_patterns();
+
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  ALL RECURSION TESTS PASSED!                                ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+}

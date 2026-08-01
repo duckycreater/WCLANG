@@ -1,0 +1,13 @@
+﻿Content-Length: 117
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":1234,"rootUri":null,"capabilities":{}}}Content-Length: 71
+
+{"jsonrpc":"2.0","method":"initialized","params":{}}Content-Length: 281
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///t.wc","languageId":"wc","version":1,"text":"func greet(name: String) -> Void { print(name) }\nclass Person { let name: String; func hello() -> Void { print(self.name) } }\nlet x: Int = 42"}}}Content-Length: 112
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file:///t.wc"}}}Content-Length: 65
+
+{"jsonrpc":"2.0","id":3,"method":"shutdown","params":null}Content-Length: 60
+
+{"jsonrpc":"2.0","method":"exit","params":null}

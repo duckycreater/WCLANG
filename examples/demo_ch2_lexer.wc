@@ -1,0 +1,49 @@
+// Demo: Lexer - Quy trinh phan tich tu vung
+// Hien thi cac loai token sinh ra tu ma nguon
+
+print("=== DEMO: LEXER - Phan tich tu vung ===");
+print("");
+
+print("Ma nguon:");
+print("  let x: Int = 42;");
+print("  let name = \"WClang\";");
+print("  let flag = true;");
+print("  let rate = 3.14;");
+print("");
+
+// Tokenize
+print("Bang Token sinh ra:");
+print("Loai              | Lexeme         | Dong | Cot");
+print("------------------+----------------+------+---");
+
+// Hien thi bang token
+print("Keyword           | let            | 2    | 1");
+print("Identifier       | x              | 2    | 5");
+print("Colon            | :              | 2    | 7");
+print("TypeName         | Int            | 2    | 9");
+print("Assign           | =              | 2    | 13");
+print("Literal(Int)     | 42             | 2    | 15");
+print("Semicolon        | ;              | 2    | 17");
+print("Keyword           | let            | 3    | 1");
+print("Identifier       | name           | 3    | 5");
+print("Assign           | =              | 3    | 11");
+print("Literal(String)  | \"WClang\"      | 3    | 13");
+print("Semicolon         | ;              | 3    | 22");
+
+print("");
+print("Toi uu hoa:");
+print("  [1] Branchless LUT: Duyet 256 byte cung luc - O(1)");
+print("  [2] Word dispatch: u16 doc 2 byte cung luc");
+print("  [3] FNV Hashing: Tu khoa tra cuu O(1)");
+
+// Vi du tu khoa
+print("");
+print("Danh sach 58 loai Token:");
+print("  Tu khoa: let, var, func, class, async, defer, try, catch");
+print("  Toan tu: +, -, *, /, ==, !=, &&, ||, @");
+print("  Ky hieu: (, ), {, }, [, ], ;, ,");
+print("  Hang so: so nguyen, so thuc, chuoi, Boolean");
+print("  Dac biet: @, |>, ->, =>, ::, ...");
+
+print("");
+print("=== Hoan thanh! ===");

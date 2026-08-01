@@ -1,0 +1,262 @@
+// ===========================================
+// WClang Collection Tests: Arrays, Maps, Strings
+// ===========================================
+
+// ===========================================
+// Array Operations
+// ===========================================
+func test_array_literal() {
+    let a = [1, 2, 3, 4, 5];
+    if len(a) != 5 { throw "array literal len failed"; }
+    if a[0] != 1 { throw "array index 0 failed"; }
+    if a[4] != 5 { throw "array index 4 failed"; }
+}
+
+func test_array_index() {
+    let a = [10, 20, 30, 40];
+    let first = a[0];
+    let last = a[3];
+    let mid = a[1];
+
+    if first != 10 { throw "index 0 failed"; }
+    if last != 40 { throw "index 3 failed"; }
+    if mid != 20 { throw "index 1 failed"; }
+}
+
+func test_array_update() {
+    var mut a = [1, 2, 3];
+    a[0] = 100;
+    a[2] = 300;
+    if a[0] != 100 { throw "update index 0 failed"; }
+    if a[2] != 300 { throw "update index 2 failed"; }
+}
+
+func test_array_slice() {
+    let a = [0, 1, 2, 3, 4, 5];
+    let s1 = a[1:4];
+    if len(s1) != 3 { throw "slice length failed"; }
+    if s1[0] != 1 { throw "slice start failed"; }
+}
+
+func test_array_nested() {
+    let m = [[1, 2], [3, 4], [5, 6]];
+    if m[0][1] != 2 { throw "nested index failed"; }
+    if m[2][0] != 5 { throw "nested index 2,0 failed"; }
+}
+
+func test_array_iteration() {
+    let a = [10, 20, 30];
+    var mut sum = 0;
+    for v in a {
+        sum = sum + v;
+    }
+    if sum != 60 { throw "array iteration sum failed"; }
+}
+
+func test_push_pop() {
+    var mut a = [1, 2];
+    push(a, 3);
+    if len(a) != 3 { throw "push len failed"; }
+    if a[2] != 3 { throw "push value failed"; }
+
+    let popped = pop(a);
+    if popped != 3 { throw "pop value failed"; }
+    if len(a) != 2 { throw "pop len failed"; }
+}
+
+func test_push_front() {
+    var mut a = [2, 3, 4];
+    // Note: push_front may not exist in all implementations
+    // Testing push at front via array construction
+    var mut b = [1];
+    for v in a {
+        push(b, v);
+    }
+    if b[0] != 1 { throw "push front failed"; }
+    if b[1] != 2 { throw "push front[1] failed"; }
+}
+
+// ===========================================
+// Map Operations
+// ===========================================
+func test_map_literal() {
+    let m = {
+        "name": "Alice",
+        "age": 30,
+        "active": true
+    };
+    if m["name"] != "Alice" { throw "map string key failed"; }
+    if m["age"] != 30 { throw "map int key failed"; }
+    if m["active"] != true { throw "map bool key failed"; }
+}
+
+func test_map_update() {
+    var mut m = {"a": 1, "b": 2};
+    m["a"] = 100;
+    m["c"] = 3;
+    if m["a"] != 100 { throw "map update failed"; }
+    if m["c"] != 3 { throw "map add failed"; }
+}
+
+func test_map_nested() {
+    let m = {
+        "user": {
+            "name": "Bob",
+            "address": {
+                "city": "Hanoi",
+                "zip": 10000
+            }
+        }
+    };
+    if m["user"]["name"] != "Bob" { throw "nested map name failed"; }
+    if m["user"]["address"]["city"] != "Hanoi" { throw "nested map city failed"; }
+}
+
+func test_map_iteration() {
+    let m = {
+        "a": 10,
+        "b": 20,
+        "c": 30
+    };
+    var mut sum = 0;
+    for k in m {
+        sum = sum + m[k];
+    }
+    if sum != 60 { throw "map iteration sum failed"; }
+}
+
+func test_map_delete() {
+    var mut m = {"x": 1, "y": 2, "z": 3};
+    m["x"] = null;
+    if m["x"] != null { throw "map delete failed"; }
+    if m["y"] != 2 { throw "map other key failed"; }
+}
+
+func test_map_len() {
+    let m = {"a": 1, "b": 2, "c": 3};
+    if len(m) != 3 { throw "map len failed"; }
+}
+
+func test_map_contains() {
+    let m = {"name": "Alice", "age": 25};
+    let has_name = "name" in m;
+    let has_email = "email" in m;
+    if !has_name { throw "contains name failed"; }
+    if has_email { throw "contains should be false"; }
+}
+
+// ===========================================
+// String Operations
+// ===========================================
+func test_string_concat() {
+    let s = "Hello" + ", " + "World" + "!";
+    if s != "Hello, World!" { throw "string concat failed"; }
+}
+
+func test_string_len() {
+    let s = "Hello";
+    if len(s) != 5 { throw "string len failed"; }
+    if len("") != 0 { throw "empty string len failed"; }
+}
+
+func test_string_contains() {
+    let s = "Hello World";
+    if !contains(s, "World") { throw "contains World failed"; }
+    if contains(s, "Python") { throw "contains should be false"; }
+    if !contains("WClang", "Clang") { throw "contains substring failed"; }
+}
+
+func test_string_to_upper() {
+    let s = "hello";
+    if s.to_upper() != "HELLO" { throw "to_upper failed"; }
+    if "HeLLo".to_upper() != "HELLO" { throw "to_upper mixed case failed"; }
+}
+
+func test_string_to_lower() {
+    let s = "HELLO";
+    if s.to_lower() != "hello" { throw "to_lower failed"; }
+}
+
+func test_string_substring() {
+    let s = "Hello World";
+    let sub = substring(s, 0, 5);
+    if sub != "Hello" { throw "substring start failed"; }
+    let sub2 = substring(s, 6, 11);
+    if sub2 != "World" { throw "substring end failed"; }
+}
+
+// ===========================================
+// Main
+// ===========================================
+func main() {
+    print("=== Testing Collections ===");
+
+    // Arrays
+    test_array_literal();
+    print("PASS: array literal");
+
+    test_array_index();
+    print("PASS: array index");
+
+    test_array_update();
+    print("PASS: array update");
+
+    test_array_slice();
+    print("PASS: array slice");
+
+    test_array_nested();
+    print("PASS: array nested");
+
+    test_array_iteration();
+    print("PASS: array iteration");
+
+    test_push_pop();
+    print("PASS: push/pop");
+
+    test_push_front();
+    print("PASS: push front");
+
+    // Maps
+    test_map_literal();
+    print("PASS: map literal");
+
+    test_map_update();
+    print("PASS: map update");
+
+    test_map_nested();
+    print("PASS: map nested");
+
+    test_map_iteration();
+    print("PASS: map iteration");
+
+    test_map_delete();
+    print("PASS: map delete");
+
+    test_map_len();
+    print("PASS: map len");
+
+    test_map_contains();
+    print("PASS: map contains");
+
+    // Strings
+    test_string_concat();
+    print("PASS: string concat");
+
+    test_string_len();
+    print("PASS: string len");
+
+    test_string_contains();
+    print("PASS: string contains");
+
+    test_string_to_upper();
+    print("PASS: string to_upper");
+
+    test_string_to_lower();
+    print("PASS: string to_lower");
+
+    test_string_substring();
+    print("PASS: string substring");
+
+    print("");
+    print("ALL COLLECTION TESTS PASSED!");
+}

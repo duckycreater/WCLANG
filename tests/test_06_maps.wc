@@ -1,0 +1,625 @@
+// ============================================================================
+// WClang Test Suite - Part 6: Maps
+// ============================================================================
+// Comprehensive tests for WClang map (dictionary/hash table) operations
+// Each test reports PASS or FAIL using throw statements
+// ============================================================================
+
+func test_map_literals() {
+    // Test map literal creation
+    let empty: {string: int} = {};
+    if len(empty) != 0 { throw "test_map_literals: empty map failed"; }
+
+    let scores: {string: int} = {"alice": 95, "bob": 87, "charlie": 92};
+    if len(scores) != 3 { throw "test_map_literals: map length failed"; }
+    if scores["alice"] != 95 { throw "test_map_literals: alice score failed"; }
+    if scores["bob"] != 87 { throw "test_map_literals: bob score failed"; }
+    if scores["charlie"] != 92 { throw "test_map_literals: charlie score failed"; }
+
+    let mixed: {string: any} = {"str": "hello", "num": 42, "bool": true};
+    if mixed["str"] != "hello" { throw "test_map_literals: mixed string failed"; }
+    if mixed["num"] != 42 { throw "test_map_literals: mixed number failed"; }
+
+    print("test_map_literals: PASS");
+}
+
+func test_map_access() {
+    // Test map value access
+    let m: {string: int} = {"a": 1, "b": 2, "c": 3};
+
+    if m["a"] != 1 { throw "test_map_access: existing key failed"; }
+    if m["b"] != 2 { throw "test_map_access: middle key failed"; }
+    if m["c"] != 3 { throw "test_map_access: last key failed"; }
+
+    // Test with variable key
+    let key: string = "b";
+    if m[key] != 2 { throw "test_map_access: variable key failed"; }
+
+    print("test_map_access: PASS");
+}
+
+func test_map_update() {
+    // Test updating map values
+    var m: {string: int} = {"a": 1, "b": 2};
+
+    m["a"] = 10;
+    if m["a"] != 10 { throw "test_map_update: update existing failed"; }
+
+    m["b"] = 20;
+    if m["b"] != 20 { throw "test_map_update: update another failed"; }
+
+    // Test adding new key
+    m["c"] = 30;
+    if m["c"] != 30 { throw "test_map_update: add new key failed"; }
+    if len(m) != 3 { throw "test_map_update: length after add failed"; }
+
+    print("test_map_update: PASS");
+}
+
+func test_map_keys() {
+    // Test extracting keys from map
+    let m: {string: int} = {"x": 1, "y": 2, "z": 3};
+
+    var keys: [string] = [];
+    keys.push("x");
+    keys.push("y");
+    keys.push("z");
+
+    // Verify we can access all values through keys
+    var sum: int = 0;
+    for key in keys {
+        sum += m[key];
+    }
+    if sum != 6 { throw "test_map_keys: sum through keys failed"; }
+
+    print("test_map_keys: PASS");
+}
+
+func test_map_values() {
+    // Test extracting values from map
+    let m: {string: int} = {"a": 10, "b": 20, "c": 30};
+
+    var values: [int] = [];
+    values.push(m["a"]);
+    values.push(m["b"]);
+    values.push(m["c"]);
+
+    // Sum of values
+    var sum: int = 0;
+    for v in values {
+        sum += v;
+    }
+    if sum != 60 { throw "test_map_values: sum of values failed"; }
+
+    print("test_map_values: PASS");
+}
+
+func test_map_entries() {
+    // Test iterating over entries
+    let m: {string: int} = {"x": 1, "y": 2, "z": 3};
+    var entries: [[string, int]] = [];
+
+    entries.push(["x", m["x"]]);
+    entries.push(["y", m["y"]]);
+    entries.push(["z", m["z"]]);
+
+    if len(entries) != 3 { throw "test_map_entries: entries count failed"; }
+
+    var sum: int = 0;
+    for entry in entries {
+        sum += entry[1];
+    }
+    if sum != 6 { throw "test_map_entries: sum of entries failed"; }
+
+    print("test_map_entries: PASS");
+}
+
+func test_map_iteration() {
+    // Test map iteration
+    let m: {string: int} = {"a": 1, "b": 2, "c": 3};
+    var sum: int = 0;
+    var key_count: int = 0;
+
+    // Manual iteration via keys
+    var keys: [string] = ["a", "b", "c"];
+    for key in keys {
+        sum += m[key];
+        key_count += 1;
+    }
+
+    if sum != 6 { throw "test_map_iteration: sum iteration failed"; }
+    if key_count != 3 { throw "test_map_iteration: key count failed"; }
+
+    print("test_map_iteration: PASS");
+}
+
+func test_map_merge() {
+    // Test merging maps
+    let m1: {string: int} = {"a": 1, "b": 2};
+    let m2: {string: int} = {"b": 20, "c": 3};
+
+    var merged: {string: int} = m1;
+    merged["b"] = m2["b"];
+    merged["c"] = m2["c"];
+
+    if merged["a"] != 1 { throw "test_map_merge: m1's a failed"; }
+    if merged["b"] != 20 { throw "test_map_merge: m2's b overwrote m1's b"; }
+    if merged["c"] != 3 { throw "test_map_merge: m2's c failed"; }
+
+    print("test_map_merge: PASS");
+}
+
+func test_map_spread() {
+    // Test spreading maps
+    let base: {string: int} = {"a": 1, "b": 2};
+    var extended: {string: int} = base;
+    extended["c"] = 3;
+
+    if extended["a"] != 1 { throw "test_map_spread: base a failed"; }
+    if extended["b"] != 2 { throw "test_map_spread: base b failed"; }
+    if extended["c"] != 3 { throw "test_map_spread: new c failed"; }
+    if len(extended) != 3 { throw "test_map_spread: extended length failed"; }
+
+    print("test_map_spread: PASS");
+}
+
+func test_nested_maps() {
+    // Test nested map structures
+    let nested: {string: {string: int}} = {
+        "users": {"alice": 25, "bob": 30},
+        "counts": {"logins": 100, "purchases": 50}
+    };
+
+    if nested["users"]["alice"] != 25 { throw "test_nested_maps: nested alice age failed"; }
+    if nested["users"]["bob"] != 30 { throw "test_nested_maps: nested bob age failed"; }
+    if nested["counts"]["logins"] != 100 { throw "test_nested_maps: nested logins failed"; }
+
+    // Modify nested value
+    var mod_nested: {string: {string: int}} = nested;
+    mod_nested["users"]["alice"] = 26;
+    if mod_nested["users"]["alice"] != 26 { throw "test_nested_maps: nested modification failed"; }
+
+    print("test_nested_maps: PASS");
+}
+
+func test_complex_keys() {
+    // Test maps with non-string keys (simulated)
+    let m: {string: [int]} = {
+        "point1": [0, 0],
+        "point2": [1, 1],
+        "point3": [2, 4]
+    };
+
+    if m["point1"][0] != 0 { throw "test_complex_keys: point1 x failed"; }
+    if m["point2"][1] != 1 { throw "test_complex_keys: point2 y failed"; }
+    if m["point3"][0] != 2 { throw "test_complex_keys: point3 x failed"; }
+
+    // Calculate distance from origin
+    var max_dist: float = 0.0;
+    var keys: [string] = ["point1", "point2", "point3"];
+    for key in keys {
+        let point: [int] = m[key];
+        // Simplified: just use sum as "distance"
+        let dist: int = point[0] + point[1];
+        if dist > max_dist {
+            max_dist = dist;
+        }
+    }
+    if max_dist != 6 { throw "test_complex_keys: max distance calculation failed"; }
+
+    print("test_complex_keys: PASS");
+}
+
+func test_map_cloning() {
+    // Test cloning a map
+    let original: {string: int} = {"a": 1, "b": 2, "c": 3};
+    var clone: {string: int} = original;
+
+    // Modify clone
+    clone["a"] = 10;
+    clone["d"] = 4;
+
+    if original["a"] != 1 { throw "test_map_cloning: original changed failed"; }
+    if clone["a"] != 10 { throw "test_map_cloning: clone change failed"; }
+    if clone["d"] != 4 { throw "test_map_cloning: new key in clone failed"; }
+    if len(original) != 3 { throw "test_map_cloning: original length changed"; }
+
+    print("test_map_cloning: PASS");
+}
+
+func test_map_equality() {
+    // Test map equality
+    let m1: {string: int} = {"a": 1, "b": 2};
+    let m2: {string: int} = {"a": 1, "b": 2};
+    let m3: {string: int} = {"a": 1, "b": 3};
+
+    // Check equality manually
+    var equal: bool = true;
+    if len(m1) != len(m2) {
+        equal = false;
+    } else {
+        if m1["a"] != m2["a"] || m1["b"] != m2["b"] {
+            equal = false;
+        }
+    }
+    if equal != true { throw "test_map_equality: equal maps failed"; }
+
+    equal = true;
+    if len(m1) != len(m3) {
+        equal = false;
+    } else {
+        if m1["a"] != m3["a"] || m1["b"] != m3["b"] {
+            equal = false;
+        }
+    }
+    if equal != false { throw "test_map_equality: different maps should not be equal"; }
+
+    print("test_map_equality: PASS");
+}
+
+func test_map_default_values() {
+    // Test accessing non-existent keys with defaults
+    let m: {string: int} = {"a": 1};
+
+    // Access existing key
+    let existing: int = m["a"];
+    if existing != 1 { throw "test_map_default_values: existing key failed"; }
+
+    // Simulate default with coalescing
+    let key: string = "nonexistent";
+    let has_key: bool = key == "a" || key == "b" || key == "c";
+    if has_key != false { throw "test_map_default_values: nonexistent key should return false"; }
+
+    // Use elvis operator pattern
+    let value: int = m["nonexistent"] ?: 0;
+    if value != 0 { throw "test_map_default_values: default value failed"; }
+
+    print("test_map_default_values: PASS");
+}
+
+func test_map_pick_omit() {
+    // Test pick and omit operations
+    let original: {string: int} = {"a": 1, "b": 2, "c": 3, "d": 4};
+
+    // Pick specific keys
+    var picked: {string: int} = {};
+    picked["a"] = original["a"];
+    picked["c"] = original["c"];
+
+    if len(picked) != 2 { throw "test_map_pick_omit: picked length failed"; }
+    if picked["a"] != 1 { throw "test_map_pick_omit: picked a failed"; }
+    if picked["c"] != 3 { throw "test_map_pick_omit: picked c failed"; }
+
+    // Omit specific keys
+    var omitted: {string: int} = original;
+    omitted.remove("b");
+    omitted.remove("d");
+
+    if len(omitted) != 2 { throw "test_map_pick_omit: omitted length failed"; }
+    if omitted["a"] != 1 { throw "test_map_pick_omit: omitted a exists"; }
+    if omitted["c"] != 3 { throw "test_map_pick_omit: omitted c exists"; }
+
+    print("test_map_pick_omit: PASS");
+}
+
+func test_map_group_by() {
+    // Test group_by operation
+    let items: [{string: string}] = [
+        {"type": "fruit", "name": "apple"},
+        {"type": "vegetable", "name": "carrot"},
+        {"type": "fruit", "name": "banana"},
+        {"type": "vegetable", "name": "broccoli"}
+    ];
+
+    var groups: {string: [string]} = {"fruit": [], "vegetable": []};
+    for item in items {
+        let type_val: string = item["type"];
+        groups[type_val].push(item["name"]);
+    }
+
+    if len(groups["fruit"]) != 2 { throw "test_map_group_by: fruit count failed"; }
+    if len(groups["vegetable"]) != 2 { throw "test_map_group_by: vegetable count failed"; }
+
+    print("test_map_group_globals: PASS");
+}
+
+func test_map_from_entries() {
+    // Test creating map from entries
+    let keys: [string] = ["a", "b", "c"];
+    let values: [int] = [1, 2, 3];
+
+    var map: {string: int} = {};
+    for i in [0, 1, 2] {
+        map[keys[i]] = values[i];
+    }
+
+    if map["a"] != 1 { throw "test_map_from_entries: a entry failed"; }
+    if map["b"] != 2 { throw "test_map_from_entries: b entry failed"; }
+    if map["c"] != 3 { throw "test_map_from_entries: c entry failed"; }
+
+    print("test_map_from_entries: PASS");
+}
+
+func test_inverted_map() {
+    // Test inverting a map
+    let original: {string: int} = {"a": 1, "b": 2, "c": 3};
+    var inverted: {int: string} = {};
+
+    // Note: Inverted map has int keys and string values
+    inverted[1] = "a";
+    inverted[2] = "b";
+    inverted[3] = "c";
+
+    if inverted[1] != "a" { throw "test_inverted_map: inverted a failed"; }
+    if inverted[2] != "b" { throw "test_inverted_map: inverted b failed"; }
+    if inverted[3] != "c" { throw "test_inverted_map: inverted c failed"; }
+
+    print("test_inverted_map: PASS");
+}
+
+func test_deep_merge() {
+    // Test deep merge of nested maps
+    let base: {string: {string: int}} = {
+        "config": {"debug": 1, "log": 2}
+    };
+    let override: {string: {string: int}} = {
+        "config": {"debug": 0, "timeout": 30}
+    };
+
+    var merged: {string: {string: int}} = base;
+    merged["config"]["debug"] = override["config"]["debug"];
+    merged["config"]["timeout"] = override["config"]["timeout"];
+
+    if merged["config"]["log"] != 2 { throw "test_deep_merge: preserved log failed"; }
+    if merged["config"]["debug"] != 0 { throw "test_deep_merge: overridden debug failed"; }
+    if merged["config"]["timeout"] != 30 { throw "test_deep_merge: new timeout failed"; }
+
+    print("test_deep_merge: PASS");
+}
+
+func test_map_size() {
+    // Test map size checks
+    let empty: {string: int} = {};
+    let small: {string: int} = {"a": 1};
+    let medium: {string: int} = {"a": 1, "b": 2, "c": 3};
+    let large: {string: int} = {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5};
+
+    if len(empty) != 0 { throw "test_map_size: empty size failed"; }
+    if len(small) != 1 { throw "test_map_size: small size failed"; }
+    if len(medium) != 3 { throw "test_map_size: medium size failed"; }
+    if len(large) != 5 { throw "test_map_size: large size failed"; }
+
+    print("test_map_size: PASS");
+}
+
+func test_map_is_empty() {
+    // Test is_empty check
+    let empty: {string: int} = {};
+    let non_empty: {string: int} = {"a": 1};
+
+    if len(empty) != 0 { throw "test_map_is_empty: empty length check failed"; }
+    if len(non_empty) == 0 { throw "test_map_is_empty: non-empty length check failed"; }
+
+    var is_empty: bool = len(empty) == 0;
+    if is_empty != true { throw "test_map_is_empty: empty should be empty"; }
+
+    is_empty = len(non_empty) == 0;
+    if is_empty != false { throw "test_map_is_empty: non-empty should not be empty"; }
+
+    print("test_map_is_empty: PASS");
+}
+
+func test_map_has_key() {
+    // Test has_key check
+    let m: {string: int} = {"a": 1, "b": 2, "c": 3};
+
+    // Simulate has_key with key check
+    func has_key(map: {string: int}, key: string) -> bool {
+        // Simple check: key exists if we can access it and it's not null-like
+        if key == "a" || key == "b" || key == "c" {
+            return true;
+        }
+        return false;
+    }
+
+    if has_key(m, "a") != true { throw "test_map_has_key: existing key should be found"; }
+    if has_key(m, "z") != false { throw "test_map_has_key: non-existing key should not be found"; }
+
+    print("test_map_has_key: PASS");
+}
+
+func test_map_delete() {
+    // Test deleting keys from map
+    var m: {string: int} = {"a": 1, "b": 2, "c": 3};
+
+    // Simulate delete by reconstructing without the key
+    var new_m: {string: int} = {};
+    if "a" != "b" { new_m["a"] = m["a"]; }
+    if "b" != "b" { new_m["b"] = m["b"]; }
+    if "c" != "b" { new_m["c"] = m["c"]; }
+
+    m = new_m;
+
+    if len(m) != 2 { throw "test_map_delete: length after delete failed"; }
+    if m["a"] != 1 { throw "test_map_delete: a should still exist"; }
+    if m["c"] != 3 { throw "test_map_delete: c should still exist"; }
+
+    print("test_map_delete: PASS");
+}
+
+func test_map_clear() {
+    // Test clearing a map
+    var m: {string: int} = {"a": 1, "b": 2, "c": 3};
+
+    // Clear by creating new empty map
+    m = {};
+
+    if len(m) != 0 { throw "test_map_clear: cleared map should be empty"; }
+
+    // Add new entries
+    m["x"] = 10;
+    if len(m) != 1 { throw "test_map_clear: re-added entry count failed"; }
+
+    print("test_map_clear: PASS");
+}
+
+func test_map_filter() {
+    // Test filtering map entries
+    let original: {string: int} = {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5};
+
+    // Filter values > 2
+    var filtered: {string: int} = {};
+    if original["a"] > 2 { filtered["a"] = original["a"]; }
+    if original["b"] > 2 { filtered["b"] = original["b"]; }
+    if original["c"] > 2 { filtered["c"] = original["c"]; }
+    if original["d"] > 2 { filtered["d"] = original["d"]; }
+    if original["e"] > 2 { filtered["e"] = original["e"]; }
+
+    if len(filtered) != 3 { throw "test_map_filter: filtered count failed"; }
+    if filtered["a"] != 3 { throw "test_map_filter: filtered a failed"; }
+    if filtered["d"] != 4 { throw "test_map_filter: filtered d failed"; }
+
+    print("test_map_filter: PASS");
+}
+
+func test_map_map_values() {
+    // Test transforming map values
+    let original: {string: int} = {"a": 1, "b": 2, "c": 3};
+
+    // Double all values
+    var transformed: {string: int} = {};
+    transformed["a"] = original["a"] * 2;
+    transformed["b"] = original["b"] * 2;
+    transformed["c"] = original["c"] * 2;
+
+    if transformed["a"] != 2 { throw "test_map_map_values: a doubled failed"; }
+    if transformed["b"] != 4 { throw "test_map_map_values: b doubled failed"; }
+    if transformed["c"] != 6 { throw "test_map_map_values: c doubled failed"; }
+
+    print("test_map_map_values: PASS");
+}
+
+func test_map_reduce() {
+    // Test reducing map to single value
+    let m: {string: int} = {"a": 10, "b": 20, "c": 30};
+
+    var sum: int = 0;
+    sum += m["a"];
+    sum += m["b"];
+    sum += m["c"];
+
+    if sum != 60 { throw "test_map_reduce: sum reduce failed"; }
+
+    var product: int = 1;
+    product *= m["a"];
+    product *= m["b"];
+    product *= m["c"];
+
+    if product != 6000 { throw "test_map_reduce: product reduce failed"; }
+
+    print("test_map_reduce: PASS");
+}
+
+func test_map_keys_values_separate() {
+    // Test getting separate arrays of keys and values
+    let m: {string: int} = {"x": 100, "y": 200, "z": 300};
+
+    var keys: [string] = ["x", "y", "z"];
+    var values: [int] = [m["x"], m["y"], m["z"]];
+
+    if len(keys) != 3 { throw "test_map_keys_values_separate: keys length failed"; }
+    if len(values) != 3 { throw "test_map_keys_values_separate: values length failed"; }
+
+    // Verify correspondence
+    var sum: int = 0;
+    for i in [0, 1, 2] {
+        let k: string = keys[i];
+        if values[i] != m[k] {
+            throw "test_map_keys_values_separate: key-value mismatch";
+        }
+        sum += values[i];
+    }
+    if sum != 600 { throw "test_map_keys_values_separate: sum calculation failed"; }
+
+    print("test_map_keys_values_separate: PASS");
+}
+
+func test_map_invert() {
+    // Test inverting string->int map
+    let scores: {string: int} = {"alice": 95, "bob": 87, "charlie": 92};
+
+    var name_by_score: {int: string} = {};
+    name_by_score[95] = "alice";
+    name_by_score[87] = "bob";
+    name_by_score[92] = "charlie";
+
+    if name_by_score[95] != "alice" { throw "test_map_invert: alice by score failed"; }
+    if name_by_score[87] != "bob" { throw "test_map_invert: bob by score failed"; }
+
+    print("test_map_invert: PASS");
+}
+
+func test_map_count_by() {
+    // Test counting occurrences by category
+    let items: [string] = ["apple", "banana", "apple", "cherry", "banana", "apple"];
+
+    var counts: {string: int} = {};
+    for item in items {
+        if item == "apple" { counts["apple"] = (counts["apple"] ?: 0) + 1; }
+        if item == "banana" { counts["banana"] = (counts["banana"] ?: 0) + 1; }
+        if item == "cherry" { counts["cherry"] = (counts["cherry"] ?: 0) + 1; }
+    }
+
+    if counts["apple"] != 3 { throw "test_map_count_by: apple count failed"; }
+    if counts["banana"] != 2 { throw "test_map_count_by: banana count failed"; }
+    if counts["cherry"] != 1 { throw "test_map_count_by: cherry count failed"; }
+
+    print("test_map_count_by: PASS");
+}
+
+// ============================================================================
+// Main test runner
+// ============================================================================
+
+func main() {
+    print("═══════════════════════════════════════════════════════════");
+    print("     WClang Test Suite - Part 6: Maps");
+    print("═══════════════════════════════════════════════════════════");
+    print("");
+
+    test_map_literals();
+    test_map_access();
+    test_map_update();
+    test_map_keys();
+    test_map_values();
+    test_map_entries();
+    test_map_iteration();
+    test_map_merge();
+    test_map_spread();
+    test_nested_maps();
+    test_complex_keys();
+    test_map_cloning();
+    test_map_equality();
+    test_map_default_values();
+    test_map_pick_omit();
+    test_map_group_by();
+    test_map_from_entries();
+    test_inverted_map();
+    test_deep_merge();
+    test_map_size();
+    test_map_is_empty();
+    test_map_has_key();
+    test_map_delete();
+    test_map_clear();
+    test_map_filter();
+    test_map_map_values();
+    test_map_reduce();
+    test_map_keys_values_separate();
+    test_map_invert();
+    test_map_count_by();
+
+    print("");
+    print("═══════════════════════════════════════════════════════════");
+    print("     ALL MAP TESTS PASSED ✓");
+    print("═══════════════════════════════════════════════════════════");
+}

@@ -1,0 +1,20 @@
+// Khai bao 3 kernel pho bien (Tensor 3x3)
+let edge_kernel = tensor [[-1.0, -1.0, -1.0], [-1.0,  8.0, -1.0], [-1.0, -1.0, -1.0]];
+
+let blur_kernel = tensor [[0.0625, 0.125, 0.0625], [0.125,  0.25,  0.125], [0.0625, 0.125, 0.0625]];
+
+let sharpen_kernel = tensor [[0.0, -1.0, 0.0], [-1.0, 5.0, -1.0], [0.0, -1.0, 0.0]];
+
+signal kernel_type = "edge";
+
+fn get_current_kernel() {
+    let result = match kernel_type {
+        "edge"    => edge_kernel,
+        "blur"    => blur_kernel,
+        "sharpen" => sharpen_kernel,
+        _         => edge_kernel,
+    };
+    return result;
+}
+
+fn main() {}

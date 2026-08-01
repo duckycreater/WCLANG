@@ -1,0 +1,7 @@
+func greet(name: string, greeting: string = "Hello") {
+    print(greeting + ", " + name + "!");
+}
+
+func main() {
+    greet("Alice");
+}

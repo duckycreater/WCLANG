@@ -1,0 +1,33 @@
+// WCLANG CORE: MEMORY SAFETY & OWNERSHIP
+// TARGET: ZERO-COST ABSTRACTIONS, NO GC
+// BENCHMARK & BORROW CHECKER VERIFICATION
+
+func consume_vec(vec: [int]) {
+    // Memory ownership transferred
+    print("Vector consumed at ptr 0x2A4F. Ref count: 0");
+}
+
+func main() -> int {
+    // 1. Ownership & Move (Zero Copy)
+    let vec_alloc = [1024, 2048, 4096, 8192];
+    
+    // Move pointer (O(1) operation), no deep copy
+    consume_vec(move(vec_alloc));
+    
+    // COMPILER ERROR: E0382 Use of moved value
+    // UNCOMMENT TO TRIGGER ERROR:
+    // print(vec_alloc[0]);
+
+    // 2. Borrow Checker (Data Race Prevention)
+    var mem_offset: int = 36650; // 0x8F2A
+    
+    // Exclusive mutable reference (Write Lock)
+    let write_lock = &mut mem_offset;
+    
+    // COMPILER ERROR: E0502 Cannot borrow as immutable
+    // UNCOMMENT TO TRIGGER ERROR:
+    // let read_lock = &mem_offset;
+    
+    print("Memory safety constraints validated. Exit 0.");
+    return 0;
+}

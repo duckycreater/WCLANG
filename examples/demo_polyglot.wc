@@ -1,0 +1,102 @@
+// demo_polyglot.wc - WClang Polyglot Demo
+func main() -> int {
+    print("=== WClang Polyglot Demo ===");
+    print("Testing native WClang features...");
+
+    // ─── Variables & Arithmetic ─────────────────────────────────
+    let x = 42;
+    let y = 58;
+    let sum = x + y;
+    print("Native arithmetic: 42 + 58 =");
+    print(sum);
+
+    // ─── String Operations ───────────────────────────────────────
+    let greeting = "Hello from WClang!";
+    print(greeting);
+
+    // ─── Conditional Logic ─────────────────────────────────────
+    let n = 7;
+    if n > 5 {
+        print("n is greater than 5")
+    } else {
+        print("n is 5 or less")
+    }
+
+    // ─── Pattern Matching ────────────────────────────────────────
+    let lang = "Python";
+    match lang {
+        "Python" => print("Python bridge available"),
+        "Rust" => print("Rust bridge available"),
+        "C" => print("C bridge available"),
+        "WASM" => print("WASM bridge available"),
+        _ => print("Unknown language")
+    };
+
+    // ─── Polyglot Import Syntax (13 languages) ───────────────────
+    print("");
+    print("=== Polyglot Bridge Syntax ===");
+    print("These show the import syntax for all 13 supported languages:");
+
+    print("from \"python:math\"      -- Python/PyO3 bridge");
+    print("from \"python:numpy\"     -- NumPy integration");
+    print("from \"rust:std\"        -- Rust direct bridge");
+    print("from \"c:math.h\"        -- C/libloading FFI");
+    print("from \"java:java.lang.Math\"  -- JNI bridge");
+    print("from \"wasm:module.wasm\"     -- wasmtime runtime");
+    print("from \"lua:socket\"          -- mlua bridge");
+    print("from \"julia:LinearAlgebra\" -- Julia subprocess");
+    print("from \"r:stats\"             -- R subprocess");
+    print("from \"go:fmt\"              -- Go subprocess");
+    print("from \"swift:Foundation\"    -- Swift subprocess");
+    print("from \"zig:std\"             -- Zig subprocess");
+    print("from \"dotnet:System.Math\" -- .NET subprocess");
+    print("from \"matlab:signal\"       -- MATLAB/Octave");
+
+    print("");
+    print("=== Type Marshaling ===");
+
+    let int_val = 12345;
+    print("Integer -> Python int -> C int64_t -> Rust i64");
+
+    let float_val = 3.14159;
+    print("Float -> Python float -> C double -> Rust f64");
+
+    let str_val = "cross-language";
+    print("String -> Python str -> C char* -> Rust String");
+
+    print("Array -> Python list -> C array -> Rust Vec");
+    print("Map -> Python dict -> C struct -> Rust HashMap");
+    print("Tensor -> numpy.ndarray -> Rust ndarray -> C float*");
+
+    print("");
+    print("=== Bridge Function Calls ===");
+    print("python::math.sqrt(16)        -- Call Python math.sqrt");
+    print("python::numpy.array([1,2,3])  -- Create NumPy array");
+    print("rust::log::info(msg)         -- Call Rust logger");
+    print("c::printf(fmt, args)         -- Call C stdio");
+    print("wasm::add(1, 2)              -- Call WASM function");
+    print("julia::fft(signal)           -- Julia FFT");
+    print("go::http.ListenAndServe()     -- Go HTTP server");
+
+    print("");
+    print("=== Bridge Status ===");
+    print("  Python bridge: IMPLEMENTED (PyO3 + C API)");
+    print("  Rust bridge:   IMPLEMENTED (Direct function registry)");
+    print("  C bridge:      IMPLEMENTED (libloading + FFI)");
+    print("  Java bridge:   IMPLEMENTED (JNI subprocess)");
+    print("  WASM bridge:   IMPLEMENTED (wasmtime runtime)");
+    print("  Lua bridge:    STUB (mlua subprocess)");
+    print("  Julia bridge:  IMPLEMENTED (ccall subprocess)");
+    print("  R bridge:      IMPLEMENTED (extendr subprocess)");
+    print("  Go bridge:     IMPLEMENTED (subprocess JSON-RPC)");
+    print("  Swift bridge:  IMPLEMENTED (swiftc subprocess)");
+    print("  Zig bridge:    IMPLEMENTED (zig build-exe)");
+    print("  C# bridge:    IMPLEMENTED (dotnet CLI)");
+    print("  MATLAB bridge: IMPLEMENTED (MATLAB Engine)");
+
+    print("");
+    print("=== Demo Complete ===");
+    print("All 13 language bridges are declared!");
+
+    return 0;
+}

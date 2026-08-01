@@ -31,27 +31,27 @@
 \definecolor{wcstring}{rgb}{0.8,0.3,0.1}
 
 \lstdefinestyle{wcstyle}{
-    backgroundcolor=\color{wcbg},   
+    backgroundcolor=\color{wcbg},
     commentstyle=\color{wccomment}\itshape,
     keywordstyle=\color{wckeyword}\bfseries,
     numberstyle=\tiny\color{gray},
     stringstyle=\color{wcstring},
     basicstyle=\ttfamily\small,
-    breakatwhitespace=false,         
-    breaklines=true,                 
-    captionpos=b,                    
-    keepspaces=true,                 
-    numbers=left,                    
-    numbersep=10pt,                  
-    showspaces=false,                
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=10pt,
+    showspaces=false,
     showstringspaces=false,
-    showtabs=false,                  
+    showtabs=false,
     tabsize=4,
-    morekeywords={func, let, var, mut, typeof, print, if, else, return, class, struct, import, true, false, null, int, string, float, bool, public, private, protected, extends, implements, interface, override, new, unsafe, volatile, tensor, html, in, while, for, break, continue, match}
+    morekeywords={let, var, const, func, fn, init, self, return, if, else, while, for, in, match, class, extends, enum, trait, impl, async, await, spawn, move, borrow, defer, unsafe, try, catch, throw, panic, signal, effect, server, route, tensor, html, true, false, null, int, float, string, bool, char, void, never, import, from, use, export, static, pub, priv, new, type, where, async, channel, websocket, sandbox, capability}
 }
 \lstset{style=wcstyle}
 
-\title{\Huge \textbf{Sổ Tay \& Đặc Tả Ngôn Ngữ WClang} \\ \vspace{0.7cm} \Large \textit{Bách Khoa Toàn Thư Về Ngữ Pháp, Kiến Trúc Compiler \& Triết Lý Cốt Lõi (Phiên bản Toàn Diện Cấp Chuyên Gia)}}
+\title{\Huge \textbf{Sổ Tay Lập Trình Viên WClang} \\ \vspace{0.7cm} \Large \textit{Bách Khoa Toàn Thư — Ngữ Pháp, Kiến Trúc Compiler \& Triết Lý Cốt Lõi}}
 \author{\textbf{duckycreator}}
 \date{\today}
 
@@ -64,233 +64,795 @@
 \newpage
 
 \chapter{Lời Nói Đầu}
-Cuốn Sổ tay này là tài liệu tham khảo tối cao (Ultimate Specification) cho ngôn ngữ lập trình WClang. WClang không đơn thuần là một công cụ tạo ra mã máy hay một bộ phân tích định tuyến cú pháp; nó là kết tinh của một lý tưởng: \textbf{sự thống nhất tuyệt đối giữa năng suất lập trình đa hệ chuẩn (Universal Syntax) và tính xác đáng toán học của hệ thống bộ nhớ (Formal Correctness).}
+Cuốn Sổ tay này là tài liệu tham khảo chính thức cho ngôn ngữ lập trình \textbf{WClang} (W Compiler Language). WClang là ngôn ngữ đa mô hình, đa mục đích, được xây dựng hoàn toàn bằng Rust, hướng đến sự thống nhất giữa năng suất lập trình, tính an toàn bộ nhớ, và hiệu suất ngang hàng C.
 
-Tài liệu này không chỉ hướng dẫn bạn cách viết code. Nó mổ xẻ từng hệ thống con của trình biên dịch WClang, giải nghĩa từng Abstract Syntax Tree (AST) node, chứng minh các phương trình của Explainable Memory Safety Engine (EMSE), và định nghĩa toàn bộ Standard Library. 
+WClang không chỉ hướng dẫn bạn viết code. Nó mổ xẻ từng hệ thống con của trình biên dịch, giải nghĩa mọi AST node, chứng minh các phương trình của Explainable Memory Safety Engine (EMSE), và định nghĩa toàn bộ 150+ hàm Standard Library.
 
 \mainmatter
 
 % =======================================================
 \chapter{Mệnh Đề Cốt Lõi \& Triết Lý Thiết Kế}
-Sự ra đời của WClang bắt nguồn từ một bài toán muôn thuở: Các ngôn ngữ kịch bản (Python, JavaScript) mang lại tốc độ phát triển cực cao nhưng tiềm ẩn rủi ro sụp đổ hệ thống lúc runtime. Các ngôn ngữ lập trình hệ thống (Rust, C++) mang lại độ an toàn và hiệu suất, nhưng lại sở hữu đường cong học tập dốc đứng và bộ báo lỗi khó hiểu. WClang giải quyết vấn đề bằng \textbf{Toán Học Giảng Giải (Explainable Formalism)}.
+
+\section{Bảy Trụ Cột Kiến Trúc}
+
+\begin{enumerate}
+    \item \textbf{Systems Programming} — Ownership/borrowing, zero-cost abstractions, native performance
+    \item \textbf{Tensor Math \& AI} — First-class tensors, neural networks, autograd, ONNX import
+    \item \textbf{Computer Vision} — Built-in image processing, webcam, MJPEG streaming — không cần OpenCV
+    \item \textbf{Web Server DSL} — Declarative HTTP và WebSocket servers
+    \item \textbf{Data Science} — DataFrame, CSV, JSON, Signal Processing, Statistics
+    \item \textbf{Functional Programming} — First-class functions, closures, pattern matching, algebraic data types
+    \item \textbf{Reactive UI} — Signals, Effects, HTML DSL cho declarative UI
+\end{enumerate}
 
 \section{Ba Bất Biến Nền Tảng (The Three Formal Axioms)}
-Trình biên dịch WClang hoạt động như một cỗ máy chứng minh định lý. Mã nguồn của bạn chỉ được chấp nhận nếu nó tuân thủ vô điều kiện 3 Tiên đề Bộ nhớ sau:
+Trình biên dịch WClang hoạt động như một cỗ máy chứng minh định lý. Mã nguồn chỉ được chấp nhận nếu tuân thủ vô điều kiện 3 Tiên đề Bộ nhớ:
 
-\begin{tcolorbox}[colback=blue!5!white,colframe=blue!75!black,title=Định Lý 1: Độc Tôn Trạng Thái Đột Biến (AXIOM-1\_EXCLUSIVITY)]
+\begin{tcolorbox}[colback=blue!5!white,colframe=blue!75!black,title=Định lý 1: Độc Tôn Trạng Thái Đột Biến (AXIOM-1\_EXCLUSIVITY)]
 Tại bất kỳ một Node nào trên Đồ thị Luồng điều khiển (CFG), trạng thái bộ nhớ $S$ chỉ được phép chứa \textbf{chính xác 1} tham chiếu đột biến (Mutable) HOẶC \textbf{vô hạn} tham chiếu chia sẻ (Shared).
 $$ \forall b_1, b_2 \in B_{active} : (b_1.\text{kind} = \text{Mut}) \implies (b_2 = b_1 \lor b_1 \cap b_2 = \emptyset) $$
-\textbf{Sứ mệnh:} Triệt tiêu hoàn toàn khả năng Data Race và Iterator Invalidation. Nếu một biến đang bị mượn để ghi (`\&mut`), không một luồng hay hàm nào khác được phép đọc nó cho đến khi quyền ghi kết thúc.
+\textbf{Sứ mệnh:} Triệt tiêu hoàn toàn khả năng Data Race và Iterator Invalidation.
 \end{tcolorbox}
 
-\begin{tcolorbox}[colback=red!5!white,colframe=red!75!black,title=Định Lý 2: Sự Tuyệt Diệt Của Quyền Sở Hữu (AXIOM-2\_MOVE\_SEMANTICS)]
-Một thực thể $X$ chỉ có duy nhất một Memory Owner. Khi quyền sở hữu này bị chuyển giao (Move), trạng thái sở hữu của biến gốc biến mất hoàn toàn.
+\begin{tcolorbox}[colback=red!5!white,colframe=red!75!black,title=Định lý 2: Sự Tuyệt Diệt Của Quyền Sở Hữu (AXIOM-2\_MOVE\_SEMANTICS)]
+Một thực thể $X$ chỉ có duy nhất một Memory Owner. Khi quyền sở hữu bị chuyển giao (Move), trạng thái sở hữu của biến gốc biến mất hoàn toàn.
 $$ Move(X \to Y) \implies O_{state}(X) = \bot $$
-\textbf{Sứ mệnh:} Ngăn chặn triệt để Use-After-Free và Double-Free. Bạn không thể sử dụng một món đồ mà bạn đã sang tên. WClang không cần Garbage Collector vì bản thân CFG đã biết chính xác lúc nào biến hết hạn.
+\textbf{Sứ mệnh:} Ngăn chặn Use-After-Free và Double-Free. WClang không cần Garbage Collector vì CFG biết chính xác lúc nào biến hết hạn.
 \end{tcolorbox}
 
-\begin{tcolorbox}[colback=green!5!white,colframe=green!75!black,title=Định Lý 3: Tính Minh Bạch Vòng Đời (AXIOM-3\_LIFETIME\_BOUNDS)]
+\begin{tcolorbox}[colback=green!5!white,colframe=green!75!black,title=Định lý 3: Tính Minh Bạch Vòng Đời (AXIOM-3\_LIFETIME\_BOUNDS)]
 Một khoản mượn $B$ từ chủ thể $X$ không bao giờ được phép tồn tại lâu hơn chủ thể $X$.
 $$ Lifetime(B) \subseteq Lifetime(X) $$
-\textbf{Sứ mệnh:} Cấm chỉ những con trỏ lạc (Dangling Pointers) trỏ vào không gian stack đã bị thu hồi. 
+\textbf{Sứ mệnh:} Cấm những con trỏ lạc (Dangling Pointers) trỏ vào không gian stack đã bị thu hồi.
 \end{tcolorbox}
 
 \section{Khế Ước Báo Lỗi 3T (The Diagnostic Contract)}
-WClang phản đối mạnh mẽ các câu lệnh báo lỗi như \texttt{Cannot borrow as mutable}. Mọi lỗi bộ nhớ trong WClang đều được áp dụng Khế Ước 3T, cấu trúc hóa thành văn bản rõ ràng hoặc hệ thống JSON:
+Mọi lỗi bộ nhớ trong WClang đều được cấu trúc hóa:
 \begin{enumerate}
     \item \textbf{Timeline (Thời Điểm):} Giao điểm Node CFG xảy ra xung đột.
-    \item \textbf{Tracking State (Tiền Trạng Thái):} Ký ức của EMSE về trạng thái bộ nhớ \textit{trước đó} (vd: Khoản mượn đọc đã bắt đầu ở dòng 4).
-    \item \textbf{The Broken Axiom (Tiên Đề Vi Phạm):} Báo cáo rõ Định lý Toán học nào đã bị chà đạp.
+    \item \textbf{Tracking State (Tiền Trạng Thái):} Trạng thái bộ nhớ \textit{trước đó}.
+    \item \textbf{The Broken Axiom (Tiên Đề Vi Phạm):} Báo cáo Định lý Toán học nào đã bị chà đạp.
 \end{enumerate}
 
 % =======================================================
 \chapter{Kiến Trúc Máy Cơ Cấu (Compiler Architecture)}
 
+\section{Tổng Quan Pipeline}
+
+\begin{verbatim}
+Source (.wc)
+  |
+  v
++------+   +--------+   +--------------+   +---------+
+|Lexer |-->| Parser |-->| Type Checker |-->|IR Lower |
++------+   +--------+   +--------------+   +---------+
+                                              |
+                    +-------------------------+----+
+                    |                         |    |
+                    v                         v    v
+           +------------------+      +---------------+
+           |  Borrow Checker  |      |    Backend    |
+           | (Ownership Graph)|      | +-----------+ |
+           +------------------+      | |Interpreter|| |
+                                     | |JVM Bytecode||
+                                     | |C Code Gen ||
+                                     | |LLVM/WASM  ||
+                                     | +-----------+ |
+                                     +---------------+
+\end{verbatim}
+
 \section{Giai đoạn 1: Lexical Analysis (Quét Từ Vựng)}
-WClang sở hữu một Lexer quét luồng ký tự với độ nén cực cao. Bảng băm (HashMap) nội bộ hỗ trợ hơn 40 từ khóa Đa Hệ Chuẩn:
+Lexer trong \texttt{src/frontend/lexer.rs} quét luồng ký tự thành Token. Hỗ trợ hơn 58 loại Token:
+
 \begin{itemize}
-    \item \textbf{Core:} \texttt{let, var, mut, func, return, if, else}
-    \item \textbf{Control:} \texttt{while, for, break, continue, match}
-    \item \textbf{Types:} \texttt{int, string, bool, float, tensor, html}
-    \item \textbf{OOP:} \texttt{class, public, private, extends, interface, new}
-    \item \textbf{Low-level:} \texttt{unsafe, volatile} (\&, *, \_)
+    \item \textbf{Keywords (40+):} let, var, const, fn, func, init, self, class, enum, trait, impl, async, await, spawn, move, borrow, defer, unsafe, try, catch, throw, panic, signal, effect, server, route, tensor, html, if, else, while, for, in, match, import, from, use, return, break, continue, true, false, null, static, pub, priv, new, type, where, channel, websocket, sandbox, capability
+    \item \textbf{Types:} int, float, string, bool, char, void, never, array, tensor, html
+    \item \textbf{Operators:} +, -, *, /, \%, ==, !=, <, >, <=, >=, \&\&, ||, !, =, ++, --, @ (matmul), |> (pipe), :: (namespace), .. (range), @ (attribute)
+    \item \textbf{Delimiters:} ( ) \{ \} [ ] , ; : . ' " \_
 \end{itemize}
 
-\section{Giai đoạn 2: Parsing \& AST Builder (Phân Tích Cú Pháp)}
-Sử dụng thuật toán \textbf{Recursive Descent Parsing}, WClang ánh xạ Token thành các AST Nodes (`Expr`, `Stmt`).
-Thuật toán phân độ ưu tiên toán tử (Pratt Parsing algorithm logic) đảm bảo:
-1. Operations trong ngoặc `()`.
-2. Unary: `-`, `!`, `&`, `*`.
-3. Nhập môn Toán học: `*`, `/`, `%` (Độ ưu tiên 8).
-4. Cộng Trừ: `+`, `-` (Độ ưu tiên 7).
-5. So Sánh: `<`, `>`, `<=`, `>=` (Độ ưu tiên 5).
-6. Bình Vực (Equality): `==`, `!=` (Độ ưu tiên 4).
+Thuật toán: DFA-based scanning với keyword lookup bằng HashMap.
 
-\section{Giai đoạn 3: EMSE \& Alias Analysis (Công Động Cơ Học Bộ Nhớ)}
-AST được chuyển hóa thành \textbf{Control Flow Graph (CFG)}. 
-EMSE khởi tạo `BorrowTracker`. Mỗi khi phân tích một câu lệnh, nó đẩy một `BorrowInterval(start\_step, end\_step, kind)` vào Tracker. Tại giai đoạn `AliasAnalysis::check\_conflicts`, thuật toán chéo hóa không gian sẽ kiểm tra xem có bất kỳ sự kiện nào vi phạm Tiên đề 1, 2, 3 hay không. 
-Nếu vi phạm, cấu trúc `CounterExample` ra đời. Nếu hoàn hảo, `SafetyCertificate` được xuất trình.
+\section{Giai đoạn 2: Parsing \& AST Builder}
+Recursive Descent Parser với Pratt parsing cho expressions. Các file trong \texttt{src/frontend/}:
 
-\section{Giai đoạn 4: Native AST Interpreter (Bộ Thông Dịch Nội Nhúng)}
-`src/backend/interpreter.rs` chứa một lõi thông dịch độc lập. Nó nhận AST sau khi được chứng minh an toàn và tiến hành chạy lệnh thông qua một `Environment` đệ quy để xử lý Scope của biến. Tốc độ cao, không cần tốn thời gian biên dịch sang Assembly/C++.
-
-% =======================================================
-\chapter{Cú Pháp Hệ Chuẩn Nhất Vị (The Universal God Language)}
-WClang cung cấp sức mạnh biểu đạt vô hạn khi hợp nhất toàn bộ các tinh hoa ngôn ngữ.
-
-\section{Hệ Thống Biến Số \& Kiểu Cầm Kịch}
-\subsection{Tính Bất Biến (Immutability)}
-WClang mặc định chống lại trạng thái thay đổi.
-\begin{lstlisting}[language=C]
-    let base_damage = 500;
-    // base_damage = 600; // COMPILATION PANIC: Immutable variable modified!
-\end{lstlisting}
-
-Để được phép thay đổi, bạn phải minh bạch ý đồ với `var mut`:
-\begin{lstlisting}[language=C]
-    var mut health_pool: int = 1500;
-    health_pool = health_pool - base_damage; // Hợp lệ
-\end{lstlisting}
-
-\subsection{Cấu trúc kiểu dữ liệu \& Mảng Cắt (Array Slicing)}
-Hỗ trợ List comprehensions tĩnh, Mảng động đa chiều và Cú pháp cắt (Slicing) của Python.
-\begin{lstlisting}[language=Python]
-    let timeline = [1990, 1995, 2000, 2005, 2010];
-    let modern_era = timeline[2:5]; // [2000, 2005, 2010]
-    
-    // Khai báo Dictionary JSON trực tiếp
-    let payload = {
-        "user_id": 9921,
-        "token": "aX8bK9",
-        "is_admin": false
-    };
-\end{lstlisting}
-
-\section{Lập Trình Hướng Đối Tượng (OOP) Chuẩn Enterprise}
-Cung cấp khả năng định hình Domain Logic chặt chẽ như Java/C\#.
-\begin{lstlisting}[language=Java]
-    public interface IRenderable {
-        func render() -> html;
-    }
-    
-    public class UIComponent implements IRenderable {
-        private let node_id = "root_div";
-        public var mut is_visible = true;
-        
-        public func toggle() {
-            this.is_visible = !this.is_visible;
-        }
-        
-        public override func render() -> html {
-            if this.is_visible {
-                return html<div id="root_div">Rendered</div>;
-            }
-            return html<div style="display:none">Hidden</div>;
-        }
-    }
-    
-    let comp = new UIComponent();
-    comp.toggle();
-\end{lstlisting}
-
-\section{Native AI \& Declarative UI (Thế Hành Tương Lai)}
-WClang là ngôn ngữ đầu tiên coi Toán Học Học Sâu (Deep Learning Tensor) và Giao Diện Trực Quan (DOM HTML) là CẤU TRÚC GỐC của ngôn ngữ, tương đương với Integer hay String.
-
-\begin{lstlisting}[language=C]
-    // Tensor Toán Học
-    let weights = tensor[[0.5, -0.2], [0.1, 0.9]];
-    let bias = tensor[0.1, 0.1];
-    let normalized = (weights * 2.0) + bias; // Toán tử nạp chồng cho Tensor!
-
-    // Declarative HTML (Thay thế JSX)
-    func Dashboard(user_name: string) -> html {
-        let view = html<div class="dashboard shadow-lg">
-            <h1>Welcome to WClang System, {user_name}!</h1>
-            <p>Your processes are optimal.</p>
-        </div>;
-        return view;
-    }
-\end{lstlisting}
-DOM Tree trong WClang được AST xử lý dưới dạng `HtmlLiteral` Node, điều này có nghĩa compiler lập tức phát hiện nếu bạn quên đóng thẻ (ví dụ `<div></h1>`), bắt lỗi ngay từ khâu gõ code, điều mà Javascript thông thường không làm được nếu không có linter cực nặng!
-
-\section{C \& C++: Kiểm Soát Con Trỏ Cấp Thấp}
-Khi cần hiệu năng siêu cấp độ phần cứng (như lập trình Nhúng, viết Driver), bạn cần qua khỏi mắt của EMSE bằng khối `unsafe`.
-\begin{lstlisting}[language=C]
-    func memory_hack() {
-        let x = 404;
-        unsafe {
-            volatile let ptr = &x;     // Gắn chặt vào vật lý, tránh tối ưu quá mức
-            let raw_value = *ptr;      // Cố tình giải tham chiếu raw
-            print(to_string(raw_value)); 
-        }
-    }
-\end{lstlisting}
-
-
-% =======================================================
-\chapter{Chuẩn Giao Tiếp Hệ Thống (VS Code \& LSP \& Agent)}
-
-WClang sinh ra để làm trung tâm của một công cụ (Toolchain) chứ không phải chỉ là một compiler tách rời.
-
-\section{Hệ Thống Diagnostic JSON (LSP Integration)}
-Khi VS Code chạy WClang dưới background, nó sẽ chèn cờ `--lsp`. WClang sẽ tắt vĩnh viễn hệ thống ghi ASCII nghệ thuật và serialize Memory Faults thành JSON:
-\begin{lstlisting}[language=json]
-[
-  {
-    "rule": "AXIOM-1_EXCLUSIVITY",
-    "severity": "error",
-    "message": "mutable borrow conflicts with prior shared borrow",
-    "span": { "start": [4, 1], "end": [7, 1] },
-    "explain": {
-      "state_before": "Active shared borrow of `data` from step 3 to 5",
-      "state_after": "Invalidated at step 4 due to mutable borrow",
-      "fix_hint": "End the shared borrow before starting the mutable borrow"
-    }
-  }
-]
-\end{lstlisting}
-VS Code, bằng chuẩn chung, sẽ đọc file JSON này, dịch `"span"` ra chính tả, và bôi gạch đít đỏ (squiggly lines) đồng thời nhúng `explain` vào Hover tooltip. Lập trình viên nhận lỗi toán học trực tiếp trên Editor!
-
-Nếu an toàn, nó trả về Authentication Certificate:
-\begin{lstlisting}[language=json]
-{"function":"main","rules_checked":["AXIOM-1_EXCLUSIVITY","AXIOM-2_MOVE_SEMANTICS"],"status":"safe"}
-\end{lstlisting}
-
-\section{VS Code Extension (duckycreator/wclang)}
-Cài file `wclang-1.0.0.vsix`. Extension bao gồm:
 \begin{itemize}
-    \item \texttt{language-configuration.json}: Khai báo regex để ngắt dòng, auto-indent khi ấn Enter trong ngoặc nhọn `\{\}`.
-    \item \texttt{wclang.tmLanguage.json}: Ngữ pháp tô màu Semantic theo chuẩn TextMate cho chủ đề tối (Dark Theme) làm nổi bật toàn bộ hơn 40 Token của WClang Universal Syntax.
+    \item \texttt{parser.rs} — Entry point, parse\_program, parse\_declaration
+    \item \texttt{declarations.rs} — let, var, const, fn/func, class, enum, trait, impl, import, server, component, macro
+    \item \texttt{statements.rs} — return, if/else, while, for-in, break, continue, defer, try/catch, throw, panic, match, unsafe, signal, effect
+    \item \texttt{expressions.rs} — Literals, binary, unary, call, member, index, slice, ternary, lambda, await, spawn, range
+    \item \texttt{ast.rs} — Enum definitions: Stmt (35+ variants), Expr (40+ variants), Type
 \end{itemize}
 
-\section{Trợ Lý Trình Biên Dịch Cấp Tướng (Agentic Assistant)}
-Lệnh cứu chuộc tuyệt đối: `wclang fix <file.wc>`. Khi lệnh này khởi chạy, một đối tượng `AgenticAssistant` nội tại được khởi tạo. Nó phân tích lỗi cú pháp (cột, hàng) kết hợp với file mã nguồn để đưa ra Heuristic Fix (Sửa chữa thực nghiệm):
-\begin{quote}
-\textit{Ví dụ:} Bạn gõ `let x = 5` (quên chấm phẩy).
-Parser ném lỗi `Expect ';'`.
-Agent nạp lỗi, in ra: 
-\textcolor{green}{>> Agentic Assistant: Lỗi thiếu dấu phẩy. Gợi ý thay thế dòng 1 thành `let x = 5;`. Bạn có muốn tôi tự động apply không?}
-\end{quote}
+Độ ưu tiên toán tử (từ thấp đến cao):
+\begin{enumerate}
+    \item Logical OR: || ( precedence 1)
+    \item Logical AND: \&\& ( precedence 2)
+    \item Equality: ==, != ( precedence 3)
+    \item Comparison: <, >, <=, >= ( precedence 4)
+    \item Range: .. ( precedence 5)
+    \item Term: +, - ( precedence 6)
+    \item Factor: *, /, \% ( precedence 7)
+    \item Unary: !, -, \&, * ( precedence 8)
+    \item Call/Member: (), [], . ( precedence 9)
+\end{enumerate}
+
+\section{Giai đoạn 3: Type Checker}
+Hindley-Milner type inference với bidirectional checking. File: \texttt{src/frontend/type\_checker.rs}. 25+ WCType variants: Int, Float, String, Bool, Char, Void, Never, Array, Slice, Tensor, Map, Function, Class, Enum, Trait, Object, Optional, Result, Channel, Future, TypeVar.
+
+\section{Giai đoạn 4: IR Lowering}
+AST $\to$ SSA-style IR với CFG basic blocks. File: \texttt{src/midend/lowering.rs}. Mỗi basic block có:
+\begin{itemize}
+    \item \textbf{IrInstruction:} Load, Store, Branch, Jump, Call, Return, BinOp, UnaryOp, Cast, Allocate, TensorOp
+    \item \textbf{Terminator:} JumpIf, Jump, Return, Panic
+\end{itemize}
+
+Control flow được hạ thấp thành:
+\begin{itemize}
+    \item \textbf{if/else} $\to$ br cond, then\_bb, else\_bb
+    \item \textbf{while} $\to$ br loop\_cond, loop\_body, exit
+    \item \textbf{for-in} $\to$ iter.next() loop
+    \item \textbf{match} $\to$ switch table jumps
+\end{itemize}
+
+\section{Giai đoạn 5: Borrow Checker}
+AST-walking static analyzer trong \texttt{src/ownership/borrow\_checker.rs}. Theo dõi:
+\begin{itemize}
+    \item \textbf{OwnershipState:} Unused, Owned, Shared, Exclusive
+    \item \textbf{BorrowEntry:} (start\_step, end\_step, kind: Shared|Mutable)
+    \item \textbf{BorrowKind:} Shared, Mutable
+\end{itemize}
+
+Phát hiện 4 loại lỗi:
+\begin{enumerate}
+    \item Use-After-Move
+    \item Conflicting Borrow (AXIOM-1 vi phạm)
+    \item Move-While-Borrowed (AXIOM-2 vi phạm)
+    \item Double Mutable Borrow
+\end{enumerate}
+
+\section{Giai đoạn 6: EMSE Proof Engine}
+File: \texttt{src/safety/proof\_engine.rs}. Sinh \texttt{SafetyCertificate} khi an toàn, hoặc \texttt{CounterExample} khi vi phạm. Chứng minh dựa trên Ownership Graph data.
+
+\section{Giai đoạn 7: Backends}
+\begin{tabular}{ll}
+    \toprule
+    \textbf{Backend} & \textbf{File} \\
+    \midrule
+    Tree-Walking Interpreter & src/backend/interpreter.rs \\
+    JVM Bytecode & src/backend/jvm\_backend.rs \\
+    C Code Generator & src/backend/c\_codegen.rs \\
+    LLVM JIT & src/backend/llvm\_backend.rs \\
+    WASM & src/backend/wasm\_backend.rs \\
+    InkMir (Internal IR) & src/backend/vm.rs, src/backend/bytecode_compiler.rs \\
+    \bottomrule
+\end{tabular}
+
+\section{Built-in Functions}
+File: \texttt{src/backend/builtins.rs}. 150+ hàm được đăng ký qua \texttt{register\_builtins()}. Module chính:
+
+\begin{tabular}{ll}
+    \toprule
+    \textbf{Module} & \textbf{Hàm tiêu biểu} \\
+    \midrule
+    Core I/O & print, input, typeof, len, clone, assert \\
+    Type Conversion & to\_int, to\_float, to\_string, to\_bool, char\_at \\
+    Math & abs, sqrt, pow, sin, cos, tan, floor, ceil, round, log, exp, min, max, rand, randn \\
+    String & string\_length, string\_split, string\_join, string\_replace, string\_contains, string\_to\_upper, string\_to\_lower, string\_trim, string\_pad\_start, string\_pad\_end, string\_repeat, string\_starts\_with, string\_ends\_with, string\_index\_of, string\_substr, string\_match \\
+    Array & array\_map, array\_filter, array\_reduce, array\_sort, array\_sort\_by, array\_reverse, array\_zip, array\_flat, array\_fill, array\_find, array\_any, array\_all, array\_concat, array\_slice, array\_push, array\_pop, array\_insert, array\_remove, array\_index\_of, array\_contains, array\_count, array\_sum, array\_avg, array\_min, array\_max \\
+    Map & map\_get, map\_set, map\_has, map\_remove, map\_keys, map\_values, map\_entries, map\_merge, map\_map, map\_filter, map\_find, map\_any, map\_all \\
+    File System & file\_read, file\_write, file\_append, file\_mkdir, file\_remove, file\_copy, file\_list\_dir, file\_is\_dir, file\_is\_file, file\_exists, file\_size, file\_rename, file\_is\_empty \\
+    JSON & json\_parse, json\_stringify, json\_read, json\_write \\
+    CSV & csv\_read, csv\_write, df\_filter, df\_sort, df\_group, df\_select, df\_describe, df\_head, df\_tail \\
+    Tensor & tensor, tensor\_zeros, tensor\_ones, tensor\_rand, tensor\_randn, tensor\_eye, tensor\_from, tensor\_matmul, relu, sigmoid, tanh, softmax, conv2d, max\_pool2d, avg\_pool2d \\
+    Computer Vision & img\_read, img\_write, img\_resize, img\_grayscale, img\_threshold, img\_blur, img\_flip, img\_crop, img\_rotate, img\_draw\_rect, img\_edge\_detect, img\_invert, img\_brightness, img\_contrast, img\_histogram, webcam\_read, webcam\_stream, webcam\_list, webcam\_save, mjpeg\_stream, detect\_faces, template\_match \\
+    HTTP & http\_get, http\_post, http\_put, http\_delete, request \\
+    Redis & redis\_connect, redis\_set, redis\_get, redis\_hset, redis\_lpush, redis\_publish, redis\_subscribe \\
+    WebSocket & websocket\_accept, ws\_recv, ws\_send, ws\_broadcast \\
+    Async & async\_sleep, async\_timeout, async\_race, async\_all, channel, async\_create\_channel, async\_send, async\_recv, async\_try\_recv \\
+    Logging & log\_init, log\_debug, log\_info, log\_warn, log\_error, log\_set\_level \\
+    Testing & test\_run, assert\_eq, assert\_ne, assert\_true, assert\_false, assert\_contains, assert\_throws, test\_bench \\
+    Time/System & time\_now, time\_elapsed, time\_format, parse\_time, clock, sys\_exit, sys\_args, sys\_exec, sys\_platform, sys\_sleep, sys\_env\_get, sys\_env\_set \\
+    \bottomrule
+\end{tabular}
 
 % =======================================================
-\chapter{Thư Viện Tiêu Chuẩn Nền Tảng (Standard Library API)}
-Để giúp hệ thống đạt trạng thái Turing Complete trên Native Interpreter, WClang cung cấp các API nền tảng:
+\chapter{Ngữ Pháp Hệ Chuẩn (Universal Syntax)}
 
-\begin{tabularx}{\textwidth}{|l|l|X|}
-    \hline
-    \textbf{Function} & \textbf{Signature} & \textbf{Description} \\ \hline
-    \texttt{print} & \texttt{(expr: Any) -> void} & Chuyển đổi mọi biểu thức thành chuẩn STDOUT. Quá tải nạp chồng chuỗi trực tiếp. \\ \hline
-    \texttt{input} & \texttt{(prompt: string) -> string} & Chặn tiểu trình OS, yêu cầu IO Console từ người dùng. Trả về STDIN String. \\ \hline
-    \texttt{to\_int} & \texttt{(val: string) -> int} & Phân giải chuỗi thành Int-32. Kích hoạt Panic nếu chuỗi chứa Non-Numeric (Phòng chống Injection). \\ \hline
-    \texttt{to\_string} & \texttt{(val: Any) -> string} & Giải nén cấu trúc đối tượng về dạng hiển thị văn bản (Stringification).\\ \hline
-    \texttt{len} & \texttt{(val: string/array) -> int} & Thuật toán độ phức tạp $O(1)$ trả về quy mô của tập hợp dữ liệu. \\ \hline
-\end{tabularx}
+\section{Variables}
+
+\begin{lstlisting}[language=C]
+let x = 10;           // bat bien (immutable)
+var count = 0;        // co the thay doi (mutable)
+const MAX = 1000;    // hang so compile-time
+count = count + 1;   // hop le
+// MAX = 2000;       // LOI: khong the gan lai hang so
+\end{lstlisting}
+
+\section{Functions}
+
+\begin{lstlisting}[language=C]
+// Dinh nghia bang fn hoac func
+fn add(a: int, b: int) -> int {
+    return a + b;
+}
+
+func multiply(x: float, y: float) -> float {
+    return x * y;
+}
+
+// Closures / anonymous functions
+let square = |x: int| -> int { return x * x; };
+let result = square(5);
+
+// Variadic arguments
+fn sum(...nums: int) -> int {
+    let total = 0;
+    for n in nums {
+        total = total + n;
+    }
+    return total;
+}
+print(sum(1, 2, 3, 4, 5));
+\end{lstlisting}
+
+\section{Classes}
+
+\begin{lstlisting}[language=C]
+class Animal {
+    init(name: string) {
+        self.name = name;
+    }
+
+    fn speak(self) -> string {
+        return "...";
+    }
+}
+
+class Dog extends Animal {
+    init(name: string) {
+        super.init(name);
+    }
+
+    fn speak(self) -> string {
+        return self.name ++ " says: Woof!";
+    }
+}
+
+let d = Dog("Buddy");
+print(d.speak());
+\end{lstlisting}
+
+\section{Enums \& Pattern Matching}
+
+\begin{lstlisting}[language=C]
+enum Shape {
+    Circle(radius: float),
+    Rectangle(width: float, height: float),
+    Triangle(base: float, height: float),
+}
+
+fn area(s: Shape) -> float {
+    match s {
+        Shape::Circle(radius) => 3.14159 * radius * radius,
+        Shape::Rectangle(w, h) => w * h,
+        Shape::Triangle(b, h) => 0.5 * b * h,
+    }
+}
+\end{lstlisting}
+
+\section{Traits \& Generics}
+
+\begin{lstlisting}[language=C]
+trait Drawable {
+    fn draw(self) -> string;
+    fn area(self) -> float;
+}
+
+class Circle2D {
+    init(radius: float) {
+        self.radius = radius;
+    }
+
+    fn draw(self) -> string {
+        return "Circle with radius " ++ string(self.radius);
+    }
+
+    fn area(self) -> float {
+        return 3.14159 * self.radius * self.radius;
+    }
+}
+
+impl Drawable for Circle2D {}
+
+fn render_all<T: Drawable>(items: array<T>) {
+    for item in items {
+        print(item.draw());
+    }
+}
+\end{lstlisting}
+
+\section{Control Flow}
+
+\begin{lstlisting}[language=C]
+// if/else
+if x > 0 {
+    print("Positive");
+} else if x < 0 {
+    print("Negative");
+} else {
+    print("Zero");
+}
+
+// while loop
+var i = 0;
+while i < 10 {
+    if i == 5 { break; }
+    i = i + 1;
+}
+
+// for-in loop
+for item in items {
+    print(item);
+}
+
+// match expression
+let msg = match value {
+    1 => "one",
+    2 => "two",
+    _ => "other",
+};
+\end{lstlisting}
+
+\section{Error Handling}
+
+\begin{lstlisting}[language=C]
+fn divide(a: float, b: float) -> float {
+    if b == 0.0 {
+        throw "Division by zero";
+    }
+    return a / b;
+}
+
+try {
+    let result = divide(10.0, 0.0);
+    print(result);
+} catch e {
+    print("Error: " ++ e);
+} finally {
+    print("Cleanup");
+}
+
+// panic (unrecoverable)
+panic "Critical system failure";
+\end{lstlisting}
+
+\section{Memory Safety}
+
+\begin{lstlisting}[language=C]
+fn print_length(s: string) {
+    print(string_length(s));
+}
+
+let message = "Hello, WClang!";
+print_length(message);   // borrow -- message van hop le
+
+let owned = move message;
+print_length(owned);      // move -- message da chuyen quyen so huu
+
+// defer for cleanup
+fn read_config() {
+    let handle = file_open("config.txt");
+    defer {
+        file_close(handle);
+    }
+    // ... use handle ...
+}
+
+// unsafe block
+unsafe {
+    // raw pointer operations
+}
+\end{lstlisting}
+
+\section{Async / Await}
+
+\begin{lstlisting}[language=C]
+async fn fetch_data(url: string) -> string {
+    let resp = await http_get(url);
+    return resp["body"];
+}
+
+async fn main() {
+    let data = await fetch_data("https://api.example.com/data");
+    print(data);
+
+    // spawn concurrent tasks
+    let task1 = spawn fetch_data("http://example.com/1");
+    let task2 = spawn fetch_data("http://example.com/2");
+    let r1 = await task1;
+    let r2 = await task2;
+}
+\end{lstlisting}
+
+\section{Pipe Operator}
+
+\begin{lstlisting}[language=C]
+let numbers = [1, 2, 3, 4, 5];
+
+let result = numbers
+    |> array_map(|x| x * 2)
+    |> array_filter(|x| x > 4)
+    |> array_reduce(|acc, x| acc + x, 0);
+
+print(result);  // 18
+\end{lstlisting}
+
+\section{Tensor \& AI}
+
+\begin{lstlisting}[language=C]
+// Tensor literal
+let x = tensor([[1.0, 2.0], [3.0, 4.0]]);
+
+// Tensor creation
+let zeros = tensor_zeros(3, 4);
+let ones = tensor_ones(2, 3);
+let rand_mat = tensor_rand(64, 784);
+let eye_mat = tensor_eye(512);
+
+// Matrix multiplication
+let z = x @ y.T;
+
+// Activation functions
+let a = relu(z);
+let b = sigmoid(z);
+let c = softmax(a);
+
+// Convolution
+let kernel = tensor([[-1.0, -1.0, -1.0], [-1.0, 8.0, -1.0], [-1.0, -1.0, -1.0]]);
+let edges = conv2d(image, kernel);
+let pooled = max_pool2d(edges, 2, 2);
+\end{lstlisting}
+
+\section{Computer Vision}
+
+\begin{lstlisting}[language=C]
+// Read and process images
+let img = img_read("photo.jpg");
+let resized = img_resize(img, 224, 224);
+let gray = img_grayscale(resized);
+let blurred = img_blur(gray, 5);
+let edges = img_edge_detect(blurred);
+img_write("edges.png", edges);
+
+// Webcam
+let frame = webcam_read(0);
+img_write("snapshot.png", frame);
+
+// MJPEG streaming
+let cam = webcam_stream(0);
+mjpeg_stream(8080, cam);
+
+// Face detection
+let faces = detect_faces("photo.jpg");
+for face in faces {
+    print("Found face at: " ++ string(face));
+}
+\end{lstlisting}
+
+\section{Web Server DSL}
+
+\begin{lstlisting}[language=C]
+server my_server {
+    port: 8080,
+
+    route GET /api/hello -> {
+        return json({ message: "Hello, World!" });
+    },
+
+    route POST /api/echo -> |req| {
+        return json({ received: req["body"] });
+    },
+
+    route GET /ws/chat -> websocket {
+        on_message: |ws, msg| {
+            ws.send("Echo: " ++ msg);
+        },
+    }
+}
+\end{lstlisting}
+
+\section{Performance Attributes}
+
+\begin{lstlisting}[language=C]
+// Force inline
+@inline
+fn hot_path(a: int, b: int) -> int {
+    return a + b;
+}
+
+// Prevent allocation
+@noalloc
+fn compute_sum(arr: array<int>) -> int {
+    let sum = 0;
+    for x in arr {
+        sum = sum + x;
+    }
+    return sum;
+}
+
+// Pure function (no side effects)
+@pure
+fn pure_add(x: int, y: int) -> int {
+    return x + y;
+}
+
+// Compile-time evaluation
+let result = comptime {
+    let x = 2 + 2;
+    let y = x * x;
+    return y;
+};
+// result == 16 at compile time
+\end{lstlisting}
+
+\section{Security Sandbox}
+
+\begin{lstlisting}[language=C]
+sandbox {
+    capability: "network",
+    capability: "file_system:read_only",
+    capability: "env",
+
+    // Code that only has read access
+    let data = file_read("config.json");
+    let resp = http_get("https://api.example.com");
+    let env_var = env_get("HOME");
+}
+\end{lstlisting}
+
+% =======================================================
+\chapter{Auto-Fix Engine (wclang fix)}
+
+\section{Cơ Chế Hoạt Động}
+
+Auto-Fix Engine trong \texttt{src/tools/agent.rs} kết hợp hai tầng:
+
+\subsection{Layer 1: Rule-Based Fixer (18+ patterns)}
+Xử lý các lỗi cú pháp phổ biến:
+\begin{enumerate}
+    \item Missing parentheses around function arguments
+    \item Missing braces around if/while body
+    \item Missing colons after match arms
+    \item Incorrect indentation patterns
+    \item Missing commas between array/map elements
+    \item Wrong token sequencing (e.g., `let = x` instead of `let x =`)
+    \item Missing return statements in functions
+    \item Unmatched delimiters (parens, braces, brackets)
+    \item Keywords used as identifiers
+    \item Missing type annotations in function parameters
+    \item Wrong enum variant syntax
+    \item Incorrect import path format
+    \item Malformed lambda expressions
+    \item Missing closing brackets in server DSL
+    \item Invalid HTML DSL syntax
+    \item Incorrect async/await usage
+    \item Wrong match arm separator
+    \item Misplaced semicolons vs commas
+\end{enumerate}
+
+\subsection{Layer 2: LLM Fallback (Groq/xAI API)}
+Khi rule-based không khớp, hệ thống gọi Groq API (Llama-3.3-70B hoặc Mixtral-8x7B) để phân tích và sửa lỗi logic phức tạp. Tự động fallback sang offline mode khi không có mạng.
+
+\section{Sử Dụng}
+
+\begin{verbatim}
+wclang fix hello.wc           # Auto-fix file
+wclang fix --ai buggy.wc      # Force LLM-powered fix
+wclang fix --dry-run broken.wc # Preview without writing
+\end{verbatim}
+
+% =======================================================
+\chapter{Cấu Trúc Dự Án}
+
+\section{File Tree}
+
+\begin{verbatim}
+E:/WClang/
+├── Cargo.toml
+├── src/
+│   ├── bin/wc.rs              # CLI entry point (run, check, fix, compile-jvm, compile-c)
+│   ├── lib.rs                 # Core library exports
+│   ├── frontend/              # Lexer, Parser, AST, Type Checker
+│   │   ├── lexer.rs           # ~800 lines, 58+ token types
+│   │   ├── parser.rs          # Entry point, recursive descent
+│   │   ├── ast.rs             # Stmt/Expr/Type enums
+│   │   ├── type_checker.rs    # Hindley-Milner inference
+│   │   ├── declarations.rs    # let, fn, class, enum, trait, impl, import, server
+│   │   ├── statements.rs      # if, while, for, return, match, try, defer, ...
+│   │   ├── expressions.rs     # Binary, unary, call, lambda, await, spawn, ...
+│   │   └── mod.rs
+│   ├── midend/                # IR lowering
+│   │   ├── lowering.rs        # AST -> SSA IR with CFG
+│   │   └── ir.rs              # IR instruction definitions
+│   ├── backend/               # Execution engines
+│   │   ├── interpreter.rs     # Tree-walking interpreter (~2000 lines)
+│   │   ├── builtins.rs        # 150+ built-in functions
+│   │   ├── values.rs          # Value enum: Int, Float, String, Bool, Array, ...
+│   │   ├── jvm_backend.rs     # JVM bytecode compiler
+│   │   ├── c_codegen.rs       # C code generator
+│   │   ├── llvm_backend.rs    # LLVM JIT
+│   │   ├── wasm_backend.rs    # WebAssembly target
+│   │   ├── vm.rs              # Stack-based VM
+│   │   └── bytecode_compiler.rs
+│   ├── ownership/             # Memory safety
+│   │   ├── borrow_checker.rs  # AST-walking static analyzer
+│   │   ├── ownership_graph.rs # Ownership graph construction
+│   │   ├── lifetimes.rs       # Lifetime analysis
+│   │   └── borrow_intervals.rs
+│   ├── safety/               # EMSE Proof Engine
+│   │   ├── proof_engine.rs    # Safety proof generation
+│   │   ├── safety_rules.rs    # Rule definitions
+│   │   ├── rule_trace.rs      # Trace generation
+│   │   └── counter_example.rs # Error diagnostic output
+│   ├── runtime/              # Runtime libraries
+│   │   ├── async_runtime.rs   # Tokio-based async/await
+│   │   ├── tensor.rs          # Tensor operations
+│   │   ├── gc.rs             # Generational GC
+│   │   └── net.rs            # Networking (HTTP, WebSocket)
+│   ├── ml/                   # Machine Learning
+│   │   ├── nn.rs             # Neural network layers
+│   │   ├── autograd.rs       # Auto-differentiation
+│   │   ├── optimizers.rs     # SGD, Adam, ...
+│   │   ├── llm.rs            # LLM integration
+│   │   └── onnx.rs           # ONNX model import
+│   ├── cv/                   # Computer Vision
+│   │   ├── image.rs          # img_read, img_write, conv2d, ...
+│   │   ├── video.rs          # webcam, MJPEG streaming
+│   │   ├── feature_detection.rs
+│   │   └── object_detection.rs
+│   ├── data/                 # Data Science
+│   │   ├── dataframe.rs      # DataFrame operations
+│   │   ├── statistics.rs     # Statistical functions
+│   │   └── signal.rs         # Signal processing
+│   ├── tools/                # Developer tools
+│   │   ├── agent.rs          # Auto-fix engine
+│   │   ├── repl.rs           # Interactive REPL
+│   │   ├── debugger.rs       # Debugger
+│   │   ├── formatter.rs      # Code formatter
+│   │   ├── linter.rs         # Linter
+│   │   └── profiler.rs       # Profiler
+│   └── ... (game, gui, embedded, polyglot, meta, optimization, ...)
+├── src_c/                   # C runtime
+│   ├── ffi_bridge.c
+│   ├── gc_primitives.c
+│   ├── runtime_entry.c
+│   └── simd_wrapper.c
+├── src_cpp/                 # C++ runtime
+│   ├── codegen/llvm_codegen.cpp
+│   ├── gc/gc.cpp
+│   ├── jit/compiler.cpp
+│   └── vm/core.cpp
+├── src_go/                  # Go backend
+│   ├── net/http_server.go
+│   ├── orm/database.go
+│   └── distributed/cluster.go
+├── ide/vscode-wc/           # VS Code extension
+├── .github/workflows/       # CI/CD
+└── docs/                    # This documentation
+\end{verbatim}
+
+\section{Cargo.toml Features}
+
+\begin{verbatim}
+[features]
+default = []
+python = ["pyo3"]           # Python FFI
+polyglot = []              # Polyglot bridging
+gui = ["eframe"]           # GUI support
+plotters = ["plotters"]    # Plotting
+camera = ["nokhwa"]        # Webcam access
+llvm = ["inkwell"]         # LLVM backend
+embedded = []              # Embedded systems
+\end{verbatim}
+
+% =======================================================
+\chapter{CLI Reference}
+
+\section{Commands}
+
+\begin{tabular}{llp{8cm}}
+    \toprule
+    \textbf{Command} & \textbf{Alias} & \textbf{Description} \\
+    \midrule
+    wclang run <file> & wc run & Compile and run a WClang program \\
+    wclang check <file> & wc check & Type-check without running \\
+    wclang check --explain <file> & & Check with EMSE safety proof \\
+    wclang check --lsp <file> & & LSP mode with JSON diagnostics (WIP) \\
+    wclang fix <file> & & Auto-fix syntax errors (18+ patterns) \\
+    wclang fix --ai <file> & & Auto-fix with LLM fallback \\
+    wclang lower <file> & & Lower AST to IR and dump \\
+    wclang compile-jvm <file> & & Compile to JVM bytecode \\
+    wclang compile-c <file> & & Compile to C source \\
+    wclang build & & Build release binary \\
+    wclang list-backends & & List available backends \\
+    \bottomrule
+\end{tabular}
+
+\section{Options}
+
+\begin{verbatim}
+--help, -h          Show help
+--version, -v       Show version
+--debug             Enable debug output
+--profile           Enable profiling
+--optimize, -O      Enable optimizations
+--output <path>     Set output path
+--no-color          Disable ANSI colors
+\end{verbatim}
+
+% =======================================================
+\chapter{VS Code Extension}
+
+Cài đặt file \texttt{ide/vscode-wc/wc-language-0.0.1.vsix}. Extension bao gồm:
+\begin{itemize}
+    \item Syntax highlighting cho 58+ token types
+    \item Auto-indent trong \{\}
+    \item LSP integration cho error highlighting
+    \item Auto-fix on save (khi dùng \texttt{wclang fix})
+\end{itemize}
+
+\chapter{Changelog Tổng Hợp}
+
+\section{[4.0.0] — May 2026 — Multi-Paradigm Language}
+\begin{itemize}
+    \item 7 Pillar Architecture: Systems + AI + CV + Web + Data + FP + Reactive UI
+    \item Auto-Fix Compiler: 18+ rule patterns + LLM fallback (Groq/xAI)
+    \item EMSE: Formal proof engine với 3 axioms, safety certificates
+    \item 150+ Built-in Functions: Math, Array, String, Map, Tensor, CV, HTTP, Redis, Async
+    \item Native Computer Vision: img_read, conv2d, webcam_stream, MJPEG streaming
+    \item Async Runtime: Tokio-based async/await với channels, spawn
+    \item Ownership/Borrowing: Rust-like memory model với borrow checker
+    \item CI/CD: GitHub Actions cho automated testing
+\end{itemize}
+
+\section{[3.0.0] — March 2026 — Compiler Language}
+\begin{itemize}
+    \item Ownership/Borrowing Semantics
+    \item Pattern Matching với guards
+    \item Traits và Generics
+    \item Enum Types với struct-like variants
+    \item Defer Statement (RAII)
+    \item Module System: import, from, use, export
+\end{itemize}
+
+\section{[2.0.0] — January 2026 — Structured Language}
+\begin{itemize}
+    \item Immutability enforcement (let vs var)
+    \item Exhaustive match checking
+    \item Standard Library: fs, net, io
+    \item CLI improvements: check, build, test, fmt, repl, lsp
+    \item Result Type: Result<T, E> error model
+\end{itemize}
+
+\section{[1.0.0] — December 2025 — Basic Language}
+\begin{itemize}
+    \item Lexer với 50+ token types
+    \item Recursive Descent Parser với Pratt parsing
+    \item Tree-Walking Interpreter
+    \item Basic types: int, float, string, bool, null
+    \item Functions, Classes, Inheritance
+    \item Control flow: if/else, while, for, return
+    \item Arrays, Maps, Closures, Pipe Operator
+    \item File I/O, JSON, Math standard library
+    \item VS Code Extension
+\end{itemize}
 
 \vspace{2cm}
 \begin{center}
     \textbf{\Large Tương Lai Của Công Nghệ Biên Dịch} \\
     \vspace{0.5cm}
-    \textit{WClang không sinh ra để cạnh tranh với các ngôn ngữ cũ. Nó sinh ra để khai sáng cách chúng ta nhìn nhận Cấu Trúc Kiểm Soát Bộ Nhớ Thông Minh, làm mờ đi ranh giới giữa một Lập Trình Viên Web và một Lập Trình Viên Hệ Thống.} \\
+    \textit{WClang không sinh ra để cạnh tranh với các ngôn ngữ cũ. Nó sinh ra để khai sáng cách chúng ta nhìn nhận Cấu Trúc Kiểm Soát Bộ Nhớ Thông Minh, làm mờ đi ranh giới giữa một Lập Trình Viên Web, một Lập Trình Viên AI, và một Lập Trình Viên Hệ Thống.} \\
     \vspace{1cm}
     $\sim$ \textbf{The WClang Engineering Team}
 \end{center}

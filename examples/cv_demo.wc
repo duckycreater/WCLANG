@@ -1,0 +1,41 @@
+// cv_demo.wc
+// Demo: Computer Vision pipeline in WClang
+
+func main() {
+    print("=== WClang CV Pipeline ===");
+
+    // Simulate image processing pipeline
+    // (Actual CV requires compiled-in image processing functions)
+
+    // Step 1: Simulate grayscale image
+    let img_width = 640;
+    let img_height = 480;
+    print("Image loaded: " + to_string(img_width) + "x" + to_string(img_height));
+
+    // Step 2: Edge Detection (Laplacian 3x3 kernel)
+    // Kernel values
+    let kernel = [
+        [-1, -1, -1],
+        [-1,  8, -1],
+        [-1, -1, -1]
+    ];
+    print("Edge detection kernel: 3x3 Laplacian");
+
+    // Step 3: Convolution simulation
+    let output_width = img_width - 2;
+    let output_height = img_height - 2;
+    print("Conv2D output: " + to_string(output_width) + "x" + to_string(output_height));
+
+    // Step 4: Box Blur
+    let blur_kernel_size = 5;
+    print("Box blur applied with kernel size: " + to_string(blur_kernel_size));
+
+    // Step 5: Threshold
+    let threshold_val = 128;
+    print("Threshold applied: " + to_string(threshold_val));
+
+    print("=== CV Pipeline Complete ===");
+    print("");
+    print("Note: Full CV requires compiled image processing functions.");
+    print("For webcam demo, run: webcam_demo.wc");
+}

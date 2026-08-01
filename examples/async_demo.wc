@@ -1,0 +1,26 @@
+// async_demo.wc
+// Demo: Async/Await support in WClang
+
+func main() -> int {
+    print("=== ASYNC/AWAIT DEMO ===");
+    
+    // Note: Full async support requires interpreter integration
+    // This demo shows the planned API
+    
+    print("async func fetchData(url: string) -> string {");
+    print("    let response = await http_get(url);");
+    print("    return response.body;");
+    print("}");
+    
+    print("");
+    print("spawn fetchData(\"https://api.example.com\");");
+    
+    print("");
+    print("Features planned:");
+    print("- async/await syntax parsing");
+    print("- Task spawning with spawn keyword");
+    print("- Channel communication");
+    print("- Non-blocking I/O");
+    
+    return 0;
+}

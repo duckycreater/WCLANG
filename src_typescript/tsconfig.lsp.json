@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/lsp",
+    "rootDir": "./src/lsp",
+    "composite": true,
+    "tsBuildInfoFile": ".tsbuildinfo.lsp"
+  },
+  "include": ["src/lsp/**/*"],
+  "exclude": ["src/debugger/**/*", "src/vscode/**/*"]
+}

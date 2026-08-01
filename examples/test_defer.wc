@@ -1,8 +1,11 @@
+// test_defer.wc
+// Demo: defer statement
 
 func main() -> int {
-    var x: int = 0;
+    let x = 0;
     defer {
-        x = x + 1;
+        print("Defer runs! x was " + to_string(x));
     }
-    return x
+    print("Before return");
+    return x;
 }

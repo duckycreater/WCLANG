@@ -1,5 +1,16 @@
 use crate::frontend::ast::{Program, BlockItem, Stmt, Expr, Lit, Decl, Block, ExprOrBlock, Pattern, ClassDecl, RouteDecl};
 use std::collections::HashMap;
+#[cfg(feature = "polyglot")]
+use crate::polyglot::languages::PolyglotEngine;
+#[cfg(feature = "polyglot")]
+use crate::polyglot::runtime_value::RuntimeValue as PolyglotValue;
+#[cfg(feature = "polyglot")]
+use std::cell::RefCell;
+#[cfg(feature = "polyglot")]
+thread_local! {
+    #[cfg(feature = "polyglot")]
+    static POLYGLOT_ENGINE: RefCell<Option<PolyglotEngine>> = RefCell::new(None);
+}
 
 #[derive(Debug, Clone)]
 pub enum RuntimeVal {
@@ -138,6 +149,24 @@ impl Interpreter {
         }
     }
 
+    #[cfg(feature = "polyglot")]
+    fn init_polyglot_engine() {
+        use std::cell::RefCell;
+        use crate::polyglot::languages::PolyglotEngine;
+        thread_local! {
+            static POLYGLOT_ENGINE: RefCell<Option<PolyglotEngine>> = RefCell::new(None);
+        }
+        POLYGLOT_ENGINE.with(|engine| {
+            let mut engine_ref = engine.borrow_mut();
+            if engine_ref.is_none() {
+                match PolyglotEngine::new() {
+                    Ok(e) => *engine_ref = Some(e),
+                    Err(e) => eprintln!("[Warning] Failed to init polyglot engine: {}", e),
+                }
+            }
+        });
+    }
+
     pub fn interpret(&mut self, program: &Program) -> Result<(), String> {
         // First pass: top-level declarations
         for node in &program.statements {
@@ -220,10 +249,47 @@ impl Interpreter {
                         println!("🧩 Component '{}' registered", name);
                         Ok(None)
                     }
-                    Decl::Import { module, .. } => {
-                        // Acknowledge import (no actual module system in interpreter)
-                        // Define module as a namespace map
-                        self.env.define(module.clone(), RuntimeVal::Map(HashMap::new()));
+                    Decl::Import { module, alias, .. } => {
+                        // Handle polyglot imports: import python "math"
+                        let module_str = module.trim();
+                        let langs = ["python", "py", "c", "cpp", "java", "wasm", "lua", "julia", "r", "go", "swift", "zig", "dotnet", "cs", "matlab", "m"];
+                        let mut found_lang = None;
+                        let mut actual_module = module_str.to_string();
+                        for lang in langs {
+                            if module_str.starts_with(&format!("{} ", lang)) {
+                                found_lang = Some(lang);
+                                actual_module = module_str[lang.len() + 1..].trim().trim_matches('"').trim_matches('\'').to_string();
+                                break;
+                            }
+                        }
+                        if let Some(lang) = found_lang {
+                            #[cfg(feature = "polyglot")]
+                            {
+                                let display_name = alias.clone().unwrap_or_else(|| actual_module.clone());
+                                Self::init_polyglot_engine();
+                                let mut poly_result: Result<(), ExecError> = Err(ExecError::Error("Polyglot not initialized".to_string()));
+                                POLYGLOT_ENGINE.with(|engine| {
+                                    if let Some(ref mut e) = *engine.borrow_mut() {
+                                        match e.import(lang, &actual_module, alias.as_deref()) {
+                                            Ok(_value) => {
+                                                self.env.define(display_name, RuntimeVal::Map(HashMap::new()));
+                                                poly_result = Ok(());
+                                            }
+                                            Err(pe) => poly_result = Err(ExecError::Error(format!("Polyglot import '{}': {:?}", actual_module, pe))),
+                                        }
+                                    }
+                                });
+                                poly_result?;
+                            }
+                            #[cfg(not(feature = "polyglot"))]
+                            {
+                                let _ = (lang, &actual_module);
+                                self.env.define(module.clone(), RuntimeVal::Map(HashMap::new()));
+                                println!("[Note] Polyglot imports require --features polyglot");
+                            }
+                        } else {
+                            self.env.define(module.clone(), RuntimeVal::Map(HashMap::new()));
+                        }
                         Ok(None)
                     }
                     Decl::Enum(e) => {
@@ -594,6 +660,28 @@ impl Interpreter {
                 }
             }
             Expr::Call { callee, args, .. } => {
+                #[cfg(feature = "polyglot")]
+                {
+                    if let Expr::Identifier(name) = &**callee {
+                        let langs = ["python", "py", "c", "cpp", "java", "wasm", "lua", "julia", "r", "go", "swift", "zig", "dotnet", "cs", "matlab", "m"];
+                        if langs.iter().any(|l| name.starts_with(&format!("{}::", l))) {
+                            Self::init_polyglot_engine();
+                            let evaluated_args: Vec<RuntimeVal> = args.iter()
+                                .map(|a| self.evaluate_expr(a).unwrap_or(RuntimeVal::Null))
+                                .collect();
+                            let polyglot_args: Vec<PolyglotValue> = evaluated_args.iter()
+                                .map(|a| self.runtime_val_to_polyglot(a))
+                                .collect();
+                            let mut poly_result: Result<PolyglotValue, ExecError> = Err(ExecError::Error("Polyglot not initialized".to_string()));
+                            POLYGLOT_ENGINE.with(|engine| {
+                                if let Some(ref mut e) = *engine.borrow_mut() {
+                                    poly_result = e.call(name, &polyglot_args).map_err(|pe| ExecError::Error(format!("Polyglot '{}': {:?}", name, pe)));
+                                }
+                            });
+                            return poly_result.map(|v| self.polyglot_val_to_runtime(&v));
+                        }
+                    }
+                }
                 // Check built-in names first
                 if let Expr::Identifier(name) = &**callee {
                     if let Some(result) = self.call_builtin(name, args)? {
@@ -602,6 +690,29 @@ impl Interpreter {
                 }
                 // Member call: obj.method(args)
                 if let Expr::MemberAccess { obj, member, .. } = &**callee {
+                    #[cfg(feature = "polyglot")]
+                    {
+                        if let Expr::Identifier(obj_name) = &**obj {
+                            let langs = ["python", "py", "c", "cpp", "java", "wasm", "lua", "julia", "r", "go", "swift", "zig", "dotnet", "cs", "matlab", "m"];
+                            if langs.contains(&obj_name.as_str()) {
+                                Self::init_polyglot_engine();
+                                let evaluated_args: Vec<RuntimeVal> = args.iter()
+                                    .map(|a| self.evaluate_expr(a).unwrap_or(RuntimeVal::Null))
+                                    .collect();
+                                let polyglot_args: Vec<PolyglotValue> = evaluated_args.iter()
+                                    .map(|a| self.runtime_val_to_polyglot(a))
+                                    .collect();
+                                let func_path = format!("{}.{}", obj_name, member);
+                                let mut poly_result: Result<PolyglotValue, ExecError> = Err(ExecError::Error("Polyglot not initialized".to_string()));
+                                POLYGLOT_ENGINE.with(|engine| {
+                                    if let Some(ref mut e) = *engine.borrow_mut() {
+                                        poly_result = e.call(&func_path, &polyglot_args).map_err(|pe| ExecError::Error(format!("Polyglot '{}': {:?}", func_path, pe)));
+                                    }
+                                });
+                                return poly_result.map(|v| self.polyglot_val_to_runtime(&v));
+                            }
+                        }
+                    }
                     return self.call_member_func(obj, member, args);
                 }
 
@@ -1062,6 +1173,229 @@ impl Interpreter {
                 let f = val.to_float().ok_or_else(|| ExecError::Error("sqrt requires number".to_string()))?;
                 Ok(Some(RuntimeVal::Float(f.sqrt())))
             }
+            "sin" => {
+                if args.len() != 1 { return Err(ExecError::Error("sin expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("sin requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.sin())))
+            }
+            "cos" => {
+                if args.len() != 1 { return Err(ExecError::Error("cos expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("cos requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.cos())))
+            }
+            "pow" => {
+                if args.len() != 2 { return Err(ExecError::Error("pow expects 2 arguments".to_string())); }
+                let base = self.evaluate_expr(&args[0])?.to_float().unwrap_or(0.0);
+                let exp = self.evaluate_expr(&args[1])?.to_float().unwrap_or(0.0);
+                Ok(Some(RuntimeVal::Float(base.powf(exp))))
+            }
+            "floor" => {
+                if args.len() != 1 { return Err(ExecError::Error("floor expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("floor requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.floor())))
+            }
+            "ceil" => {
+                if args.len() != 1 { return Err(ExecError::Error("ceil expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("ceil requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.ceil())))
+            }
+            "round" => {
+                if args.len() != 1 { return Err(ExecError::Error("round expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("round requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.round())))
+            }
+            "log" => {
+                if args.len() != 1 { return Err(ExecError::Error("log expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("log requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.ln())))
+            }
+            "exp" => {
+                if args.len() != 1 { return Err(ExecError::Error("exp expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("exp requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.exp())))
+            }
+            "asin" => {
+                if args.len() != 1 { return Err(ExecError::Error("asin expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("asin requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.asin())))
+            }
+            "acos" => {
+                if args.len() != 1 { return Err(ExecError::Error("acos expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("acos requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.acos())))
+            }
+            "atan" => {
+                if args.len() != 1 { return Err(ExecError::Error("atan expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("atan requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.atan())))
+            }
+            "atan2" => {
+                if args.len() != 2 { return Err(ExecError::Error("atan2 expects 2 arguments".to_string())); }
+                let y = self.evaluate_expr(&args[0])?.to_float().unwrap_or(0.0);
+                let x = self.evaluate_expr(&args[1])?.to_float().unwrap_or(0.0);
+                Ok(Some(RuntimeVal::Float(y.atan2(x))))
+            }
+            "random" => {
+                Ok(Some(RuntimeVal::Float(rand::random::<f64>())))
+            }
+            "math_sqrt" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_sqrt expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_sqrt requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.sqrt())))
+            }
+            "math_sin" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_sin expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_sin requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.sin())))
+            }
+            "math_cos" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_cos expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_cos requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.cos())))
+            }
+            "math_pow" => {
+                if args.len() != 2 { return Err(ExecError::Error("math_pow expects 2 arguments".to_string())); }
+                let base = self.evaluate_expr(&args[0])?.to_float().unwrap_or(0.0);
+                let exp = self.evaluate_expr(&args[1])?.to_float().unwrap_or(0.0);
+                Ok(Some(RuntimeVal::Float(base.powf(exp))))
+            }
+            "math_abs" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_abs expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                match val {
+                    RuntimeVal::Int(i) => Ok(Some(RuntimeVal::Int(i.abs()))),
+                    RuntimeVal::Float(f) => Ok(Some(RuntimeVal::Float(f.abs()))),
+                    _ => Err(ExecError::Error("math_abs requires a number".to_string())),
+                }
+            }
+            "math_random" => {
+                Ok(Some(RuntimeVal::Float(rand::random::<f64>())))
+            }
+            "math_log" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_log expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_log requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.ln())))
+            }
+            "math_exp" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_exp expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_exp requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.exp())))
+            }
+            "math_ceil" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_ceil expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_ceil requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.ceil())))
+            }
+            "math_floor" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_floor expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_floor requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.floor())))
+            }
+            "math_round" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_round expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_round requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.round())))
+            }
+            "math_asin" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_asin expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_asin requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.asin())))
+            }
+            "math_acos" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_acos expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_acos requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.acos())))
+            }
+            "math_atan" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_atan expects 1 argument".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                let f = val.to_float().ok_or_else(|| ExecError::Error("math_atan requires number".to_string()))?;
+                Ok(Some(RuntimeVal::Float(f.atan())))
+            }
+            "math_atan2" => {
+                if args.len() != 2 { return Err(ExecError::Error("math_atan2 expects 2 arguments".to_string())); }
+                let y = self.evaluate_expr(&args[0])?.to_float().unwrap_or(0.0);
+                let x = self.evaluate_expr(&args[1])?.to_float().unwrap_or(0.0);
+                Ok(Some(RuntimeVal::Float(y.atan2(x))))
+            }
+            "math_sum" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_sum expects 1 argument (array)".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                if let RuntimeVal::Array(arr) = val {
+                    let sum: f64 = arr.iter().map(|v| v.to_float().unwrap_or(0.0)).sum();
+                    Ok(Some(RuntimeVal::Float(sum)))
+                } else {
+                    Err(ExecError::Error("math_sum expects an array".to_string()))
+                }
+            }
+            "math_mean" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_mean expects 1 argument (array)".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                if let RuntimeVal::Array(arr) = val {
+                    if arr.is_empty() { return Ok(Some(RuntimeVal::Float(0.0))); }
+                    let sum: f64 = arr.iter().map(|v| v.to_float().unwrap_or(0.0)).sum();
+                    Ok(Some(RuntimeVal::Float(sum / arr.len() as f64)))
+                } else {
+                    Err(ExecError::Error("math_mean expects an array".to_string()))
+                }
+            }
+            "math_min" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_min expects 1 argument (array)".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                if let RuntimeVal::Array(arr) = val {
+                    if arr.is_empty() { return Ok(Some(RuntimeVal::Float(0.0))); }
+                    let min = arr.iter().map(|v| v.to_float().unwrap_or(f64::MAX)).fold(f64::MAX, f64::min);
+                    Ok(Some(RuntimeVal::Float(min)))
+                } else {
+                    Err(ExecError::Error("math_min expects an array".to_string()))
+                }
+            }
+            "math_max" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_max expects 1 argument (array)".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                if let RuntimeVal::Array(arr) = val {
+                    if arr.is_empty() { return Ok(Some(RuntimeVal::Float(0.0))); }
+                    let max = arr.iter().map(|v| v.to_float().unwrap_or(f64::MIN)).fold(f64::MIN, f64::max);
+                    Ok(Some(RuntimeVal::Float(max)))
+                } else {
+                    Err(ExecError::Error("math_max expects an array".to_string()))
+                }
+            }
+            "math_std" => {
+                if args.len() != 1 { return Err(ExecError::Error("math_std expects 1 argument (array)".to_string())); }
+                let val = self.evaluate_expr(&args[0])?;
+                if let RuntimeVal::Array(arr) = val {
+                    if arr.is_empty() { return Ok(Some(RuntimeVal::Float(0.0))); }
+                    let n = arr.len() as f64;
+                    let mean: f64 = arr.iter().map(|v| v.to_float().unwrap_or(0.0)).sum::<f64>() / n;
+                    let variance: f64 = arr.iter()
+                        .map(|v| { let x = v.to_float().unwrap_or(0.0) - mean; x * x })
+                        .sum::<f64>() / n;
+                    Ok(Some(RuntimeVal::Float(variance.sqrt())))
+                } else {
+                    Err(ExecError::Error("math_std expects an array".to_string()))
+                }
+            }
             "push" => {
                 if args.len() != 2 { return Err(ExecError::Error("push expects 2 arguments".to_string())); }
                 if let Expr::Identifier(arr_name) = &args[0] {
@@ -1296,6 +1630,48 @@ impl Interpreter {
                 }
             }
             Pattern::Tuple(_) => true,
+        }
+    }
+
+    #[cfg(feature = "polyglot")]
+    fn init_polyglot_engine() {
+        POLYGLOT_ENGINE.with(|engine| {
+            if engine.borrow().is_none() {
+                let mut e = PolyglotEngine::new();
+                if let Err(err) = e.initialize() {
+                    eprintln!("⚠️ Polyglot engine initialization failed: {:?}", err);
+                }
+                *engine.borrow_mut() = Some(e);
+            }
+        });
+    }
+
+    #[cfg(feature = "polyglot")]
+    fn runtime_val_to_polyglot(&self, val: &RuntimeVal) -> PolyglotValue {
+        match val {
+            RuntimeVal::Int(i) => PolyglotValue::Int(*i),
+            RuntimeVal::Float(f) => PolyglotValue::Float(*f),
+            RuntimeVal::String(s) => PolyglotValue::String(s.clone()),
+            RuntimeVal::Bool(b) => PolyglotValue::Bool(*b),
+            RuntimeVal::Null => PolyglotValue::Null,
+            RuntimeVal::Array(arr) => PolyglotValue::Array(arr.iter().map(|v| self.runtime_val_to_polyglot(v)).collect()),
+            RuntimeVal::Map(m) => PolyglotValue::Map(m.iter().map(|(k,v)| (k.clone(), self.runtime_val_to_polyglot(v))).collect()),
+            _ => PolyglotValue::Null,
+        }
+    }
+
+    #[cfg(feature = "polyglot")]
+    fn polyglot_val_to_runtime(&self, val: &PolyglotValue) -> RuntimeVal {
+        use crate::polyglot::runtime_value::RuntimeValue as PRV;
+        match val {
+            PRV::Int(i) => RuntimeVal::Int(*i),
+            PRV::Float(f) => RuntimeVal::Float(*f),
+            PRV::String(s) => RuntimeVal::String(s.clone()),
+            PRV::Bool(b) => RuntimeVal::Bool(*b),
+            PRV::Null => RuntimeVal::Null,
+            PRV::Array(arr) => RuntimeVal::Array(arr.iter().map(|v| self.polyglot_val_to_runtime(v)).collect()),
+            PRV::Map(m) => RuntimeVal::Map(m.iter().map(|(k,v)| (k.clone(), self.polyglot_val_to_runtime(v))).collect()),
+            _ => RuntimeVal::Null,
         }
     }
 }

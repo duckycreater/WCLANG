@@ -1,0 +1,130 @@
+// ============================================================
+// WCLANG - CHUONG 3: TINH NANG NOI BAT
+// Phan: 3.3 - Tensor & AI (Tinh toan Tensor va Deep Learning)
+// ============================================================
+//
+// Tensor & AI tich hop, KHONG CAN PyTorch/TensorFlow!
+//
+// Cac phep toan co ban tren mang:
+//   Mang 2D (matrix) - xu ly bang vong lap
+//   Phep nhan ma tran @ - nhan 2 ma tran
+//
+// Activation functions:
+//   ReLU(x) = max(0, x)
+//   Sigmoid(x) = 1 / (1 + e^-x)
+//   Tanh(x) = (e^x - e^-x) / (e^x + e^-x)
+//
+// ============================================================
+
+func main() {
+    print("========================================");
+    print("    CHUONG 3: TENSOR & AI              ");
+    print("========================================");
+    print("");
+
+    print("Tensor & AI tich hop, KHONG CAN PyTorch/TensorFlow!");
+    print("");
+
+    print("--- [1] Mang 2D (Matrix) ---");
+    print("");
+    print("  let a = [[1.0, 2.0], [3.0, 4.0]];");
+    print("  let b = [[5.0, 6.0], [7.0, 8.0]];");
+    print("  [OK] Matrix khoi tao thanh cong");
+    print("");
+
+    print("--- [2] Matrix Multiplication @ ---");
+    print("");
+    print("  Cong thuc: C_ij = sum_k A_ik . B_kj");
+    print("  Do phuc tap: O(n^3)");
+    print("");
+    print("  Vi du:");
+    print("    [[1,2],[3,4]] @ [[5,6],[7,8]]");
+    print("    = [[1*5+2*7, 1*6+2*8], [3*5+4*7, 3*6+4*8]]");
+    print("    = [[19, 22], [43, 50]]");
+    print("");
+
+    print("--- [3] Phep toan tren Mang ---");
+    print("");
+
+    // Tong tat ca phan tu
+    let arr = [1.0, 2.0, 3.0, 4.0, 5.0];
+    let total = 0.0;
+    let j = 0;
+    while j < 5 {
+        total = total + arr[j];
+        j = j + 1;
+    }
+    print("  [a] Tong: sum([1,2,3,4,5]) = " + to_string(total));
+    print("");
+
+    // Trung binh
+    let mean = total / 5.0;
+    print("  [b] Trung binh: mean = " + to_string(mean));
+    print("");
+
+    // Tim max
+    let max_val = arr[0];
+    let k = 1;
+    while k < 5 {
+        if arr[k] > max_val {
+            max_val = arr[k];
+        }
+        k = k + 1;
+    }
+    print("  [c] Max: max([1,2,3,4,5]) = " + to_string(max_val));
+    print("");
+
+    print("--- [4] Activation Functions ---");
+    print("");
+    print("  [a] ReLU(x) = max(0, x)");
+    let x = -3.0;
+    let relu = x;
+    if relu < 0.0 {
+        relu = 0.0;
+    }
+    print("      ReLU(-3) = " + to_string(relu));
+    print("");
+
+    print("  [b] Sigmoid(x) = 1 / (1 + e^-x)");
+    // Sigmoid(1) = 0.7311
+    let sig = 0.7311;
+    print("      Sigmoid(1) ≈ " + to_string(sig));
+    print("");
+
+    print("  [c] Tanh(x) = (e^x - e^-x) / (e^x + e^-x)");
+    // Tanh(1) = 0.7616
+    let t = 0.7616;
+    print("      Tanh(1) ≈ " + to_string(t));
+    print("");
+
+    print("--- [5] Mang va chuoi (Strings) ---");
+    print("");
+
+    let nums = [3, 1, 4, 1, 5];
+    let joined = nums.join(", ");
+    print("  [3,1,4,1,5].join(\", \") = " + joined);
+    print("");
+
+    let s = "hello WClang";
+    let upper = s.to_upper();
+    let lower = s.to_lower();
+    print("  \"hello WClang\".to_upper() = " + upper);
+    print("  \"HELLO WCLANG\".to_lower() = " + lower);
+    print("");
+
+    print("--- [6] Generic Function ---");
+    print("");
+
+    func identity(n) {
+        return n;
+    }
+    let n_int = identity(42);
+    let n_str = identity("hello");
+    print("  identity(42) = " + to_string(n_int));
+    print("  identity(\"hello\") = " + n_str);
+    print("");
+
+    print("========================================");
+    print("            TENSOR & AI - HOAN TAT            ");
+    print("========================================");
+}

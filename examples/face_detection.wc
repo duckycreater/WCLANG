@@ -1,0 +1,59 @@
+// ===========================================
+// WClang Face Detection Example
+// Demonstrates: Tensor, loops, pattern matching
+// ===========================================
+
+func main() {
+    print("=== WClang Face Detection Demo ===");
+
+    // Simulate tensor shape (HxW)
+    let img_shape = [480, 640];
+
+    // Simple face detector simulation
+    let scale_factor = 1.1;
+    let min_neighbors = 3;
+    let min_size = 30;
+
+    let width = img_shape[1];
+    let height = img_shape[0];
+
+    let faces = [];
+    let mut scale = 1.0;
+
+    let mut count = 0;
+    while scale < 3.0 and count < 5 {
+        let window_w = to_int(to_float(min_size) * scale);
+        let window_h = to_int(to_float(min_size) * scale);
+
+        if window_w < width and window_h < height {
+            let step = to_int(to_float(window_w) / 4.0);
+            let mut y = 0;
+            while y + window_h <= height and count < 5 {
+                let mut x = 0;
+                while x + window_w <= width and count < 5 {
+                    // Simulate detection (every 3rd window)
+                    if (x + y) % (step * 3) == 0 {
+                        let box = [x, y, window_w, window_h];
+                        push(faces, box);
+                        count = count + 1;
+                    }
+                    x = x + step;
+                }
+                y = y + step;
+            }
+        }
+        scale = scale * scale_factor;
+    }
+
+    print("Image size: " + to_string(height) + "x" + to_string(width));
+    print("Detected " + to_string(len(faces)) + " face(s)");
+
+    for i in 0..len(faces) {
+        let face = faces[i];
+        print("Face " + to_string(i + 1) + ": x="
+            + to_string(face[0]) + " y=" + to_string(face[1])
+            + " w=" + to_string(face[2]) + " h=" + to_string(face[3]));
+    }
+
+    print("=== Done ===");
+}

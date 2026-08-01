@@ -1,0 +1,48 @@
+// testing_demo.wc
+// Demo: Testing Framework in WClang
+
+import test;
+
+func add(a: int, b: int) -> int {
+    return a + b;
+}
+
+func multiply(a: int, b: int) -> int {
+    return a * b;
+}
+
+func main() -> int {
+    print("=== TESTING FRAMEWORK DEMO ===");
+    
+    // Run tests
+    test.run("Math Operations", || {
+        test.assert_eq(add(2, 3), 5);
+        test.assert_eq(add(0, 0), 0);
+        test.assert_eq(add(-1, 1), 0);
+        
+        test.assert_eq(multiply(2, 3), 6);
+        test.assert_eq(multiply(0, 100), 0);
+        test.assert_eq(multiply(-2, 3), -6);
+    });
+    
+    // String tests
+    test.run("String Operations", || {
+        let s = "Hello, World!";
+        test.assert_true(s.contains("World"));
+        test.assert_eq(s.length, 13);
+    });
+    
+    // Collection tests
+    test.run("Collection Operations", || {
+        let arr = [1, 2, 3, 4, 5];
+        test.assert_eq(arr.length, 5);
+        test.assert_eq(arr[0], 1);
+        test.assert_eq(arr[4], 5);
+    });
+    
+    print("");
+    print("Test Results:");
+    test.print_summary();
+    
+    return 0;
+}

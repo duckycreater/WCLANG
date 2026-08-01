@@ -1,4 +1,7 @@
 pub mod lexer;
 pub mod ast;
 pub mod parser;
-// pub mod semantic;
+mod declarations;
+mod statements;
+mod expressions;
+pub mod type_checker;

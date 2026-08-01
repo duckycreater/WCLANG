@@ -1,0 +1,1471 @@
+// =============================================================================
+// test_12_metaprogramming.wc - Comprehensive Metaprogramming Tests
+// =============================================================================
+// Tests for compile-time evaluation, macros, reflection, code generation, and more.
+
+func test_result(name: string, passed: bool) {
+    if passed {
+        print("[PASS] " + name);
+    } else {
+        throw "test_metaprogramming: " + name + " failed";
+    }
+}
+
+// =============================================================================
+// SECTION 1: Compile-Time Evaluation
+// =============================================================================
+
+const COMPUTED_AT_COMPILE_TIME = 42 * 2 + 10;
+const STRING_CONSTANT = "Hello" + ", " + "World";
+const ARRAY_CONSTANT = [1, 2, 3, 4, 5];
+const NESTED_CONSTANT = {"key": "value", "nested": {"inner": 42}};
+
+class CompileTimeValue {
+    var value;
+
+    func init(v: int) {
+        this.value = v;
+    }
+
+    func get() -> int {
+        return this.value;
+    }
+}
+
+const CT_OBJECT = CompileTimeValue(100);
+
+func test_compile_time_eval() {
+    var mut passed = true;
+
+    // Test numeric constant
+    if COMPUTED_AT_COMPILE_TIME != 94 { passed = false; }
+    test_result("compile_time_numeric", passed);
+
+    // Test string constant
+    passed = true;
+    if STRING_CONSTANT != "Hello, World" { passed = false; }
+    test_result("compile_time_string", passed);
+
+    // Test array constant
+    passed = true;
+    if len(ARRAY_CONSTANT) != 5 { passed = false; }
+    if ARRAY_CONSTANT[0] != 1 { passed = false; }
+    if ARRAY_CONSTANT[4] != 5 { passed = false; }
+    test_result("compile_time_array", passed);
+
+    // Test nested constant
+    passed = true;
+    if NESTED_CONSTANT["key"] != "value" { passed = false; }
+    if NESTED_CONSTANT["nested"]["inner"] != 42 { passed = false; }
+    test_result("compile_time_nested", passed);
+
+    // Test object constant
+    passed = true;
+    if CT_OBJECT.get() != 100 { passed = false; }
+    test_result("compile_time_object", passed);
+}
+
+// =============================================================================
+// SECTION 2: Macro-like Patterns
+// =============================================================================
+
+class MacroEngine {
+    var expansions;
+
+    func init() {
+        this.expansions = [];
+    }
+
+    func expand_template(template: string, params: {string: string}) -> string {
+        var mut result = template;
+        for key in params {
+            let placeholder = "{{" + key + "}}";
+            let value = params[key];
+            // Simple replacement
+            var mut new_result = "";
+            var mut i = 0;
+            while i < len(result) {
+                let remaining = len(result) - i;
+                if remaining >= len(placeholder) {
+                    let substr = substring(result, i, i + len(placeholder));
+                    if substr == placeholder {
+                        new_result = new_result + value;
+                        i = i + len(placeholder);
+                    } else {
+                        new_result = new_result + substring(result, i, i + 1);
+                        i = i + 1;
+                    }
+                } else {
+                    new_result = new_result + substring(result, i, i + 1);
+                    i = i + 1;
+                }
+            }
+            result = new_result;
+        }
+        push(this.expansions, result);
+        return result;
+    }
+
+    func get_expansion_count() -> int {
+        return len(this.expansions);
+    }
+
+    func get_last_expansion() -> string {
+        if len(this.expansions) == 0 { return ""; }
+        return this.expansions[len(this.expansions) - 1];
+    }
+}
+
+func test_macro_patterns() {
+    var mut passed = true;
+
+    let engine = MacroEngine();
+
+    // Basic template expansion
+    let template1 = "Hello, {{name}}!";
+    let params1 = {"name": "Alice"};
+    let result1 = engine.expand_template(template1, params1);
+    if result1 != "Hello, Alice!" { passed = false; }
+    test_result("basic_macro_expansion", passed);
+
+    // Multiple parameters
+    passed = true;
+    let template2 = "{{greeting}}, {{name}}! You have {{count}} messages.";
+    let params2 = {"greeting": "Hello", "name": "Bob", "count": "5"};
+    let result2 = engine.expand_template(template2, params2);
+    if !contains(result2, "Hello") { passed = false; }
+    if !contains(result2, "Bob") { passed = false; }
+    if !contains(result2, "5") { passed = false; }
+    test_result("multi_param_expansion", passed);
+
+    // Multiple expansions tracking
+    passed = true;
+    engine.expand_template("test {{x}}", {"x": "1"});
+    engine.expand_template("test {{x}}", {"x": "2"});
+    if engine.get_expansion_count() != 3 { passed = false; }
+    test_result("expansion_tracking", passed);
+
+    // No replacement
+    passed = true;
+    let no_replacement = engine.expand_template("Static text", {});
+    if no_replacement != "Static text" { passed = false; }
+    test_result("no_replacement", passed);
+}
+
+// =============================================================================
+// SECTION 3: Template Instantiation
+// =============================================================================
+
+class TemplateInstantiator {
+    var instances;
+
+    func init() {
+        this.instances = {};
+    }
+
+    func instantiate(type_name: string, params: {string: int}) -> string {
+        // Generate instance name
+        var mut instance_name = type_name + "_";
+        for key in params {
+            instance_name = instance_name + key + "_" + str(params[key]) + "_";
+        }
+        this.instances[instance_name] = true;
+        return instance_name;
+    }
+
+    func has_instance(name: string) -> bool {
+        return this.instances[name] != 0;
+    }
+
+    func get_instance_count() -> int {
+        var mut count = 0;
+        for key in this.instances {
+            count = count + 1;
+        }
+        return count;
+    }
+}
+
+class GenericContainer<T> {
+    var items;
+
+    func init() {
+        this.items = [];
+    }
+
+    func add(item: T) {
+        push(this.items, item);
+    }
+
+    func get(index: int) -> T {
+        return this.items[index];
+    }
+
+    func size() -> int {
+        return len(this.items);
+    }
+
+    func clear() {
+        this.items = [];
+    }
+}
+
+func test_template_instantiation() {
+    var mut passed = true;
+
+    let instantiator = TemplateInstantiator();
+
+    // Instantiate templates
+    let instance1 = instantiator.instantiate("List", {"size": 10, "capacity": 20});
+    let instance2 = instantiator.instantiate("List", {"size": 20, "capacity": 40});
+    let instance3 = instantiator.instantiate("Map", {"buckets": 16});
+
+    if !instantiator.has_instance(instance1) { passed = false; }
+    if !instantiator.has_instance(instance2) { passed = false; }
+    if !instantiator.has_instance(instance3) { passed = false; }
+    test_result("template_instances", passed);
+
+    // Different params = different instances
+    passed = true;
+    if instance1 == instance2 { passed = false; } // Should be different
+    test_result("different_params_different_instances", passed);
+
+    // Instance count
+    passed = true;
+    if instantiator.get_instance_count() != 3 { passed = false; }
+    test_result("instance_count", passed);
+
+    // Generic container simulation
+    passed = true;
+    let int_container = GenericContainer<int>();
+    int_container.add(1);
+    int_container.add(2);
+    int_container.add(3);
+    if int_container.size() != 3 { passed = false; }
+    if int_container.get(0) != 1 { passed = false; }
+    if int_container.get(2) != 3 { passed = false; }
+    test_result("generic_container_int", passed);
+
+    // String container
+    passed = true;
+    let str_container = GenericContainer<string>();
+    str_container.add("hello");
+    str_container.add("world");
+    if str_container.size() != 2 { passed = false; }
+    if str_container.get(0) != "hello" { passed = false; }
+    test_result("generic_container_string", passed);
+}
+
+// =============================================================================
+// SECTION 4: Generic Type Instantiation
+// =============================================================================
+
+class Pair<A, B> {
+    var first;
+    var second;
+
+    func init(f: A, s: B) {
+        this.first = f;
+        this.second = s;
+    }
+
+    func get_first() -> A {
+        return this.first;
+    }
+
+    func get_second() -> B {
+        return this.second;
+    }
+
+    func swap() -> Pair<B, A> {
+        return Pair<B, A>(this.second, this.first);
+    }
+}
+
+class Triple<A, B, C> {
+    var first;
+    var second;
+    var third;
+
+    func init(f: A, s: B, t: C) {
+        this.first = f;
+        this.second = s;
+        this.third = t;
+    }
+
+    func get(index: int) -> any {
+        if index == 0 { return this.first; }
+        if index == 1 { return this.second; }
+        if index == 2 { return this.third; }
+        return null;
+    }
+}
+
+func test_generic_types() {
+    var mut passed = true;
+
+    // Test Pair<int, string>
+    let pair1 = Pair<int, string>(42, "answer");
+    if pair1.get_first() != 42 { passed = false; }
+    if pair1.get_second() != "answer" { passed = false; }
+    test_result("pair_int_string", passed);
+
+    // Test Pair<string, bool>
+    passed = true;
+    let pair2 = Pair<string, bool>("enabled", true);
+    if pair2.get_first() != "enabled" { passed = false; }
+    if pair2.get_second() != true { passed = false; }
+    test_result("pair_string_bool", passed);
+
+    // Test swap
+    passed = true;
+    let swapped = pair1.swap();
+    if swapped.get_first() != "answer" { passed = false; }
+    if swapped.get_second() != 42 { passed = false; }
+    test_result("pair_swap", passed);
+
+    // Test Triple
+    passed = true;
+    let triple = Triple<int, string, bool>(100, "test", false);
+    if triple.get(0) != 100 { passed = false; }
+    if triple.get(1) != "test" { passed = false; }
+    if triple.get(2) != false { passed = false; }
+    if triple.get(3) != null { passed = false; } // Out of bounds
+    test_result("triple_generic", passed);
+}
+
+// =============================================================================
+// SECTION 5: Reflection (typeof, type_name)
+// =============================================================================
+
+class ReflectionTest {
+    var int_field;
+    var string_field;
+    var bool_field;
+    var array_field;
+
+    func init() {
+        this.int_field = 42;
+        this.string_field = "hello";
+        this.bool_field = true;
+        this.array_field = [1, 2, 3];
+    }
+}
+
+class TypeRegistry {
+    var types;
+
+    func init() {
+        this.types = {};
+    }
+
+    func register_type(name: string, fields: [string]) {
+        this.types[name] = fields;
+    }
+
+    func get_fields(type_name: string) -> [string] {
+        if this.types[type_name] == 0 { return []; }
+        return this.types[type_name];
+    }
+
+    func has_type(name: string) -> bool {
+        return this.types[name] != 0;
+    }
+}
+
+func test_reflection() {
+    var mut passed = true;
+
+    // Test typeof
+    let int_val = 42;
+    let str_val = "hello";
+    let bool_val = true;
+    let arr_val = [1, 2];
+    let obj_val = ReflectionTest();
+
+    if typeof(int_val) != "int" { passed = false; }
+    test_result("typeof_int", passed);
+
+    passed = true;
+    if typeof(str_val) != "string" { passed = false; }
+    test_result("typeof_string", passed);
+
+    passed = true;
+    if typeof(bool_val) != "bool" { passed = false; }
+    test_result("typeof_bool", passed);
+
+    passed = true;
+    if typeof(arr_val) != "array" { passed = false; }
+    test_result("typeof_array", passed);
+
+    passed = true;
+    if typeof(obj_val) != "object" { passed = false; }
+    test_result("typeof_object", passed);
+
+    // Test type registry
+    passed = true;
+    let registry = TypeRegistry();
+    registry.register_type("User", ["name", "email", "age"]);
+    registry.register_type("Product", ["id", "name", "price"]);
+
+    if !registry.has_type("User") { passed = false; }
+    if !registry.has_type("Product") { passed = false; }
+    if registry.has_type("NonExistent") { passed = false; }
+    test_result("type_registry", passed);
+
+    // Test field retrieval
+    passed = true;
+    let user_fields = registry.get_fields("User");
+    if len(user_fields) != 3 { passed = false; }
+    if user_fields[0] != "name" { passed = false; }
+    test_result("field_retrieval", passed);
+}
+
+// =============================================================================
+// SECTION 6: Code Generation Patterns
+// =============================================================================
+
+class CodeGenerator {
+    var output;
+    var indent_level;
+
+    func init() {
+        this.output = "";
+        this.indent_level = 0;
+    }
+
+    func indent() {
+        this.indent_level = this.indent_level + 1;
+    }
+
+    func dedent() {
+        this.indent_level = this.indent_level - 1;
+        if this.indent_level < 0 { this.indent_level = 0; }
+    }
+
+    func write_line(line: string) {
+        var mut i = 0;
+        while i < this.indent_level {
+            this.output = this.output + "    ";
+            i = i + 1;
+        }
+        this.output = this.output + line + "\n";
+    }
+
+    func generate_class(name: string, fields: [string]) -> string {
+        this.write_line("class " + name + " {");
+        this.indent();
+        var mut i = 0;
+        while i < len(fields) {
+            this.write_line("var " + fields[i] + ";");
+            i = i + 1;
+        }
+        this.dedent();
+        this.write_line("}");
+        return this.output;
+    }
+
+    func generate_function(name: string, params: [string], body: string) -> string {
+        var mut param_str = "";
+        var mut i = 0;
+        while i < len(params) {
+            if i > 0 { param_str = param_str + ", "; }
+            param_str = param_str + params[i];
+            i = i + 1;
+        }
+        this.write_line("func " + name + "(" + param_str + ") {");
+        this.indent();
+        this.write_line(body);
+        this.dedent();
+        this.write_line("}");
+        return this.output;
+    }
+
+    func reset() {
+        this.output = "";
+        this.indent_level = 0;
+    }
+
+    func get_output() -> string {
+        return this.output;
+    }
+}
+
+func test_code_generation() {
+    var mut passed = true;
+
+    let generator = CodeGenerator();
+
+    // Generate class
+    generator.reset();
+    let class_code = generator.generate_class("Person", ["name", "age", "email"]);
+    if !contains(class_code, "class Person") { passed = false; }
+    if !contains(class_code, "var name;") { passed = false; }
+    if !contains(class_code, "var age;") { passed = false; }
+    test_result("generate_class", passed);
+
+    // Generate function
+    passed = true;
+    generator.reset();
+    let func_code = generator.generate_function("add", ["a: int", "b: int"], "return a + b;");
+    if !contains(func_code, "func add") { passed = false; }
+    if !contains(func_code, "a: int, b: int") { passed = false; }
+    if !contains(func_code, "return a + b;") { passed = false; }
+    test_result("generate_function", passed);
+
+    // Test indentation
+    passed = true;
+    generator.reset();
+    generator.write_line("class Test {");
+    generator.indent();
+    generator.write_line("var x;");
+    generator.write_line("var y;");
+    generator.dedent();
+    generator.write_line("}");
+    let indented = generator.get_output();
+    if !contains(indented, "        var x;") { passed = false; }
+    test_result("indentation", passed);
+}
+
+// =============================================================================
+// SECTION 7: Quoting / AST Manipulation
+// =============================================================================
+
+class ASTNode {
+    var node_type;
+    var value;
+    var children;
+
+    func init(t: string, v: string) {
+        this.node_type = t;
+        this.value = v;
+        this.children = [];
+    }
+
+    func add_child(child: ASTNode) {
+        push(this.children, child);
+    }
+
+    func get_type() -> string {
+        return this.node_type;
+    }
+
+    func get_value() -> string {
+        return this.value;
+    }
+
+    func get_children() -> [ASTNode] {
+        return this.children;
+    }
+
+    func to_string() -> string {
+        var mut result = "(" + this.node_type;
+        if this.value != "" {
+            result = result + " " + this.value;
+        }
+        if len(this.children) > 0 {
+            var mut i = 0;
+            while i < len(this.children) {
+                result = result + " " + this.children[i].to_string();
+                i = i + 1;
+            }
+        }
+        result = result + ")";
+        return result;
+    }
+}
+
+class ASTBuilder {
+    var root;
+
+    func init() {
+        this.root = null;
+    }
+
+    func build_literal(value: string) -> ASTNode {
+        return ASTNode("literal", value);
+    }
+
+    func build_identifier(name: string) -> ASTNode {
+        return ASTNode("identifier", name);
+    }
+
+    func build_binary_op(op: string, left: ASTNode, right: ASTNode) -> ASTNode {
+        let node = ASTNode("binary", op);
+        node.add_child(left);
+        node.add_child(right);
+        return node;
+    }
+
+    func build_call(callee: string, args: [ASTNode]) -> ASTNode {
+        let node = ASTNode("call", callee);
+        var mut i = 0;
+        while i < len(args) {
+            node.add_child(args[i]);
+            i = i + 1;
+        }
+        return node;
+    }
+
+    func set_root(node: ASTNode) {
+        this.root = node;
+    }
+
+    func get_root() -> ASTNode {
+        return this.root;
+    }
+}
+
+func test_ast_manipulation() {
+    var mut passed = true;
+
+    let builder = ASTBuilder();
+
+    // Build literal
+    let literal = builder.build_literal("42");
+    if literal.get_type() != "literal" { passed = false; }
+    if literal.get_value() != "42" { passed = false; }
+    test_result("build_literal", passed);
+
+    // Build identifier
+    passed = true;
+    let ident = builder.build_identifier("x");
+    if ident.get_type() != "identifier" { passed = false; }
+    if ident.get_value() != "x" { passed = false; }
+    test_result("build_identifier", passed);
+
+    // Build binary operation: x + 5
+    passed = true;
+    let left = builder.build_identifier("x");
+    let right = builder.build_literal("5");
+    let binary = builder.build_binary_op("+", left, right);
+    if binary.get_type() != "binary" { passed = false; }
+    if len(binary.get_children()) != 2 { passed = false; }
+    test_result("build_binary_op", passed);
+
+    // Build function call: add(x, 5)
+    passed = true;
+    let args = [builder.build_identifier("x"), builder.build_literal("5")];
+    let call = builder.build_call("add", args);
+    if call.get_type() != "call" { passed = false; }
+    if call.get_value() != "add" { passed = false; }
+    if len(call.get_children()) != 2 { passed = false; }
+    test_result("build_call", passed);
+
+    // Test to_string
+    passed = true;
+    let str_repr = call.to_string();
+    if !contains(str_repr, "call") { passed = false; }
+    if !contains(str_repr, "add") { passed = false; }
+    test_result("ast_to_string", passed);
+}
+
+// =============================================================================
+// SECTION 8: Eval at Runtime
+// =============================================================================
+
+class RuntimeEvaluator {
+    var environment;
+
+    func init() {
+        this.environment = {};
+    }
+
+    func set_var(name: string, value: int) {
+        this.environment[name] = value;
+    }
+
+    func get_var(name: string) -> int {
+        if this.environment[name] == 0 { return 0; }
+        return this.environment[name];
+    }
+
+    func eval_arithmetic(op: string, a: int, b: int) -> int {
+        if op == "+" { return a + b; }
+        if op == "-" { return a - b; }
+        if op == "*" { return a * b; }
+        if op == "/" {
+            if b == 0 { throw "Division by zero"; }
+            return a / b;
+        }
+        if op == "%" { return a % b; }
+        return 0;
+    }
+
+    func eval_unary(op: string, a: int) -> int {
+        if op == "-" { return -a; }
+        if op == "+" { return a; }
+        return 0;
+    }
+
+    func eval_comparison(op: string, a: int, b: int) -> bool {
+        if op == "==" { return a == b; }
+        if op == "!=" { return a != b; }
+        if op == "<" { return a < b; }
+        if op == ">" { return a > b; }
+        if op == "<=" { return a <= b; }
+        if op == ">=" { return a >= b; }
+        return false;
+    }
+
+    func eval_logical(op: string, a: bool, b: bool) -> bool {
+        if op == "&&" { return a && b; }
+        if op == "||" { return a || b; }
+        return false;
+    }
+}
+
+func test_runtime_eval() {
+    var mut passed = true;
+
+    let evaluator = RuntimeEvaluator();
+
+    // Test arithmetic
+    if evaluator.eval_arithmetic("+", 10, 5) != 15 { passed = false; }
+    if evaluator.eval_arithmetic("-", 10, 5) != 5 { passed = false; }
+    if evaluator.eval_arithmetic("*", 10, 5) != 50 { passed = false; }
+    if evaluator.eval_arithmetic("/", 10, 5) != 2 { passed = false; }
+    if evaluator.eval_arithmetic("%", 10, 3) != 1 { passed = false; }
+    test_result("eval_arithmetic", passed);
+
+    // Test unary
+    passed = true;
+    if evaluator.eval_unary("-", 42) != -42 { passed = false; }
+    if evaluator.eval_unary("+", 42) != 42 { passed = false; }
+    test_result("eval_unary", passed);
+
+    // Test comparison
+    passed = true;
+    if !evaluator.eval_comparison("==", 42, 42) { passed = false; }
+    if evaluator.eval_comparison("==", 42, 43) { passed = false; }
+    if !evaluator.eval_comparison("!=", 42, 43) { passed = false; }
+    if !evaluator.eval_comparison("<", 10, 20) { passed = false; }
+    if !evaluator.eval_comparison(">", 20, 10) { passed = false; }
+    if !evaluator.eval_comparison("<=", 10, 10) { passed = false; }
+    if !evaluator.eval_comparison(">=", 10, 10) { passed = false; }
+    test_result("eval_comparison", passed);
+
+    // Test logical
+    passed = true;
+    if !evaluator.eval_logical("&&", true, true) { passed = false; }
+    if evaluator.eval_logical("&&", true, false) { passed = false; }
+    if !evaluator.eval_logical("||", false, true) { passed = false; }
+    if evaluator.eval_logical("||", false, false) { passed = false; }
+    test_result("eval_logical", passed);
+
+    // Test variable storage
+    passed = true;
+    evaluator.set_var("x", 100);
+    evaluator.set_var("y", 200);
+    if evaluator.get_var("x") != 100 { passed = false; }
+    if evaluator.get_var("y") != 200 { passed = false; }
+    test_result("eval_variables", passed);
+}
+
+// =============================================================================
+// SECTION 9: Constexpr Functions
+// =============================================================================
+
+class ConstexprEvaluator {
+    func factorial(n: int) -> int {
+        if n <= 1 { return 1; }
+        return n * this.factorial(n - 1);
+    }
+
+    func fibonacci(n: int) -> int {
+        if n <= 1 { return n; }
+        return this.fibonacci(n - 1) + this.fibonacci(n - 2);
+    }
+
+    func gcd(a: int, b: int) -> int {
+        if b == 0 { return a; }
+        return this.gcd(b, a % b);
+    }
+
+    func is_prime(n: int) -> bool {
+        if n < 2 { return false; }
+        if n == 2 { return true; }
+        if n % 2 == 0 { return false; }
+        var mut i = 3;
+        while i * i <= n {
+            if n % i == 0 { return false; }
+            i = i + 2;
+        }
+        return true;
+    }
+
+    func power(base: int, exp: int) -> int {
+        if exp == 0 { return 1; }
+        if exp < 0 { return 0; }
+        return base * this.power(base, exp - 1);
+    }
+
+    func sum_array(arr: [int]) -> int {
+        var mut total = 0;
+        var mut i = 0;
+        while i < len(arr) {
+            total = total + arr[i];
+            i = i + 1;
+        }
+        return total;
+    }
+}
+
+func test_constexpr_functions() {
+    var mut passed = true;
+
+    let eval = ConstexprEvaluators();
+
+    // Test constexpr factorial
+    if eval.factorial(5) != 120 { passed = false; }
+    if eval.factorial(0) != 1 { passed = false; }
+    if eval.factorial(10) != 3628800 { passed = false; }
+    test_result("constexpr_factorial", passed);
+
+    // Test constexpr fibonacci
+    passed = true;
+    if eval.fibonacci(0) != 0 { passed = false; }
+    if eval.fibonacci(1) != 1 { passed = false; }
+    if eval.fibonacci(10) != 55 { passed = false; }
+    test_result("constexpr_fibonacci", passed);
+
+    // Test constexpr gcd
+    passed = true;
+    if eval.gcd(48, 18) != 6 { passed = false; }
+    if eval.gcd(100, 25) != 25 { passed = false; }
+    if eval.gcd(17, 13) != 1 { passed = false; }
+    test_result("constexpr_gcd", passed);
+
+    // Test constexpr is_prime
+    passed = true;
+    if !eval.is_prime(2) { passed = false; }
+    if !eval.is_prime(17) { passed = false; }
+    if !eval.is_prime(23) { passed = false; }
+    if eval.is_prime(4) { passed = false; }
+    if eval.is_prime(1) { passed = false; }
+    if eval.is_prime(0) { passed = false; }
+    test_result("constexpr_is_prime", passed);
+
+    // Test constexpr power
+    passed = true;
+    if eval.power(2, 10) != 1024 { passed = false; }
+    if eval.power(3, 4) != 81 { passed = false; }
+    if eval.power(5, 0) != 1 { passed = false; }
+    test_result("constexpr_power", passed);
+
+    // Test constexpr sum_array
+    passed = true;
+    if eval.sum_array([1, 2, 3, 4, 5]) != 15 { passed = false; }
+    if eval.sum_array([]) != 0 { passed = false; }
+    if eval.sum_array([100]) != 100 { passed = false; }
+    test_result("constexpr_sum_array", passed);
+}
+
+// =============================================================================
+// SECTION 10: Conditional Compilation Patterns
+// =============================================================================
+
+class ConditionalCompiler {
+    var flags;
+    var compiled_features;
+
+    func init() {
+        this.flags = {};
+        this.compiled_features = [];
+    }
+
+    func set_flag(name: string, value: bool) {
+        this.flags[name] = value;
+    }
+
+    func get_flag(name: string) -> bool {
+        if this.flags[name] == 0 { return false; }
+        return this.flags[name];
+    }
+
+    func should_compile(feature: string, condition: bool) -> bool {
+        if condition {
+            push(this.compiled_features, feature);
+            return true;
+        }
+        return false;
+    }
+
+    func get_compiled_count() -> int {
+        return len(this.compiled_features);
+    }
+
+    func has_feature(name: string) -> bool {
+        var mut i = 0;
+        while i < len(this.compiled_features) {
+            if this.compiled_features[i] == name { return true; }
+            i = i + 1;
+        }
+        return false;
+    }
+}
+
+func test_conditional_compilation() {
+    var mut passed = true;
+
+    let compiler = ConditionalCompiler();
+
+    // Set flags
+    compiler.set_flag("DEBUG", true);
+    compiler.set_flag("TRACE", false);
+    compiler.set_flag("OPTIMIZE", true);
+
+    if !compiler.get_flag("DEBUG") { passed = false; }
+    if compiler.get_flag("TRACE") { passed = false; }
+    if !compiler.get_flag("OPTIMIZE") { passed = false; }
+    if compiler.get_flag("UNKNOWN") { passed = false; }
+    test_result("flag_settings", passed);
+
+    // Conditional compilation
+    passed = true;
+    compiler.should_compile("logging", compiler.get_flag("DEBUG"));
+    compiler.should_compile("profiling", compiler.get_flag("DEBUG"));
+    compiler.should_compile("tracing", compiler.get_flag("TRACE")); // Should not compile
+
+    if compiler.get_compiled_count() != 2 { passed = false; }
+    if !compiler.has_feature("logging") { passed = false; }
+    if !compiler.has_feature("profiling") { passed = false; }
+    if compiler.has_feature("tracing") { passed = false; }
+    test_result("conditional_compilation", passed);
+
+    // Toggle flags
+    passed = true;
+    compiler.set_flag("DEBUG", false);
+    compiler.should_compile("debug_mode", compiler.get_flag("DEBUG"));
+    if compiler.has_feature("debug_mode") { passed = false; }
+    test_result("flag_toggle", passed);
+}
+
+// =============================================================================
+// SECTION 11: Attribute-like Decorators
+// =============================================================================
+
+class DecoratorRegistry {
+    var decorators;
+
+    func init() {
+        this.decorators = {};
+    }
+
+    func register(name: string, func_impl: string) {
+        this.decorators[name] = func_impl;
+    }
+
+    func apply(name: string, target: string) -> string {
+        if this.decorators[name] == 0 { return target; }
+        return this.decorators[name] + "(" + target + ")";
+    }
+
+    func has_decorator(name: string) -> bool {
+        return this.decorators[name] != 0;
+    }
+}
+
+class MethodDecorator {
+    var name;
+    var target;
+    var decorators_applied;
+
+    func init(n: string, t: string) {
+        this.name = n;
+        this.target = t;
+        this.decorators_applied = [];
+    }
+
+    func add_decorator(dec: string) {
+        push(this.decorators_applied, dec);
+    }
+
+    func get_decorator_count() -> int {
+        return len(this.decorators_applied);
+    }
+
+    func get_decorators() -> [string] {
+        return this.decorators_applied;
+    }
+
+    func get_name() -> string {
+        return this.name;
+    }
+}
+
+func test_decorators() {
+    var mut passed = true;
+
+    let registry = DecoratorRegistry();
+
+    // Register decorators
+    registry.register("deprecated", "@deprecated");
+    registry.register("synchronized", "@synchronized");
+    registry.register("pure", "@pure");
+    registry.register("inline", "@inline");
+
+    if !registry.has_decorator("deprecated") { passed = false; }
+    if !registry.has_decorator("synchronized") { passed = false; }
+    if registry.has_decorator("unknown") { passed = false; }
+    test_result("decorator_registration", passed);
+
+    // Apply decorators
+    passed = true;
+    let decorated = registry.apply("deprecated", "func oldMethod()");
+    if decorated != "@deprecated(func oldMethod())" { passed = false; }
+    test_result("decorator_application", passed);
+
+    // Multiple decorators
+    passed = true;
+    let method = MethodDecorator("process", "processData");
+    method.add_decorator("@synchronized");
+    method.add_decorator("@pure");
+    method.add_decorator("@inline");
+
+    if method.get_decorator_count() != 3 { passed = false; }
+    if method.get_name() != "process" { passed = false; }
+    test_result("method_decorators", passed);
+
+    // Get decorator list
+    passed = true;
+    let decs = method.get_decorators();
+    if len(decs) != 3 { passed = false; }
+    if decs[0] != "@synchronized" { passed = false; }
+    if decs[2] != "@inline" { passed = false; }
+    test_result("decorator_list", passed);
+}
+
+// =============================================================================
+// SECTION 12: Mixins / Traits
+// =============================================================================
+
+trait Printable {
+    func print() -> string;
+}
+
+trait Serializable {
+    func serialize() -> string;
+    func deserialize(data: string);
+}
+
+class PrintableMixin {
+    func print() -> string {
+        return "PrintableMixin";
+    }
+}
+
+class SerializableMixin {
+    func serialize() -> string {
+        return "serialized";
+    }
+
+    func deserialize(data: string) {
+        // Deserialize implementation
+    }
+}
+
+class MixedClass {
+    var printable;
+    var serializable;
+
+    func init() {
+        this.printable = PrintableMixin();
+        this.serializable = SerializableMixin();
+    }
+
+    func print() -> string {
+        return this.printable.print();
+    }
+
+    func serialize() -> string {
+        return this.serializable.serialize();
+    }
+}
+
+func test_mixins() {
+    var mut passed = true;
+
+    let mixed = MixedClass();
+
+    // Test print mixin
+    if mixed.print() != "PrintableMixin" { passed = false; }
+    test_result("print_mixin", passed);
+
+    // Test serialize mixin
+    passed = true;
+    if mixed.serialize() != "serialized" { passed = false; }
+    test_result("serialize_mixin", passed);
+
+    // Multiple mixin usage
+    passed = true;
+    let mixed2 = MixedClass();
+    let print_result = mixed2.print();
+    let serialize_result = mixed2.serialize();
+    if print_result != "PrintableMixin" { passed = false; }
+    if serialize_result != "serialized" { passed = false; }
+    test_result("multiple_mixins", passed);
+}
+
+// =============================================================================
+// SECTION 13: Protocol/Delegation Patterns
+// =============================================================================
+
+protocol Handler {
+    func handle(data: string) -> string;
+}
+
+class LoggingHandler implements Handler {
+    var log;
+
+    func init() {
+        this.log = [];
+    }
+
+    func handle(data: string) -> string {
+        push(this.log, data);
+        return "logged: " + data;
+    }
+
+    func get_log_count() -> int {
+        return len(this.log);
+    }
+}
+
+class UppercaseHandler implements Handler {
+    func handle(data: string) -> string {
+        return data.to_upper();
+    }
+}
+
+class Delegator {
+    var handler;
+
+    func init(h: Handler) {
+        this.handler = h;
+    }
+
+    func set_handler(h: Handler) {
+        this.handler = h;
+    }
+
+    func process(data: string) -> string {
+        return this.handler.handle(data);
+    }
+}
+
+func test_delegation() {
+    var mut passed = true;
+
+    let logging = LoggingHandler();
+    let delegator = Delegator(logging);
+
+    // Test logging handler
+    let result1 = delegator.process("test");
+    if result1 != "logged: test" { passed = false; }
+    test_result("logging_handler", passed);
+
+    // Test handler switch
+    passed = true;
+    let uppercase = UppercaseHandler();
+    delegator.set_handler(uppercase);
+    let result2 = delegator.process("hello");
+    if result2 != "HELLO" { passed = false; }
+    test_result("handler_switch", passed);
+
+    // Test logging after switch
+    passed = true;
+    if logging.get_log_count() != 1 { passed = false; }
+    test_result("logging_after_switch", passed);
+}
+
+// =============================================================================
+// SECTION 14: Method Forwarding
+// =============================================================================
+
+class ForwardTarget {
+    var value;
+
+    func init(v: int) {
+        this.value = v;
+    }
+
+    func get() -> int {
+        return this.value;
+    }
+
+    func set(v: int) {
+        this.value = v;
+    }
+
+    func add(v: int) -> int {
+        this.value = this.value + v;
+        return this.value;
+    }
+}
+
+class Forwarder {
+    var target;
+
+    func init(t: ForwardTarget) {
+        this.target = t;
+    }
+
+    func get() -> int {
+        return this.target.get();
+    }
+
+    func set(v: int) {
+        this.target.set(v);
+    }
+
+    func add(v: int) -> int {
+        return this.target.add(v);
+    }
+}
+
+func test_method_forwarding() {
+    var mut passed = true;
+
+    let target = ForwardTarget(10);
+    let forwarder = Forwarder(target);
+
+    // Test forwarded get
+    if forwarder.get() != 10 { passed = false; }
+    test_result("forwarded_get", passed);
+
+    // Test forwarded set
+    passed = true;
+    forwarder.set(20);
+    if target.get() != 20 { passed = false; }
+    if forwarder.get() != 20 { passed = false; }
+    test_result("forwarded_set", passed);
+
+    // Test forwarded add
+    passed = true;
+    let result = forwarder.add(5);
+    if result != 25 { passed = false; }
+    if target.get() != 25 { passed = false; }
+    test_result("forwarded_add", passed);
+}
+
+// =============================================================================
+// SECTION 15: Annotation Processing
+// =============================================================================
+
+class Annotation {
+    var name;
+    var params;
+
+    func init(n: string, p: {string: string}) {
+        this.name = n;
+        this.params = p;
+    }
+
+    func get_name() -> string {
+        return this.name;
+    }
+
+    func get_param(key: string) -> string {
+        if this.params[key] == 0 { return ""; }
+        return this.params[key];
+    }
+
+    func has_param(key: string) -> bool {
+        return this.params[key] != 0;
+    }
+}
+
+class AnnotatedElement {
+    var name;
+    var annotations;
+    var element_type;
+
+    func init(n: string, t: string) {
+        this.name = n;
+        this.annotations = [];
+        this.element_type = t;
+    }
+
+    func add_annotation(ann: Annotation) {
+        push(this.annotations, ann);
+    }
+
+    func get_annotations() -> [Annotation] {
+        return this.annotations;
+    }
+
+    func get_annotation(name: string) -> Annotation {
+        var mut i = 0;
+        while i < len(this.annotations) {
+            if this.annotations[i].get_name() == name {
+                return this.annotations[i];
+            }
+            i = i + 1;
+        }
+        return null;
+    }
+
+    func has_annotation(name: string) -> bool {
+        return this.get_annotation(name) != null;
+    }
+}
+
+class AnnotationProcessor {
+    var processed;
+    var validators;
+
+    func init() {
+        this.processed = [];
+        this.validators = {};
+    }
+
+    func register_validator(name: string, validator: string) {
+        this.validators[name] = validator;
+    }
+
+    func process(element: AnnotatedElement) -> bool {
+        var mut annotations = element.get_annotations();
+        var mut i = 0;
+        while i < len(annotations) {
+            let ann = annotations[i];
+            if this.validators[ann.get_name()] != 0 {
+                push(this.processed, element);
+                return true;
+            }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    func get_processed_count() -> int {
+        return len(this.processed);
+    }
+}
+
+func test_annotation_processing() {
+    var mut passed = true;
+
+    let processor = AnnotationProcessor();
+
+    // Register validators
+    processor.register_validator("Required", "must_have_value");
+    processor.register_validator("Range", "validate_range");
+    processor.register_validator("Pattern", "validate_pattern");
+
+    // Create annotated element
+    let element = AnnotatedElement("username", "field");
+    let required_ann = Annotation("Required", {"message": "Field is required"});
+    let range_ann = Annotation("Range", {"min": "0", "max": "100"});
+
+    element.add_annotation(required_ann);
+    element.add_annotation(range_ann);
+
+    // Test annotation retrieval
+    if !element.has_annotation("Required") { passed = false; }
+    if !element.has_annotation("Range") { passed = false; }
+    if element.has_annotation("Pattern") { passed = false; }
+    test_result("annotation_retrieval", passed);
+
+    // Test annotation params
+    passed = true;
+    let required = element.get_annotation("Required");
+    if required.get_param("message") != "Field is required" { passed = false; }
+    let range = element.get_annotation("Range");
+    if range.get_param("min") != "0" { passed = false; }
+    if range.get_param("max") != "100" { passed = false; }
+    test_result("annotation_params", passed);
+
+    // Test processing
+    passed = true;
+    if !processor.process(element) { passed = false; }
+    if processor.get_processed_count() != 1 { passed = false; }
+    test_result("annotation_processing", passed);
+}
+
+// =============================================================================
+// SECTION 16: Additional Metaprogramming Tests
+// =============================================================================
+
+class TypeBuilder {
+    var fields;
+    var methods;
+    var name;
+
+    func init(n: string) {
+        this.name = n;
+        this.fields = [];
+        this.methods = [];
+    }
+
+    func add_field(field_type: string, field_name: string) {
+        push(this.fields, field_type + " " + field_name);
+    }
+
+    func add_method(signature: string) {
+        push(this.methods, signature);
+    }
+
+    func build() -> string {
+        var mut code = "class " + this.name + " {\n";
+        var mut i = 0;
+        while i < len(this.fields) {
+            code = code + "    var " + this.fields[i] + ";\n";
+            i = i + 1;
+        }
+        i = 0;
+        while i < len(this.methods) {
+            code = code + "    " + this.methods[i] + "\n";
+            i = i + 1;
+        }
+        code = code + "}";
+        return code;
+    }
+}
+
+func test_type_building() {
+    var mut passed = true;
+
+    let builder = TypeBuilder("DynamicClass");
+    builder.add_field("int", "id");
+    builder.add_field("string", "name");
+    builder.add_method("func getId() -> int { return this.id; }");
+    builder.add_method("func getName() -> string { return this.name; }");
+
+    let code = builder.build();
+    if !contains(code, "class DynamicClass") { passed = false; }
+    if !contains(code, "var int id") { passed = false; }
+    if !contains(code, "var string name") { passed = false; }
+    test_result("dynamic_type_building", passed);
+}
+
+// =============================================================================
+// MAIN
+// =============================================================================
+
+func main() {
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  WCLANG METAPROGRAMMING TEST SUITE                        ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+
+    test_compile_time_eval();
+    test_macro_patterns();
+    test_template_instantiation();
+    test_generic_types();
+    test_reflection();
+    test_code_generation();
+    test_ast_manipulation();
+    test_runtime_eval();
+    test_constexpr_functions();
+    test_conditional_compilation();
+    test_decorators();
+    test_mixins();
+    test_delegation();
+    test_method_forwarding();
+    test_annotation_processing();
+    test_type_building();
+
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  ALL METAPROGRAMMING TESTS PASSED!                       ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+}

@@ -1,3 +1,4 @@
+    Checking wc_compiler v0.1.0 (E:\WClang)
 warning: unused import: `std::fmt`
  --> src\frontend\ast.rs:1:5
   |
@@ -6,11 +7,23 @@ warning: unused import: `std::fmt`
   |
   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
+warning: unused import: `WCType`
+ --> src\backend\ffi.rs:7:56
+  |
+7 | use crate::backend::ast_nodes::{Program, TopLevelDecl, WCType};
+  |                                                        ^^^^^^
+
 warning: unused import: `Span`
  --> src\cfg\cfg.rs:1:60
   |
-1 | ...de, Span};
-  |        ^^^^
+1 | use crate::frontend::ast::{Expr, Stmt, BlockItem, ASTNode, Span};
+  |                                                            ^^^^
+
+warning: unused imports: `OwnershipState` and `VarId`
+ --> src\ownership\borrow_checker.rs:8:57
+  |
+8 | use crate::ownership::ownership_graph::{OwnershipGraph, OwnershipState, VarId};
+  |                                                         ^^^^^^^^^^^^^^  ^^^^^
 
 warning: unused import: `std::fmt`
  --> src\tools\agent.rs:3:5
@@ -18,79 +31,161 @@ warning: unused import: `std::fmt`
 3 | use std::fmt;
   |     ^^^^^^^^
 
+warning: unused import: `Serialize`
+ --> src\tools\agent.rs:6:26
+  |
+6 | use serde::{Deserialize, Serialize};
+  |                          ^^^^^^^^^
+
+warning: unused import: `std::fs::File`
+ --> src\runtime\io.rs:5:5
+  |
+5 | use std::fs::File;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `std::path::Path`
+ --> src\runtime\io.rs:6:5
+  |
+6 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `json` found for struct `reqwest::blocking::RequestBuilder` in the current scope
+  --> src\backend\builtins.rs:71:18
+   |
+68 |               let res = client.post("https://api.groq.com/openai/v1/chat/completions")
+   |  _______________________-
+69 | |                 .header("Authorization", format!("Bearer {}", api_key))
+70 | |                 .header("Content-Type", "application/json")
+71 | |                 .json(&map)
+   | |                 -^^^^ method not found in `reqwest::blocking::RequestBuilder`
+   | |_________________|
+   |
+
+error[E0282]: type annotations needed
+  --> src\backend\builtins.rs:76:39
+   |
+76 |                     if let Ok(json) = response.json::<serde_json::Value>() {
+   |                                       ^^^^^^^^ cannot infer type
+
+error[E0282]: type annotations needed
+  --> src\backend\builtins.rs:78:63
+   |
+78 | ...                   return Ok(Some(RuntimeVal::String(content.to_string())));
+   |                                                         ^^^^^^^ cannot infer type
+
 warning: unused variable: `start_pos`
-   --> src\frontend\lexer.rs:191:17
+   --> src\frontend\lexer.rs:199:17
     |
-191 | ...et start_pos = ...
-    |       ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_start_pos`
+199 |             let start_pos = self.pos;
+    |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_start_pos`
     |
     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: unused variable: `i`
-   --> src\frontend\lexer.rs:281:22
+   --> src\frontend\lexer.rs:289:22
     |
-281 | ...r (i, ch) i...
-    |       ^ help: if this is intentional, prefix it with an underscore: `_i`
+289 |                 for (i, ch) in current_slice[1..].char_indices() {
+    |                      ^ help: if this is intentional, prefix it with an underscore: `_i`
+
+warning: value assigned to `is_lambda` is never read
+   --> src\frontend\expressions.rs:366:33
+    |
+366 |             let mut is_lambda = true;
+    |                                 ^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `params`
+  --> src\backend\interpreter.rs:50:45
+   |
+50 |         if let Some(RuntimeVal::Function(_, params, body)) = self.env.get("main") {
+   |                                             ^^^^^^ help: if this is intentional, prefix it with an underscore: `_params`
+
+warning: unreachable pattern
+   --> src\backend\interpreter.rs:775:13
+    |
+775 |             _ => Ok(RuntimeVal::Null),
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src\backend\interpreter.rs:775:13
+    |
+367 |             Expr::Literal(lit) => match lit {
+    |             ------------------ matches some of the same values
+...
+390 |             Expr::Identifier(name) => {
+    |             ---------------------- matches some of the same values
+...
+393 |             Expr::Assignment(left, op, right) => {
+    |             --------------------------------- matches some of the same values
+...
+454 |             Expr::UnaryOp(op, operand) => {
+    |             -------------------------- matches some of the same values
+...
+775 |             _ => Ok(RuntimeVal::Null),
+    |             ^ ...and 22 other patterns collectively make this unreachable
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `name`
+  --> src\ownership\borrow_checker.rs:91:29
+   |
+91 |     pub fn analyze_function(name: &str, body: &Block) -> BorrowCheckResult {
+   |                             ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+
+warning: unused variable: `line`
+   --> src\ownership\borrow_checker.rs:336:43
+    |
+336 |     fn check_decl(&mut self, decl: &Decl, line: usize) {
+    |                                           ^^^^ help: if this is intentional, prefix it with an underscore: `_line`
 
 warning: value assigned to `message` is never read
-  --> src\tools\agent.rs:13:9
+  --> src\tools\agent.rs:27:9
    |
-13 | ...ub message: S...
-   |       ^^^^^^^
+27 |     pub message: String,
+   |         ^^^^^^^
    |
    = help: maybe it is overwritten before being read?
-   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
 
 warning: value assigned to `src` is never read
-  --> src\tools\agent.rs:15:9
+  --> src\tools\agent.rs:29:9
    |
-15 |     pub src: Na...
+29 |     pub src: NamedSource<String>,
    |         ^^^
    |
    = help: maybe it is overwritten before being read?
 
 warning: value assigned to `span` is never read
-  --> src\tools\agent.rs:17:9
+  --> src\tools\agent.rs:31:9
    |
-17 |     pub span: S...
+31 |     pub span: SourceSpan,
    |         ^^^^
    |
    = help: maybe it is overwritten before being read?
 
-warning: value assigned to `message` is never read
-  --> src\tools\agent.rs:13:9
-   |
-13 | ...ub message: S...
-   |       ^^^^^^^
-   |
-   = help: maybe it is overwritten before being read?
-
 warning: value assigned to `suggestion` is never read
-  --> src\tools\agent.rs:18:9
+  --> src\tools\agent.rs:32:9
    |
-18 | ...ub suggestion: O...
-   |       ^^^^^^^^^^
-   |
-   = help: maybe it is overwritten before being read?
-
-warning: value assigned to `suggestion` is never read
-  --> src\tools\agent.rs:36:30
-   |
-36 | ... = String::new();
-   |       ^^^^^^^^^^^^^
+32 |     pub suggestion: Option<String>,
+   |         ^^^^^^^^^^
    |
    = help: maybe it is overwritten before being read?
 
-warning: method `peek_nth` is never used
-  --> src\frontend\parser.rs:23:8
-   |
-10 | impl Parser {
-   | ----------- method in this implementation
-...
-23 |     fn peek_nth(&s...
-   |        ^^^^^^^^
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+warning: value assigned to `unmatched_open` is never read
+   --> src\tools\agent.rs:291:30
+    |
+291 |     let mut unmatched_open = 0; 
+    |                              ^
+    |
+    = help: maybe it is overwritten before being read?
 
-warning: `wc_compiler` (lib) generated 18 warnings (6 duplicates) (run `cargo fix --lib -p wc_compiler` to apply 5 suggestions)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+warning: unused variable: `props_json`
+   --> src\runtime\http.rs:251:56
+    |
+251 | pub extern "C" fn wc_render_component(name: *const i8, props_json: *const i8) -> *mut i8 {
+    |                                                        ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_props_json`
+
+Some errors have detailed explanations: E0282, E0599.
+For more information about an error, try `rustc --explain E0282`.
+warning: `wc_compiler` (lib) generated 28 warnings (7 duplicates)
+error: could not compile `wc_compiler` (lib) due to 3 previous errors; 28 warnings emitted

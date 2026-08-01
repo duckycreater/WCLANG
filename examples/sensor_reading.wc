@@ -1,0 +1,440 @@
+// ===========================================
+// WClang Sensor Reading Example
+// Demonstrates: Embedded sensors, data acquisition, filtering
+// ===========================================
+
+// Sensor types
+let SENSOR_TEMPERATURE = 0;
+let SENSOR_HUMIDITY = 1;
+let SENSOR_PRESSURE = 2;
+let SENSOR_LIGHT = 3;
+let SENSOR_ACCELEROMETER = 4;
+let SENSOR_GYROSCOPE = 5;
+let SENSOR_DISTANCE = 6;
+
+// Base Sensor class
+class Sensor {
+    let sensor_type: int;
+    let name: string;
+    let pin: int;
+    let mut calibration_offset: float;
+    let mut last_reading: float;
+    let mut reading_count: int;
+
+    init(stype: int, sensor_name: string, pin_num: int) {
+        self.sensor_type = stype;
+        self.name = sensor_name;
+        self.pin = pin_num;
+        self.calibration_offset = 0.0;
+        self.last_reading = 0.0;
+        self.reading_count = 0;
+    }
+
+    func read_raw(self) -> float {
+        // In real implementation, this would read from hardware
+        // Simulated: return random value based on sensor type
+        let base_value = self.get_base_value();
+        let noise = (math_random() - 0.5) * 2.0;
+        return base_value + noise;
+    }
+
+    func get_base_value(self) -> float {
+        if self.sensor_type == SENSOR_TEMPERATURE {
+            return 22.0;  // Room temperature
+        } else if self.sensor_type == SENSOR_HUMIDITY {
+            return 55.0;  // Room humidity
+        } else if self.sensor_type == SENSOR_PRESSURE {
+            return 1013.25;  // Sea level pressure
+        } else if self.sensor_type == SENSOR_LIGHT {
+            return 500.0;  // Lux
+        } else if self.sensor_type == SENSOR_ACCELEROMETER {
+            return 9.81;  // m/s^2 (gravity)
+        } else if self.sensor_type == SENSOR_GYROSCOPE {
+            return 0.0;  // Resting
+        } else {
+            return 100.0;
+        }
+    }
+
+    func read(self) -> float {
+        let raw = self.read_raw();
+        let calibrated = raw + self.calibration_offset;
+        self.last_reading = calibrated;
+        self.reading_count = self.reading_count + 1;
+        return calibrated;
+    }
+
+    func calibrate(self, offset: float) {
+        self.calibration_offset = offset;
+        print(self.name + " calibrated with offset: " + to_string(offset));
+    }
+
+    func get_unit(self) -> string {
+        if self.sensor_type == SENSOR_TEMPERATURE {
+            return "°C";
+        } else if self.sensor_type == SENSOR_HUMIDITY {
+            return "%";
+        } else if self.sensor_type == SENSOR_PRESSURE {
+            return "hPa";
+        } else if self.sensor_type == SENSOR_LIGHT {
+            return "lux";
+        } else if self.sensor_type == SENSOR_ACCELEROMETER {
+            return "m/s²";
+        } else if self.sensor_type == SENSOR_GYROSCOPE {
+            return "°/s";
+        } else if self.sensor_type == SENSOR_DISTANCE {
+            return "cm";
+        } else {
+            return "";
+        }
+    }
+
+    func get_status(self) -> string {
+        return self.name + ": " + to_string(self.last_reading) +
+               " " + self.get_unit() +
+               " (readings: " + to_string(self.reading_count) + ")";
+    }
+}
+
+// Moving average filter
+class MovingAverageFilter {
+    let window_size: int;
+    let mut buffer: [float];
+    let mut sum: float;
+
+    init(size: int) {
+        self.window_size = size;
+        self.buffer = [];
+        self.sum = 0.0;
+    }
+
+    func add(self, value: float) -> float {
+        // Add new value
+        push(self.buffer, value);
+        self.sum = self.sum + value;
+
+        // Remove oldest if buffer full
+        if len(self.buffer) > self.window_size {
+            let oldest = self.buffer[0];
+            let new_buffer = [];
+            for i in 1..len(self.buffer) {
+                push(new_buffer, self.buffer[i]);
+            }
+            self.buffer = new_buffer;
+            self.sum = self.sum - oldest;
+        }
+
+        // Calculate average
+        return self.sum / to_float(len(self.buffer));
+    }
+
+    func reset(self) {
+        self.buffer = [];
+        self.sum = 0.0;
+    }
+}
+
+// Kalman filter (simplified 1D)
+class KalmanFilter {
+    let mut estimate: float;
+    let mut error_estimate: float;
+    let process_variance: float;
+    let measurement_variance: float;
+
+    init(initial_estimate: float) {
+        self.estimate = initial_estimate;
+        self.error_estimate = 1.0;
+        self.process_variance = 0.1;
+        self.measurement_variance = 0.5;
+    }
+
+    func update(self, measurement: float) -> float {
+        // Prediction update
+        let error_predict = self.error_estimate + self.process_variance;
+
+        // Measurement update
+        let kalman_gain = error_predict / (error_predict + self.measurement_variance);
+        self.estimate = self.estimate + kalman_gain * (measurement - self.estimate);
+        self.error_estimate = (1.0 - kalman_gain) * error_predict;
+
+        return self.estimate;
+    }
+
+    func reset(self, value: float) {
+        self.estimate = value;
+        self.error_estimate = 1.0;
+    }
+}
+
+// Sensor fusion (combining multiple sensors)
+class SensorFusion {
+    let temperature: Sensor;
+    let humidity: Sensor;
+    let pressure: Sensor;
+    let light: Sensor;
+    let temp_filter: MovingAverageFilter;
+    let humidity_filter: MovingAverageFilter;
+    let pressure_filter: MovingAverageFilter;
+    let light_filter: MovingAverageFilter;
+
+    init() {
+        self.temperature = Sensor(SENSOR_TEMPERATURE, "Temperature", 0);
+        self.humidity = Sensor(SENSOR_HUMIDITY, "Humidity", 1);
+        self.pressure = Sensor(SENSOR_PRESSURE, "Pressure", 2);
+        self.light = Sensor(SENSOR_LIGHT, "Light", 3);
+
+        self.temp_filter = MovingAverageFilter(10);
+        self.humidity_filter = MovingAverageFilter(10);
+        self.pressure_filter = MovingAverageFilter(10);
+        self.light_filter = MovingAverageFilter(10);
+    }
+
+    func read_all(self) -> map {
+        let raw_temp = self.temperature.read();
+        let raw_humidity = self.humidity.read();
+        let raw_pressure = self.pressure.read();
+        let raw_light = self.light.read();
+
+        // Apply filters
+        let temp = self.temp_filter.add(raw_temp);
+        let hum = self.humidity_filter.add(raw_humidity);
+        let press = self.pressure_filter.add(raw_pressure);
+        let lux = self.light_filter.add(raw_light);
+
+        return {
+            "temperature": temp,
+            "humidity": hum,
+            "pressure": press,
+            "light": lux,
+            "timestamp": now()
+        };
+    }
+
+    func get_comfort_index(self, temp: float, hum: float) -> float {
+        // Simplified heat index calculation
+        let c1 = -8.78469475556;
+        let c2 = 1.61139411;
+        let c3 = 2.33854883889;
+        let c4 = -0.14611605;
+        let c5 = -0.012308094;
+        let c6 = -0.0164248277778;
+        let c7 = 0.002211732;
+        let c8 = 0.00072546;
+        let c9 = -0.000003582;
+
+        let t = temp;
+        let r = hum;
+
+        let hi = c1 + c2*t + c3*r + c4*t*r + c5*t*t + c6*r*r +
+                  c7*t*t*r + c8*t*r*r + c9*t*t*r*r;
+
+        return hi;
+    }
+}
+
+// Data logger
+class DataLogger {
+    let sensor_fusion: SensorFusion;
+    let mut readings: [map];
+    let max_readings: int;
+
+    init() {
+        self.sensor_fusion = SensorFusion();
+        self.readings = [];
+        self.max_readings = 1000;
+    }
+
+    func log_reading(self) {
+        let data = self.sensor_fusion.read_all();
+        push(self.readings, data);
+
+        if len(self.readings) > self.max_readings {
+            let trimmed = [];
+            for i in 1..len(self.readings) {
+                push(trimmed, self.readings[i]);
+            }
+            self.readings = trimmed;
+        }
+    }
+
+    func get_statistics(self) -> map {
+        if len(self.readings) == 0 {
+            return {};
+        }
+
+        let temps = [];
+        let hums = [];
+        let presses = [];
+        let lights = [];
+
+        for reading in self.readings {
+            push(temps, reading["temperature"]);
+            push(hums, reading["humidity"]);
+            push(presses, reading["pressure"]);
+            push(lights, reading["light"]);
+        }
+
+        return {
+            "temperature": {
+                "min": math_min(temps),
+                "max": math_max(temps),
+                "mean": math_mean(temps),
+                "std": math_std(temps)
+            },
+            "humidity": {
+                "min": math_min(hums),
+                "max": math_max(hums),
+                "mean": math_mean(hums),
+                "std": math_std(hums)
+            },
+            "pressure": {
+                "min": math_min(presses),
+                "max": math_max(presses),
+                "mean": math_mean(presses),
+                "std": math_std(presses)
+            },
+            "light": {
+                "min": math_min(lights),
+                "max": math_max(lights),
+                "mean": math_mean(lights),
+                "std": math_std(lights)
+            },
+            "sample_count": len(self.readings)
+        };
+    }
+
+    func export_csv(self) -> string {
+        let csv = "timestamp,temperature,humidity,pressure,light\n";
+
+        for reading in self.readings {
+            csv = csv + to_string(reading["timestamp"]) + "," +
+                  to_string(reading["temperature"]) + "," +
+                  to_string(reading["humidity"]) + "," +
+                  to_string(reading["pressure"]) + "," +
+                  to_string(reading["light"]) + "\n";
+        }
+
+        return csv;
+    }
+}
+
+func main() {
+    print("=== WClang Sensor Reading Demo ===");
+    print("");
+
+    // Create sensors
+    print("--- Initializing Sensors ---");
+    let temp_sensor = Sensor(SENSOR_TEMPERATURE, "Temperature", 0);
+    let hum_sensor = Sensor(SENSOR_HUMIDITY, "Humidity", 1);
+    let press_sensor = Sensor(SENSOR_PRESSURE, "Pressure", 2);
+    let light_sensor = Sensor(SENSOR_LIGHT, "Light", 3);
+
+    print("");
+
+    // Take readings
+    print("--- Raw Readings ---");
+    for i in 0..5 {
+        let temp = temp_sensor.read();
+        let hum = hum_sensor.read();
+        let press = press_sensor.read();
+        let light = light_sensor.read();
+
+        print("Reading " + to_string(i + 1) + ":");
+        print("  Temperature: " + to_string(temp) + " " + temp_sensor.get_unit());
+        print("  Humidity: " + to_string(hum) + " " + hum_sensor.get_unit());
+        print("  Pressure: " + to_string(press) + " " + press_sensor.get_unit());
+        print("  Light: " + to_string(light) + " " + light_sensor.get_unit());
+        print("");
+    }
+
+    // Calibration demo
+    print("--- Calibration Demo ---");
+    temp_sensor.calibrate(-1.5);
+    hum_sensor.calibrate(3.0);
+    print("");
+
+    // Filtering demo
+    print("--- Filtered Readings (Moving Average) ---");
+    let temp_filter = MovingAverageFilter(5);
+    let hum_filter = MovingAverageFilter(5);
+
+    for i in 0..10 {
+        let raw_temp = temp_sensor.read_raw();
+        let raw_hum = hum_sensor.read_raw();
+        let filtered_temp = temp_filter.add(raw_temp);
+        let filtered_hum = hum_filter.add(raw_hum);
+
+        if i % 2 == 0 {
+            print("Sample " + to_string(i + 1) + ":");
+            print("  Temperature: raw=" + to_string(raw_temp) +
+                  ", filtered=" + to_string(filtered_temp));
+            print("  Humidity: raw=" + to_string(raw_hum) +
+                  ", filtered=" + to_string(filtered_hum));
+        }
+    }
+    print("");
+
+    // Kalman filter demo
+    print("--- Kalman Filter Demo ---");
+    let kalman = KalmanFilter(22.0);
+
+    for i in 0..10 {
+        let raw = temp_sensor.read_raw();
+        let filtered = kalman.update(raw);
+
+        if i % 3 == 0 {
+            print("Step " + to_string(i + 1) + ":");
+            print("  Raw: " + to_string(raw) +
+                  ", Filtered: " + to_string(filtered));
+        }
+    }
+    print("");
+
+    // Sensor fusion demo
+    print("--- Sensor Fusion ---");
+    let fusion = SensorFusion();
+
+    for i in 0..5 {
+        let data = fusion.read_all();
+
+        print("Sample " + to_string(i + 1) + ":");
+        print("  Temperature: " + to_string(data["temperature"]) + "°C");
+        print("  Humidity: " + to_string(data["humidity"]) + "%");
+        print("  Pressure: " + to_string(data["pressure"]) + " hPa");
+        print("  Light: " + to_string(data["light"]) + " lux");
+
+        let comfort = fusion.get_comfort_index(data["temperature"], data["humidity"]);
+        print("  Heat Index: " + to_string(comfort) + "°C");
+        print("");
+    }
+
+    // Data logging demo
+    print("--- Data Logging ---");
+    let logger = DataLogger();
+
+    print("Collecting 20 samples...");
+    for i in 0..20 {
+        logger.log_reading();
+    }
+
+    print("");
+    print("Statistics:");
+    let stats = logger.get_statistics();
+
+    print("  Temperature: min=" + to_string(stats["temperature"]["min"]) +
+          ", max=" + to_string(stats["temperature"]["max"]) +
+          ", mean=" + to_string(stats["temperature"]["mean"]));
+    print("  Humidity: min=" + to_string(stats["humidity"]["min"]) +
+          ", max=" + to_string(stats["humidity"]["max"]) +
+          ", mean=" + to_string(stats["humidity"]["mean"]));
+    print("  Total samples: " + to_string(stats["sample_count"]));
+
+    // Export CSV
+    let csv_data = logger.export_csv();
+    print("");
+    print("CSV export ready (" + to_string(len(csv_data)) + " characters)");
+    print("First 200 chars: " + substring(csv_data, 0, 200));
+
+    print("");
+    print("=== Sensor Reading Demo Complete ===");
+}

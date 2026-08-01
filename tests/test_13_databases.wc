@@ -1,0 +1,2088 @@
+// =============================================================================
+// test_13_databases.wc - Comprehensive Database Operations Tests
+// =============================================================================
+// Tests for SQLite, CRUD operations, transactions, query builder, ORM, and more.
+
+func test_result(name: string, passed: bool) {
+    if passed {
+        print("[PASS] " + name);
+    } else {
+        throw "test_databases: " + name + " failed";
+    }
+}
+
+// =============================================================================
+// SECTION 1: SQLite Connection Management
+// =============================================================================
+
+class SQLiteConnection {
+    var path;
+    var connected;
+    var timeout;
+    var journal_mode;
+
+    func init(database_path: string) {
+        this.path = database_path;
+        this.connected = false;
+        this.timeout = 5000;
+        this.journal_mode = "WAL";
+    }
+
+    func connect() -> bool {
+        this.connected = true;
+        return true;
+    }
+
+    func disconnect() {
+        this.connected = false;
+    }
+
+    func is_connected() -> bool {
+        return this.connected;
+    }
+
+    func set_timeout(ms: int) {
+        this.timeout = ms;
+    }
+
+    func get_timeout() -> int {
+        return this.timeout;
+    }
+
+    func set_journal_mode(mode: string) {
+        this.journal_mode = mode;
+    }
+
+    func get_journal_mode() -> string {
+        return this.journal_mode;
+    }
+
+    func get_path() -> string {
+        return this.path;
+    }
+
+    func execute(sql: string) -> bool {
+        if !this.connected { return false; }
+        return true;
+    }
+
+    func query(sql: string) -> [[string]] {
+        if !this.connected { return []; }
+        return [];
+    }
+}
+
+class ConnectionPool {
+    var connections;
+    var max_size;
+    var current_size;
+
+    func init(size: int) {
+        this.connections = [];
+        this.max_size = size;
+        this.current_size = 0;
+    }
+
+    func acquire(path: string) -> SQLiteConnection {
+        if this.current_size < this.max_size {
+            let conn = SQLiteConnection(path);
+            conn.connect();
+            this.current_size = this.current_size + 1;
+            return conn;
+        }
+        return null;
+    }
+
+    func release(conn: SQLiteConnection) {
+        conn.disconnect();
+        this.current_size = this.current_size - 1;
+    }
+
+    func get_pool_size() -> int {
+        return this.current_size;
+    }
+
+    func get_max_size() -> int {
+        return this.max_size;
+    }
+}
+
+func test_sqlite_connection() {
+    var mut passed = true;
+
+    // Test connection creation
+    let conn = SQLiteConnection("test.db");
+    if conn.get_path() != "test.db" { passed = false; }
+    if conn.is_connected() { passed = false; }
+    test_result("connection_creation", passed);
+
+    // Test connection
+    passed = true;
+    if !conn.connect() { passed = false; }
+    if !conn.is_connected() { passed = false; }
+    test_result("connection_connect", passed);
+
+    // Test disconnection
+    passed = true;
+    conn.disconnect();
+    if conn.is_connected() { passed = false; }
+    test_result("connection_disconnect", passed);
+
+    // Test timeout settings
+    passed = true;
+    conn.set_timeout(10000);
+    if conn.get_timeout() != 10000 { passed = false; }
+    test_result("connection_timeout", passed);
+
+    // Test journal mode
+    passed = true;
+    conn.set_journal_mode("DELETE");
+    if conn.get_journal_mode() != "DELETE" { passed = false; }
+    conn.set_journal_mode("WAL");
+    if conn.get_journal_mode() != "WAL" { passed = false; }
+    test_result("journal_mode", passed);
+
+    // Test connection pool
+    passed = true;
+    let pool = ConnectionPool(3);
+    if pool.get_max_size() != 3 { passed = false; }
+    if pool.get_pool_size() != 0 { passed = false; }
+
+    let conn1 = pool.acquire("db1.db");
+    let conn2 = pool.acquire("db2.db");
+    let conn3 = pool.acquire("db3.db");
+    if pool.get_pool_size() != 3 { passed = false; }
+
+    let conn4 = pool.acquire("db4.db");
+    if conn4 != null { passed = false; } // Pool exhausted
+    test_result("connection_pool", passed);
+
+    // Release connections
+    passed = true;
+    pool.release(conn1);
+    if pool.get_pool_size() != 2 { passed = false; }
+
+    let conn5 = pool.acquire("db5.db");
+    if conn5 == null { passed = false; }
+    test_result("pool_acquire_release", passed);
+}
+
+// =============================================================================
+// SECTION 2: CRUD Operations
+// =============================================================================
+
+class TableSchema {
+    var name;
+    var columns;
+    var primary_key;
+
+    func init(table_name: string) {
+        this.name = table_name;
+        this.columns = [];
+        this.primary_key = "";
+    }
+
+    func add_column(name: string, type: string, nullable: bool) {
+        push(this.columns, {
+            "name": name,
+            "type": type,
+            "nullable": nullable
+        });
+    }
+
+    func set_primary_key(column: string) {
+        this.primary_key = column;
+    }
+
+    func get_name() -> string {
+        return this.name;
+    }
+
+    func get_column_count() -> int {
+        return len(this.columns);
+    }
+
+    func get_columns() -> [{string: string}] {
+        return this.columns;
+    }
+}
+
+class InMemoryTable {
+    var schema;
+    var rows;
+    var next_id;
+
+    func init(schema: TableSchema) {
+        this.schema = schema;
+        this.rows = [];
+        this.next_id = 1;
+    }
+
+    func insert(data: {string: any}) -> int {
+        let id = this.next_id;
+        this.next_id = this.next_id + 1;
+        let mut row = {"_id": id};
+        for key in data {
+            row[key] = data[key];
+        }
+        push(this.rows, row);
+        return id;
+    }
+
+    func select_by_id(id: int) -> {string: any} {
+        var mut i = 0;
+        while i < len(this.rows) {
+            if this.rows[i]["_id"] == id {
+                return this.rows[i];
+            }
+            i = i + 1;
+        }
+        return {};
+    }
+
+    func select_all() -> [{string: any}] {
+        return this.rows;
+    }
+
+    func update(id: int, data: {string: any}) -> bool {
+        var mut i = 0;
+        while i < len(this.rows) {
+            if this.rows[i]["_id"] == id {
+                for key in data {
+                    this.rows[i][key] = data[key];
+                }
+                return true;
+            }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    func delete(id: int) -> bool {
+        var mut i = 0;
+        while i < len(this.rows) {
+            if this.rows[i]["_id"] == id {
+                // Remove row
+                var mut new_rows = [];
+                var mut j = 0;
+                while j < len(this.rows) {
+                    if j != i {
+                        push(new_rows, this.rows[j]);
+                    }
+                    j = j + 1;
+                }
+                this.rows = new_rows;
+                return true;
+            }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    func count() -> int {
+        return len(this.rows);
+    }
+}
+
+func test_crud_operations() {
+    var mut passed = true;
+
+    // Create schema
+    let schema = TableSchema("users");
+    schema.add_column("name", "TEXT", false);
+    schema.add_column("email", "TEXT", false);
+    schema.add_column("age", "INTEGER", true);
+    schema.set_primary_key("id");
+
+    // Create table
+    let table = InMemoryTable(schema);
+
+    // CREATE - Insert
+    let id1 = table.insert({"name": "Alice", "email": "alice@example.com", "age": 30});
+    let id2 = table.insert({"name": "Bob", "email": "bob@example.com", "age": 25});
+    let id3 = table.insert({"name": "Charlie", "email": "charlie@example.com", "age": null});
+
+    if id1 != 1 { passed = false; }
+    if id2 != 2 { passed = false; }
+    if id3 != 3 { passed = false; }
+    if table.count() != 3 { passed = false; }
+    test_result("crud_create", passed);
+
+    // READ - Select by ID
+    passed = true;
+    let user1 = table.select_by_id(1);
+    if user1["name"] != "Alice" { passed = false; }
+    if user1["email"] != "alice@example.com" { passed = false; }
+    if user1["age"] != 30 { passed = false; }
+
+    let user2 = table.select_by_id(2);
+    if user2["name"] != "Bob" { passed = false; }
+    test_result("crud_read_by_id", passed);
+
+    // READ - Select all
+    passed = true;
+    let all_users = table.select_all();
+    if len(all_users) != 3 { passed = false; }
+    test_result("crud_read_all", passed);
+
+    // UPDATE
+    passed = true;
+    let updated = table.update(1, {"age": 31});
+    if !updated { passed = false; }
+
+    let updated_user = table.select_by_id(1);
+    if updated_user["age"] != 31 { passed = false; }
+    if updated_user["name"] != "Alice" { passed = false; } // Name unchanged
+    test_result("crud_update", passed);
+
+    // DELETE
+    passed = true;
+    let deleted = table.delete(2);
+    if !deleted { passed = false; }
+    if table.count() != 2 { passed = false; }
+
+    let deleted_user = table.select_by_id(2);
+    if len(deleted_user) != 0 { passed = false; } // Should be empty
+    test_result("crud_delete", passed);
+
+    // UPDATE non-existent
+    passed = true;
+    let not_updated = table.update(999, {"age": 20});
+    if not_updated { passed = false; }
+    test_result("crud_update_not_found", passed);
+
+    // DELETE non-existent
+    passed = true;
+    let not_deleted = table.delete(999);
+    if not_deleted { passed = false; }
+    test_result("crud_delete_not_found", passed);
+}
+
+// =============================================================================
+// SECTION 3: Prepared Statements
+// =============================================================================
+
+class PreparedStatement {
+    var sql;
+    var params;
+    var param_types;
+    var param_count;
+
+    func init(query: string) {
+        this.sql = query;
+        this.params = [];
+        this.param_types = [];
+        this.param_count = 0;
+    }
+
+    func bind_int(index: int, value: int) {
+        if index >= len(this.params) {
+            var mut i = len(this.params);
+            while i <= index {
+                push(this.params, 0);
+                push(this.param_types, "int");
+                i = i + 1;
+            }
+        }
+        this.params[index] = value;
+        this.param_types[index] = "int";
+        this.param_count = this.param_count + 1;
+    }
+
+    func bind_string(index: int, value: string) {
+        if index >= len(this.params) {
+            var mut i = len(this.params);
+            while i <= index {
+                push(this.params, "");
+                push(this.param_types, "string");
+                i = i + 1;
+            }
+        }
+        this.params[index] = value;
+        this.param_types[index] = "string";
+        this.param_count = this.param_count + 1;
+    }
+
+    func bind_double(index: int, value: float) {
+        if index >= len(this.params) {
+            var mut i = len(this.params);
+            while i <= index {
+                push(this.params, 0.0);
+                push(this.param_types, "double");
+                i = i + 1;
+            }
+        }
+        this.params[index] = value;
+        this.param_types[index] = "double";
+        this.param_count = this.param_count + 1;
+    }
+
+    func bind_null(index: int) {
+        if index >= len(this.params) {
+            var mut i = len(this.params);
+            while i <= index {
+                push(this.params, null);
+                push(this.param_types, "null");
+                i = i + 1;
+            }
+        }
+        this.params[index] = null;
+        this.param_types[index] = "null";
+        this.param_count = this.param_count + 1;
+    }
+
+    func get_param(index: int) -> any {
+        if index >= len(this.params) { return null; }
+        return this.params[index];
+    }
+
+    func get_param_type(index: int) -> string {
+        if index >= len(this.param_types) { return ""; }
+        return this.param_types[index];
+    }
+
+    func get_param_count() -> int {
+        return this.param_count;
+    }
+
+    func reset() {
+        this.params = [];
+        this.param_types = [];
+        this.param_count = 0;
+    }
+
+    func get_sql() -> string {
+        return this.sql;
+    }
+}
+
+func test_prepared_statements() {
+    var mut passed = true;
+
+    // Test statement creation
+    let stmt = PreparedStatement("SELECT * FROM users WHERE id = ? AND name = ?");
+    if stmt.get_sql() != "SELECT * FROM users WHERE id = ? AND name = ?" { passed = false; }
+    test_result("statement_creation", passed);
+
+    // Test binding integers
+    passed = true;
+    stmt.bind_int(0, 42);
+    stmt.bind_int(1, 100);
+    if stmt.get_param(0) != 42 { passed = false; }
+    if stmt.get_param(1) != 100 { passed = false; }
+    if stmt.get_param_type(0) != "int" { passed = false; }
+    if stmt.get_param_count() != 2 { passed = false; }
+    test_result("bind_int", passed);
+
+    // Test binding strings
+    passed = true;
+    let stmt2 = PreparedStatement("INSERT INTO users (name, email) VALUES (?, ?)");
+    stmt2.bind_string(0, "Alice");
+    stmt2.bind_string(1, "alice@example.com");
+    if stmt2.get_param(0) != "Alice" { passed = false; }
+    if stmt2.get_param(1) != "alice@example.com" { passed = false; }
+    if stmt2.get_param_type(0) != "string" { passed = false; }
+    test_result("bind_string", passed);
+
+    // Test binding doubles
+    passed = true;
+    let stmt3 = PreparedStatement("INSERT INTO products (name, price) VALUES (?, ?)");
+    stmt3.bind_string(0, "Widget");
+    stmt3.bind_double(1, 29.99);
+    if stmt3.get_param(1) != 29.99 { passed = false; }
+    if stmt3.get_param_type(1) != "double" { passed = false; }
+    test_result("bind_double", passed);
+
+    // Test binding null
+    passed = true;
+    stmt3.bind_null(2);
+    if stmt3.get_param(2) != null { passed = false; }
+    if stmt3.get_param_type(2) != "null" { passed = false; }
+    test_result("bind_null", passed);
+
+    // Test reset
+    passed = true;
+    stmt.reset();
+    if stmt.get_param_count() != 0 { passed = false; }
+    test_result("statement_reset", passed);
+}
+
+// =============================================================================
+// SECTION 4: Transaction Handling
+// =============================================================================
+
+class Transaction {
+    var active;
+    var committed;
+    var rolled_back;
+    var operations;
+    var isolation_level;
+
+    func init() {
+        this.active = false;
+        this.committed = false;
+        this.rolled_back = false;
+        this.operations = [];
+        this.isolation_level = "READ_COMMITTED";
+    }
+
+    func begin() {
+        this.active = true;
+        this.committed = false;
+        this.rolled_back = false;
+    }
+
+    func commit() {
+        if !this.active { throw "No active transaction"; }
+        this.committed = true;
+        this.active = false;
+    }
+
+    func rollback() {
+        if !this.active { throw "No active transaction"; }
+        this.rolled_back = true;
+        this.active = false;
+    }
+
+    func add_operation(op: string) {
+        if !this.active { throw "No active transaction"; }
+        push(this.operations, op);
+    }
+
+    func is_active() -> bool {
+        return this.active;
+    }
+
+    func is_committed() -> bool {
+        return this.committed;
+    }
+
+    func is_rolled_back() -> bool {
+        return this.rolled_back;
+    }
+
+    func get_operation_count() -> int {
+        return len(this.operations);
+    }
+
+    func set_isolation_level(level: string) {
+        this.isolation_level = level;
+    }
+
+    func get_isolation_level() -> string {
+        return this.isolation_level;
+    }
+}
+
+class TransactionManager {
+    var transactions;
+    var max_concurrent;
+
+    func init(max: int) {
+        this.transactions = [];
+        this.max_concurrent = max;
+    }
+
+    func begin_transaction() -> Transaction {
+        if len(this.transactions) >= this.max_concurrent {
+            return null;
+        }
+        let tx = Transaction();
+        tx.begin();
+        push(this.transactions, tx);
+        return tx;
+    }
+
+    func commit(transaction: Transaction) {
+        transaction.commit();
+    }
+
+    func rollback(transaction: Transaction) {
+        transaction.rollback();
+    }
+
+    func get_active_count() -> int {
+        var mut count = 0;
+        var mut i = 0;
+        while i < len(this.transactions) {
+            if this.transactions[i].is_active() {
+                count = count + 1;
+            }
+            i = i + 1;
+        }
+        return count;
+    }
+
+    func clear_completed() {
+        var mut new_tx = [];
+        var mut i = 0;
+        while i < len(this.transactions) {
+            if this.transactions[i].is_active() {
+                push(new_tx, this.transactions[i]);
+            }
+            i = i + 1;
+        }
+        this.transactions = new_tx;
+    }
+}
+
+func test_transaction_handling() {
+    var mut passed = true;
+
+    // Test transaction lifecycle
+    let tx = Transaction();
+    if tx.is_active() { passed = false; }
+    if tx.is_committed() { passed = false; }
+
+    tx.begin();
+    if !tx.is_active() { passed = false; }
+    if tx.is_committed() { passed = false; }
+    test_result("transaction_begin", passed);
+
+    // Test operations
+    passed = true;
+    tx.add_operation("INSERT INTO users...");
+    tx.add_operation("UPDATE users SET...");
+    if tx.get_operation_count() != 2 { passed = false; }
+    test_result("transaction_operations", passed);
+
+    // Test commit
+    passed = true;
+    tx.commit();
+    if tx.is_active() { passed = false; }
+    if !tx.is_committed() { passed = false; }
+    test_result("transaction_commit", passed);
+
+    // Test rollback
+    passed = true;
+    let tx2 = Transaction();
+    tx2.begin();
+    tx2.add_operation("DELETE FROM users...");
+    tx2.rollback();
+    if tx2.is_active() { passed = false; }
+    if !tx2.is_rolled_back() { passed = false; }
+    test_result("transaction_rollback", passed);
+
+    // Test isolation levels
+    passed = true;
+    let tx3 = Transaction();
+    tx3.set_isolation_level("SERIALIZABLE");
+    if tx3.get_isolation_level() != "SERIALIZABLE" { passed = false; }
+    tx3.set_isolation_level("READ_UNCOMMITTED");
+    if tx3.get_isolation_level() != "READ_UNCOMMITTED" { passed = false; }
+    test_result("isolation_levels", passed);
+
+    // Test transaction manager
+    passed = true;
+    let manager = TransactionManager(2);
+    let t1 = manager.begin_transaction();
+    let t2 = manager.begin_transaction();
+    if manager.get_active_count() != 2 { passed = false; }
+
+    let t3 = manager.begin_transaction();
+    if t3 != null { passed = false; } // Max reached
+    test_result("transaction_manager", passed);
+
+    // Complete transactions
+    passed = true;
+    manager.commit(t1);
+    manager.clear_completed();
+    if manager.get_active_count() != 1 { passed = false; }
+    test_result("manager_commit_clear", passed);
+}
+
+// =============================================================================
+// SECTION 5: Query Builder Patterns
+// =============================================================================
+
+class QueryBuilder {
+    var table;
+    var select_fields;
+    var where_conditions;
+    var order_by_field;
+    var order_by_direction;
+    var limit_value;
+    var offset_value;
+    var join_clauses;
+    var group_by_field;
+    var having_conditions;
+
+    func init(t: string) {
+        this.table = t;
+        this.select_fields = [];
+        this.where_conditions = [];
+        this.order_by_field = "";
+        this.order_by_direction = "ASC";
+        this.limit_value = -1;
+        this.offset_value = 0;
+        this.join_clauses = [];
+        this.group_by_field = "";
+        this.having_conditions = [];
+    }
+
+    func select(fields: [string]) -> QueryBuilder {
+        this.select_fields = fields;
+        return this;
+    }
+
+    func where(condition: string) -> QueryBuilder {
+        push(this.where_conditions, condition);
+        return this;
+    }
+
+    func order_by(field: string, direction: string) -> QueryBuilder {
+        this.order_by_field = field;
+        this.order_by_direction = direction;
+        return this;
+    }
+
+    func limit(n: int) -> QueryBuilder {
+        this.limit_value = n;
+        return this;
+    }
+
+    func offset(n: int) -> QueryBuilder {
+        this.offset_value = n;
+        return this;
+    }
+
+    func join(table: string, on: string) -> QueryBuilder {
+        push(this.join_clauses, "JOIN " + table + " ON " + on);
+        return this;
+    }
+
+    func group_by(field: string) -> QueryBuilder {
+        this.group_by_field = field;
+        return this;
+    }
+
+    func having(condition: string) -> QueryBuilder {
+        push(this.having_conditions, condition);
+        return this;
+    }
+
+    func build() -> string {
+        var mut sql = "SELECT ";
+
+        if len(this.select_fields) == 0 {
+            sql = sql + "*";
+        } else {
+            var mut i = 0;
+            while i < len(this.select_fields) {
+                if i > 0 { sql = sql + ", "; }
+                sql = sql + this.select_fields[i];
+                i = i + 1;
+            }
+        }
+
+        sql = sql + " FROM " + this.table;
+
+        var mut i = 0;
+        while i < len(this.join_clauses) {
+            sql = sql + " " + this.join_clauses[i];
+            i = i + 1;
+        }
+
+        if len(this.where_conditions) > 0 {
+            sql = sql + " WHERE ";
+            i = 0;
+            while i < len(this.where_conditions) {
+                if i > 0 { sql = sql + " AND "; }
+                sql = sql + this.where_conditions[i];
+                i = i + 1;
+            }
+        }
+
+        if this.group_by_field != "" {
+            sql = sql + " GROUP BY " + this.group_by_field;
+            if len(this.having_conditions) > 0 {
+                sql = sql + " HAVING ";
+                i = 0;
+                while i < len(this.having_conditions) {
+                    if i > 0 { sql = sql + " AND "; }
+                    sql = sql + this.having_conditions[i];
+                    i = i + 1;
+                }
+            }
+        }
+
+        if this.order_by_field != "" {
+            sql = sql + " ORDER BY " + this.order_by_field + " " + this.order_by_direction;
+        }
+
+        if this.limit_value >= 0 {
+            sql = sql + " LIMIT " + str(this.limit_value);
+        }
+
+        if this.offset_value > 0 {
+            sql = sql + " OFFSET " + str(this.offset_value);
+        }
+
+        return sql;
+    }
+}
+
+func test_query_builder() {
+    var mut passed = true;
+
+    // Test basic select
+    let q1 = QueryBuilder("users");
+    let sql1 = q1.build();
+    if sql1 != "SELECT * FROM users" { passed = false; }
+    test_result("basic_select", passed);
+
+    // Test select with fields
+    passed = true;
+    let q2 = QueryBuilder("users");
+    q2.select(["id", "name", "email"]);
+    let sql2 = q2.build();
+    if !contains(sql2, "SELECT id, name, email") { passed = false; }
+    test_result("select_with_fields", passed);
+
+    // Test where clause
+    passed = true;
+    let q3 = QueryBuilder("users");
+    q3.where("age > 18");
+    let sql3 = q3.build();
+    if !contains(sql3, "WHERE age > 18") { passed = false; }
+    test_result("where_clause", passed);
+
+    // Test order by
+    passed = true;
+    let q4 = QueryBuilder("users");
+    q4.order_by("created_at", "DESC");
+    let sql4 = q4.build();
+    if !contains(sql4, "ORDER BY created_at DESC") { passed = false; }
+    test_result("order_by", passed);
+
+    // Test limit and offset
+    passed = true;
+    let q5 = QueryBuilder("users");
+    q5.limit(10);
+    q5.offset(20);
+    let sql5 = q5.build();
+    if !contains(sql5, "LIMIT 10") { passed = false; }
+    if !contains(sql5, "OFFSET 20") { passed = false; }
+    test_result("limit_offset", passed);
+
+    // Test join
+    passed = true;
+    let q6 = QueryBuilder("users");
+    q6.join("orders", "users.id = orders.user_id");
+    let sql6 = q6.build();
+    if !contains(sql6, "JOIN orders ON users.id = orders.user_id") { passed = false; }
+    test_result("join_clause", passed);
+
+    // Test complex query
+    passed = true;
+    let q7 = QueryBuilder("users");
+    q7.select(["id", "name", "COUNT(orders) as order_count"]);
+    q7.where("age > 18");
+    q7.group_by("id");
+    q7.having("COUNT(orders) > 5");
+    q7.order_by("order_count", "DESC");
+    q7.limit(100);
+    let sql7 = q7.build();
+    if !contains(sql7, "SELECT id, name, COUNT(orders) as order_count") { passed = false; }
+    if !contains(sql7, "GROUP BY id") { passed = false; }
+    if !contains(sql7, "HAVING COUNT(orders) > 5") { passed = false; }
+    test_result("complex_query", passed);
+}
+
+// =============================================================================
+// SECTION 6: ORM-like Mapping
+// =============================================================================
+
+class ORMMapper {
+    var table_to_class;
+    var class_to_table;
+
+    func init() {
+        this.table_to_class = {};
+        this.class_to_table = {};
+    }
+
+    func register_mapping(class_name: string, table_name: string) {
+        this.class_to_table[class_name] = table_name;
+        this.table_to_class[table_name] = class_name;
+    }
+
+    func get_table_for_class(class_name: string) -> string {
+        return this.class_to_table[class_name];
+    }
+
+    func get_class_for_table(table_name: string) -> string {
+        return this.table_to_class[table_name];
+    }
+
+    func column_to_property(column: string) -> string {
+        // Convert snake_case to camelCase
+        var mut result = "";
+        var mut capitalize_next = false;
+        var mut i = 0;
+        while i < len(column) {
+            let char = substring(column, i, i + 1);
+            if char == "_" {
+                capitalize_next = true;
+            } else {
+                if capitalize_next {
+                    result = result + char.to_upper();
+                    capitalize_next = false;
+                } else {
+                    result = result + char;
+                }
+            }
+            i = i + 1;
+        }
+        return result;
+    }
+
+    func property_to_column(property: string) -> string {
+        // Convert camelCase to snake_case
+        var mut result = "";
+        var mut i = 0;
+        while i < len(property) {
+            let char = substring(property, i, i + 1);
+            if char == char.to_upper() && i > 0 {
+                result = result + "_" + char.to_lower();
+            } else {
+                result = result + char;
+            }
+            i = i + 1;
+        }
+        return result;
+    }
+}
+
+class ORMModel {
+    var id;
+
+    func init() {
+        this.id = 0;
+    }
+
+    func get_id() -> int {
+        return this.id;
+    }
+
+    func set_id(value: int) {
+        this.id = value;
+    }
+}
+
+class UserModel extends ORMModel {
+    var user_name;
+    var user_email;
+    var created_at;
+
+    func init() {
+        this.user_name = "";
+        this.user_email = "";
+        this.created_at = "";
+    }
+
+    func get_name() -> string {
+        return this.user_name;
+    }
+
+    func set_name(name: string) {
+        this.user_name = name;
+    }
+
+    func get_email() -> string {
+        return this.user_email;
+    }
+
+    func set_email(email: string) {
+        this.user_email = email;
+    }
+
+    func to_row() -> {string: any} {
+        return {
+            "id": this.id,
+            "user_name": this.user_name,
+            "user_email": this.user_email,
+            "created_at": this.created_at
+        };
+    }
+
+    func from_row(row: {string: any}) {
+        this.id = row["id"];
+        this.user_name = row["user_name"];
+        this.user_email = row["user_email"];
+        this.created_at = row["created_at"];
+    }
+}
+
+func test_orm_mapping() {
+    var mut passed = true;
+
+    let mapper = ORMMapper();
+
+    // Test mapping registration
+    mapper.register_mapping("User", "users");
+    mapper.register_mapping("Product", "products");
+    mapper.register_mapping("Order", "orders");
+
+    if mapper.get_table_for_class("User") != "users" { passed = false; }
+    if mapper.get_class_for_table("users") != "User" { passed = false; }
+    test_result("orm_mapping_registration", passed);
+
+    // Test column to property conversion
+    passed = true;
+    if mapper.column_to_property("user_name") != "userName" { passed = false; }
+    if mapper.column_to_property("created_at") != "createdAt" { passed = false; }
+    if mapper.column_to_property("id") != "id" { passed = false; }
+    test_result("column_to_property", passed);
+
+    // Test property to column conversion
+    passed = true;
+    if mapper.property_to_column("userName") != "user_name" { passed = false; }
+    if mapper.property_to_column("createdAt") != "created_at" { passed = false; }
+    if mapper.property_to_column("id") != "id" { passed = false; }
+    test_result("property_to_column", passed);
+
+    // Test model to row conversion
+    passed = true;
+    let user = UserModel();
+    user.set_id(1);
+    user.set_name("Alice");
+    user.set_email("alice@example.com");
+
+    let row = user.to_row();
+    if row["id"] != 1 { passed = false; }
+    if row["user_name"] != "Alice" { passed = false; }
+    if row["user_email"] != "alice@example.com" { passed = false; }
+    test_result("model_to_row", passed);
+
+    // Test row to model conversion
+    passed = true;
+    let user2 = UserModel();
+    user2.from_row({
+        "id": 2,
+        "user_name": "Bob",
+        "user_email": "bob@example.com",
+        "created_at": "2024-01-01"
+    });
+    if user2.get_id() != 2 { passed = false; }
+    if user2.get_name() != "Bob" { passed = false; }
+    if user2.get_email() != "bob@example.com" { passed = false; }
+    test_result("row_to_model", passed);
+}
+
+// =============================================================================
+// SECTION 7: Batch Inserts
+// =============================================================================
+
+class BatchInserter {
+    var table;
+    var batch_size;
+    var current_batch;
+    var total_inserted;
+
+    func init(t: string, size: int) {
+        this.table = t;
+        this.batch_size = size;
+        this.current_batch = [];
+        this.total_inserted = 0;
+    }
+
+    func add_record(data: {string: any}) {
+        push(this.current_batch, data);
+    }
+
+    func should_flush() -> bool {
+        return len(this.current_batch) >= this.batch_size;
+    }
+
+    func flush() -> int {
+        let count = len(this.current_batch);
+        // Simulate batch insert
+        this.total_inserted = this.total_inserted + count;
+        this.current_batch = [];
+        return count;
+    }
+
+    func get_batch_size() -> int {
+        return len(this.current_batch);
+    }
+
+    func get_total_inserted() -> int {
+        return this.total_inserted;
+    }
+
+    func get_batch_limit() -> int {
+        return this.batch_size;
+    }
+}
+
+func test_batch_inserts() {
+    var mut passed = true;
+
+    let inserter = BatchInserter("users", 3);
+
+    // Test initial state
+    if inserter.get_batch_size() != 0 { passed = false; }
+    if inserter.get_total_inserted() != 0 { passed = false; }
+    test_result("batch_initial_state", passed);
+
+    // Add records
+    passed = true;
+    inserter.add_record({"name": "Alice", "email": "alice@example.com"});
+    inserter.add_record({"name": "Bob", "email": "bob@example.com"});
+    if inserter.get_batch_size() != 2 { passed = false; }
+    if inserter.should_flush() { passed = false; }
+    test_result("batch_add_records", passed);
+
+    // Add one more to trigger flush
+    passed = true;
+    inserter.add_record({"name": "Charlie", "email": "charlie@example.com"});
+    if !inserter.should_flush() { passed = false; }
+    let flushed = inserter.flush();
+    if flushed != 3 { passed = false; }
+    if inserter.get_batch_size() != 0 { passed = false; }
+    if inserter.get_total_inserted() != 3 { passed = false; }
+    test_result("batch_flush", passed);
+
+    // Test multiple batches
+    passed = true;
+    var mut i = 0;
+    while i < 7 {
+        inserter.add_record({"name": "User" + str(i), "email": "user" + str(i) + "@example.com"});
+        if inserter.should_flush() {
+            inserter.flush();
+        }
+        i = i + 1;
+    }
+    if inserter.get_total_inserted() != 10 { passed = false; }
+    test_result("multiple_batches", passed);
+
+    // Flush remaining
+    passed = true;
+    if inserter.get_batch_size() > 0 {
+        inserter.flush();
+    }
+    if inserter.get_total_inserted() != 10 { passed = false; }
+    test_result("final_flush", passed);
+}
+
+// =============================================================================
+// SECTION 8: Pagination (LIMIT OFFSET)
+// =============================================================================
+
+class Paginator {
+    var total_items;
+    var page_size;
+    var current_page;
+
+    func init(total: int, size: int) {
+        this.total_items = total;
+        this.page_size = size;
+        this.current_page = 1;
+    }
+
+    func get_total_pages() -> int {
+        if this.total_items == 0 { return 0; }
+        return (this.total_items + this.page_size - 1) / this.page_size;
+    }
+
+    func get_offset(page: int) -> int {
+        return (page - 1) * this.page_size;
+    }
+
+    func get_limit() -> int {
+        return this.page_size;
+    }
+
+    func set_page(page: int) {
+        if page < 1 { page = 1; }
+        let max_page = this.get_total_pages();
+        if max_page > 0 && page > max_page { page = max_page; }
+        this.current_page = page;
+    }
+
+    func get_current_page() -> int {
+        return this.current_page;
+    }
+
+    func get_total_items() -> int {
+        return this.total_items;
+    }
+
+    func get_page_size() -> int {
+        return this.page_size;
+    }
+
+    func has_next_page() -> bool {
+        return this.current_page < this.get_total_pages();
+    }
+
+    func has_previous_page() -> bool {
+        return this.current_page > 1;
+    }
+}
+
+func test_pagination() {
+    var mut passed = true;
+
+    // Test basic pagination
+    let paginator = Paginator(100, 10);
+
+    if paginator.get_total_pages() != 10 { passed = false; }
+    if paginator.get_page_size() != 10 { passed = false; }
+    if paginator.get_total_items() != 100 { passed = false; }
+    test_result("pagination_basic", passed);
+
+    // Test offset calculation
+    passed = true;
+    if paginator.get_offset(1) != 0 { passed = false; }
+    if paginator.get_offset(2) != 10 { passed = false; }
+    if paginator.get_offset(5) != 40 { passed = false; }
+    if paginator.get_offset(10) != 90 { passed = false; }
+    test_result("offset_calculation", passed);
+
+    // Test page navigation
+    passed = true;
+    paginator.set_page(3);
+    if paginator.get_current_page() != 3 { passed = false; }
+    if !paginator.has_next_page() { passed = false; }
+    if !paginator.has_previous_page() { passed = false; }
+    test_result("page_navigation", passed);
+
+    // Test boundary pages
+    passed = true;
+    paginator.set_page(1);
+    if paginator.has_previous_page() { passed = false; }
+    if !paginator.has_next_page() { passed = false; }
+
+    paginator.set_page(10);
+    if paginator.has_next_page() { passed = false; }
+    if !paginator.has_previous_page() { passed = false; }
+    test_result("boundary_pages", passed);
+
+    // Test edge cases
+    passed = true;
+    let empty_paginator = Paginator(0, 10);
+    if empty_paginator.get_total_pages() != 0 { passed = false; }
+
+    let small_paginator = Paginator(5, 10);
+    if small_paginator.get_total_pages() != 1 { passed = false; }
+    test_result("edge_cases", passed);
+}
+
+// =============================================================================
+// SECTION 9: JOIN Queries
+// =============================================================================
+
+class JoinBuilder {
+    var base_table;
+    var join_type;
+    var join_table;
+    var join_condition;
+    var select_fields;
+
+    func init(base: string) {
+        this.base_table = base;
+        this.join_type = "";
+        this.join_table = "";
+        this.join_condition = "";
+        this.select_fields = [];
+    }
+
+    func inner_join(table: string, on: string) -> JoinBuilder {
+        this.join_type = "INNER";
+        this.join_table = table;
+        this.join_condition = on;
+        return this;
+    }
+
+    func left_join(table: string, on: string) -> JoinBuilder {
+        this.join_type = "LEFT";
+        this.join_table = table;
+        this.join_condition = on;
+        return this;
+    }
+
+    func right_join(table: string, on: string) -> JoinBuilder {
+        this.join_type = "RIGHT";
+        this.join_table = table;
+        this.join_condition = on;
+        return this;
+    }
+
+    func select(fields: [string]) -> JoinBuilder {
+        this.select_fields = fields;
+        return this;
+    }
+
+    func build() -> string {
+        var mut sql = "SELECT ";
+        if len(this.select_fields) == 0 {
+            sql = sql + "*";
+        } else {
+            var mut i = 0;
+            while i < len(this.select_fields) {
+                if i > 0 { sql = sql + ", "; }
+                sql = sql + this.select_fields[i];
+                i = i + 1;
+            }
+        }
+
+        sql = sql + " FROM " + this.base_table;
+
+        if this.join_table != "" {
+            sql = sql + " " + this.join_type + " JOIN " + this.join_table;
+            sql = sql + " ON " + this.join_condition;
+        }
+
+        return sql;
+    }
+}
+
+func test_join_queries() {
+    var mut passed = true;
+
+    // Test inner join
+    let q1 = JoinBuilder("users");
+    q1.inner_join("orders", "users.id = orders.user_id");
+    let sql1 = q1.build();
+    if !contains(sql1, "INNER JOIN orders") { passed = false; }
+    if !contains(sql1, "ON users.id = orders.user_id") { passed = false; }
+    test_result("inner_join", passed);
+
+    // Test left join
+    passed = true;
+    let q2 = JoinBuilder("users");
+    q2.left_join("orders", "users.id = orders.user_id");
+    let sql2 = q2.build();
+    if !contains(sql2, "LEFT JOIN orders") { passed = false; }
+    test_result("left_join", passed);
+
+    // Test right join
+    passed = true;
+    let q3 = JoinBuilder("users");
+    q3.right_join("orders", "users.id = orders.user_id");
+    let sql3 = q3.build();
+    if !contains(sql3, "RIGHT JOIN orders") { passed = false; }
+    test_result("right_join", passed);
+
+    // Test with select fields
+    passed = true;
+    let q4 = JoinBuilder("users");
+    q4.select(["users.name", "users.email", "orders.total"]);
+    q4.inner_join("orders", "users.id = orders.user_id");
+    let sql4 = q4.build();
+    if !contains(sql4, "SELECT users.name, users.email, orders.total") { passed = false; }
+    test_result("join_with_fields", passed);
+}
+
+// =============================================================================
+// SECTION 10: Aggregate Functions
+// =============================================================================
+
+class AggregateCalculator {
+    func count(items: [int]) -> int {
+        return len(items);
+    }
+
+    func sum(items: [int]) -> int {
+        var mut total = 0;
+        var mut i = 0;
+        while i < len(items) {
+            total = total + items[i];
+            i = i + 1;
+        }
+        return total;
+    }
+
+    func avg(items: [int]) -> float {
+        if len(items) == 0 { return 0.0; }
+        return to_float(this.sum(items)) / to_float(len(items));
+    }
+
+    func min(items: [int]) -> int {
+        if len(items) == 0 { return 0; }
+        var mut min_val = items[0];
+        var mut i = 1;
+        while i < len(items) {
+            if items[i] < min_val { min_val = items[i]; }
+            i = i + 1;
+        }
+        return min_val;
+    }
+
+    func max(items: [int]) -> int {
+        if len(items) == 0 { return 0; }
+        var mut max_val = items[0];
+        var mut i = 1;
+        while i < len(items) {
+            if items[i] > max_val { max_val = items[i]; }
+            i = i + 1;
+        }
+        return max_val;
+    }
+}
+
+func test_aggregate_functions() {
+    var mut passed = true;
+
+    let calc = AggregateCalculator();
+    let numbers = [10, 20, 30, 40, 50];
+
+    // Test count
+    if calc.count(numbers) != 5 { passed = false; }
+    if calc.count([]) != 0 { passed = false; }
+    test_result("aggregate_count", passed);
+
+    // Test sum
+    passed = true;
+    if calc.sum(numbers) != 150 { passed = false; }
+    if calc.sum([]) != 0 { passed = false; }
+    test_result("aggregate_sum", passed);
+
+    // Test avg
+    passed = true;
+    if calc.avg(numbers) != 30.0 { passed = false; }
+    if calc.avg([]) != 0.0 { passed = false; }
+    test_result("aggregate_avg", passed);
+
+    // Test min
+    passed = true;
+    if calc.min(numbers) != 10 { passed = false; }
+    if calc.min([42]) != 42 { passed = false; }
+    test_result("aggregate_min", passed);
+
+    // Test max
+    passed = true;
+    if calc.max(numbers) != 50 { passed = false; }
+    if calc.max([42]) != 42 { passed = false; }
+    test_result("aggregate_max", passed);
+
+    // Test with negative numbers
+    passed = true;
+    let mixed = [-10, 0, 10, 20];
+    if calc.min(mixed) != -10 { passed = false; }
+    if calc.max(mixed) != 20 { passed = false; }
+    if calc.sum(mixed) != 20 { passed = false; }
+    test_result("aggregate_mixed", passed);
+}
+
+// =============================================================================
+// SECTION 11: Index Management
+// =============================================================================
+
+class IndexDefinition {
+    var name;
+    var table;
+    var columns;
+    var is_unique;
+    var index_type;
+
+    func init(n: string, t: string, cols: [string]) {
+        this.name = n;
+        this.table = t;
+        this.columns = cols;
+        this.is_unique = false;
+        this.index_type = "BTree";
+    }
+
+    func set_unique(unique: bool) {
+        this.is_unique = unique;
+    }
+
+    func set_type(t: string) {
+        this.index_type = t;
+    }
+
+    func get_name() -> string {
+        return this.name;
+    }
+
+    func get_table() -> string {
+        return this.table;
+    }
+
+    func get_columns() -> [string] {
+        return this.columns;
+    }
+
+    func is_unique_index() -> bool {
+        return this.is_unique;
+    }
+
+    func get_type() -> string {
+        return this.index_type;
+    }
+
+    func build_create_sql() -> string {
+        var mut sql = "CREATE ";
+        if this.is_unique {
+            sql = sql + "UNIQUE ";
+        }
+        sql = sql + "INDEX " + this.name + " ON " + this.table + " (";
+        var mut i = 0;
+        while i < len(this.columns) {
+            if i > 0 { sql = sql + ", "; }
+            sql = sql + this.columns[i];
+            i = i + 1;
+        }
+        sql = sql + ")";
+        return sql;
+    }
+}
+
+class IndexManager {
+    var indexes;
+
+    func init() {
+        this.indexes = [];
+    }
+
+    func create_index(def: IndexDefinition) {
+        push(this.indexes, def);
+    }
+
+    func drop_index(name: string) -> bool {
+        var mut i = 0;
+        while i < len(this.indexes) {
+            if this.indexes[i].get_name() == name {
+                // Remove index
+                var mut new_indexes = [];
+                var mut j = 0;
+                while j < len(this.indexes) {
+                    if j != i {
+                        push(new_indexes, this.indexes[j]);
+                    }
+                    j = j + 1;
+                }
+                this.indexes = new_indexes;
+                return true;
+            }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    func get_index(name: string) -> IndexDefinition {
+        var mut i = 0;
+        while i < len(this.indexes) {
+            if this.indexes[i].get_name() == name {
+                return this.indexes[i];
+            }
+            i = i + 1;
+        }
+        return null;
+    }
+
+    func get_index_count() -> int {
+        return len(this.indexes);
+    }
+
+    func get_indexes_for_table(table: string) -> [IndexDefinition] {
+        var mut result = [];
+        var mut i = 0;
+        while i < len(this.indexes) {
+            if this.indexes[i].get_table() == table {
+                push(result, this.indexes[i]);
+            }
+            i = i + 1;
+        }
+        return result;
+    }
+}
+
+func test_index_management() {
+    var mut passed = true;
+
+    let manager = IndexManager();
+
+    // Create index
+    let idx = IndexDefinition("idx_users_email", "users", ["email"]);
+    manager.create_index(idx);
+
+    if manager.get_index_count() != 1 { passed = false; }
+    test_result("create_index", passed);
+
+    // Get index
+    passed = true;
+    let found = manager.get_index("idx_users_email");
+    if found == null { passed = false; }
+    if found.get_table() != "users" { passed = false; }
+    test_result("get_index", passed);
+
+    // Create unique index
+    passed = true;
+    let unique_idx = IndexDefinition("idx_users_id", "users", ["id"]);
+    unique_idx.set_unique(true);
+    manager.create_index(unique_idx);
+
+    if !unique_idx.is_unique_index() { passed = false; }
+    test_result("unique_index", passed);
+
+    // Get indexes for table
+    passed = true;
+    let table_indexes = manager.get_indexes_for_table("users");
+    if len(table_indexes) != 2 { passed = false; }
+    test_result("indexes_for_table", passed);
+
+    // Build create SQL
+    passed = true;
+    let sql = idx.build_create_sql();
+    if !contains(sql, "CREATE INDEX idx_users_email") { passed = false; }
+    if !contains(sql, "ON users (email)") { passed = false; }
+    test_result("build_create_sql", passed);
+
+    // Drop index
+    passed = true;
+    if !manager.drop_index("idx_users_email") { passed = false; }
+    if manager.get_index_count() != 1 { passed = false; }
+    if manager.get_index("idx_users_email") != null { passed = false; }
+    test_result("drop_index", passed);
+}
+
+// =============================================================================
+// SECTION 12: Schema Migrations
+// =============================================================================
+
+class Migration {
+    var version;
+    var name;
+    var up_sql;
+    var down_sql;
+    var applied;
+
+    func init(v: int, n: string, up: string, down: string) {
+        this.version = v;
+        this.name = n;
+        this.up_sql = up;
+        this.down_sql = down;
+        this.applied = false;
+    }
+
+    func get_version() -> int {
+        return this.version;
+    }
+
+    func get_name() -> string {
+        return this.name;
+    }
+
+    func get_up_sql() -> string {
+        return this.up_sql;
+    }
+
+    func get_down_sql() -> string {
+        return this.down_sql;
+    }
+
+    func mark_applied() {
+        this.applied = true;
+    }
+
+    func is_applied() -> bool {
+        return this.applied;
+    }
+}
+
+class MigrationManager {
+    var migrations;
+    var current_version;
+
+    func init() {
+        this.migrations = [];
+        this.current_version = 0;
+    }
+
+    func add_migration(migration: Migration) {
+        push(this.migrations, migration);
+    }
+
+    func get_migration(version: int) -> Migration {
+        var mut i = 0;
+        while i < len(this.migrations) {
+            if this.migrations[i].get_version() == version {
+                return this.migrations[i];
+            }
+            i = i + 1;
+        }
+        return null;
+    }
+
+    func get_migration_count() -> int {
+        return len(this.migrations);
+    }
+
+    func set_current_version(version: int) {
+        this.current_version = version;
+    }
+
+    func get_current_version() -> int {
+        return this.current_version;
+    }
+
+    func get_pending_migrations() -> [Migration] {
+        var mut pending = [];
+        var mut i = 0;
+        while i < len(this.migrations) {
+            if this.migrations[i].get_version() > this.current_version {
+                push(pending, this.migrations[i]);
+            }
+            i = i + 1;
+        }
+        return pending;
+    }
+
+    func apply_migration(version: int) -> bool {
+        let migration = this.get_migration(version);
+        if migration == null { return false; }
+        migration.mark_applied();
+        this.current_version = version;
+        return true;
+    }
+}
+
+func test_schema_migrations() {
+    var mut passed = true;
+
+    let manager = MigrationManager();
+
+    // Add migrations
+    let m1 = Migration(1, "create_users_table",
+        "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)",
+        "DROP TABLE users");
+    let m2 = Migration(2, "add_email_to_users",
+        "ALTER TABLE users ADD COLUMN email TEXT",
+        "ALTER TABLE users DROP COLUMN email");
+    let m3 = Migration(3, "create_orders_table",
+        "CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER)",
+        "DROP TABLE orders");
+
+    manager.add_migration(m1);
+    manager.add_migration(m2);
+    manager.add_migration(m3);
+
+    if manager.get_migration_count() != 3 { passed = false; }
+    test_result("add_migrations", passed);
+
+    // Test get migration
+    passed = true;
+    let found = manager.get_migration(2);
+    if found == null { passed = false; }
+    if found.get_name() != "add_email_to_users" { passed = false; }
+    test_result("get_migration", passed);
+
+    // Test pending migrations
+    passed = true;
+    manager.set_current_version(0);
+    let pending = manager.get_pending_migrations();
+    if len(pending) != 3 { passed = false; }
+    test_result("pending_migrations", passed);
+
+    // Apply migration
+    passed = true;
+    if !manager.apply_migration(1) { passed = false; }
+    if manager.get_current_version() != 1 { passed = false; }
+    if len(manager.get_pending_migrations()) != 2 { passed = false; }
+    test_result("apply_migration", passed);
+
+    // Apply all
+    passed = true;
+    manager.apply_migration(2);
+    manager.apply_migration(3);
+    if manager.get_current_version() != 3 { passed = false; }
+    if len(manager.get_pending_migrations()) != 0 { passed = false; }
+    test_result("apply_all_migrations", passed);
+}
+
+// =============================================================================
+// SECTION 13: Constraint Violation Handling
+// =============================================================================
+
+class ConstraintViolation {
+    var type;
+    var message;
+    var column;
+    var value;
+
+    func init(t: string, msg: string) {
+        this.type = t;
+        this.message = msg;
+        this.column = "";
+        this.value = null;
+    }
+
+    func set_column(col: string) {
+        this.column = col;
+    }
+
+    func set_value(val: any) {
+        this.value = val;
+    }
+
+    func get_type() -> string {
+        return this.type;
+    }
+
+    func get_message() -> string {
+        return this.message;
+    }
+
+    func get_column() -> string {
+        return this.column;
+    }
+
+    func get_value() -> any {
+        return this.value;
+    }
+}
+
+class ConstraintValidator {
+    var constraints;
+
+    func init() {
+        this.constraints = [];
+    }
+
+    func add_not_null(column: string) {
+        push(this.constraints, {"type": "NOT_NULL", "column": column});
+    }
+
+    func add_unique(column: string) {
+        push(this.constraints, {"type": "UNIQUE", "column": column});
+    }
+
+    func add_check(column: string, expression: string) {
+        push(this.constraints, {"type": "CHECK", "column": column, "expression": expression});
+    }
+
+    func add_foreign_key(column: string, ref_table: string, ref_column: string) {
+        push(this.constraints, {
+            "type": "FOREIGN_KEY",
+            "column": column,
+            "ref_table": ref_table,
+            "ref_column": ref_column
+        });
+    }
+
+    func validate(data: {string: any}) -> [ConstraintViolation] {
+        var mut violations = [];
+        var mut i = 0;
+        while i < len(this.constraints) {
+            let constraint = this.constraints[i];
+            let col = constraint["column"];
+
+            if constraint["type"] == "NOT_NULL" {
+                if data[col] == null {
+                    let v = ConstraintViolation("NOT_NULL", "Column " + col + " cannot be null");
+                    v.set_column(col);
+                    push(violations, v);
+                }
+            }
+
+            i = i + 1;
+        }
+        return violations;
+    }
+}
+
+func test_constraint_violations() {
+    var mut passed = true;
+
+    let validator = ConstraintValidator();
+
+    // Add constraints
+    validator.add_not_null("name");
+    validator.add_not_null("email");
+    validator.add_unique("email");
+
+    // Valid data
+    let valid_data = {"name": "Alice", "email": "alice@example.com"};
+    let violations1 = validator.validate(valid_data);
+    if len(violations1) != 0 { passed = false; }
+    test_result("valid_data", passed);
+
+    // NULL violation
+    passed = true;
+    let null_data = {"name": null, "email": "alice@example.com"};
+    let violations2 = validator.validate(null_data);
+    if len(violations2) != 1 { passed = false; }
+    if violations2[0].get_type() != "NOT_NULL" { passed = false; }
+    if violations2[0].get_column() != "name" { passed = false; }
+    test_result("not_null_violation", passed);
+
+    // Multiple violations
+    passed = true;
+    let multi_null_data = {"name": null, "email": null};
+    let violations3 = validator.validate(multi_null_data);
+    if len(violations3) != 2 { passed = false; }
+    test_result("multiple_violations", passed);
+}
+
+// =============================================================================
+// SECTION 14: Database URL / DSN Parsing
+// =============================================================================
+
+class DatabaseURL {
+    var scheme;
+    var host;
+    var port;
+    var database;
+    var username;
+    var password;
+
+    func init(url: string) {
+        this.scheme = "";
+        this.host = "";
+        this.port = 0;
+        this.database = "";
+        this.username = "";
+        this.password = "";
+
+        // Simple parsing
+        // Format: scheme://username:password@host:port/database
+        var mut remaining = url;
+
+        // Extract scheme
+        var mut idx = 0;
+        while idx < len(remaining) && substring(remaining, idx, idx + 1) != ":" {
+            idx = idx + 1;
+        }
+        if idx < len(remaining) {
+            this.scheme = substring(remaining, 0, idx);
+            remaining = substring(remaining, idx + 3, len(remaining)); // Skip ://
+        }
+
+        // Extract username:password@
+        idx = 0;
+        while idx < len(remaining) && substring(remaining, idx, idx + 1) != "@" {
+            idx = idx + 1;
+        }
+        if idx < len(remaining) {
+            let auth = substring(remaining, 0, idx);
+            remaining = substring(remaining, idx + 1, len(remaining));
+
+            let colon_idx = 0;
+            var mut found = false;
+            while colon_idx < len(auth) && !found {
+                if substring(auth, colon_idx, colon_idx + 1) == ":" {
+                    found = true;
+                } else {
+                    colon_idx = colon_idx + 1;
+                }
+            }
+            if found {
+                this.username = substring(auth, 0, colon_idx);
+                this.password = substring(auth, colon_idx + 1, len(auth));
+            } else {
+                this.username = auth;
+            }
+        }
+
+        // Extract host:port
+        idx = 0;
+        while idx < len(remaining) && substring(remaining, idx, idx + 1) != ":" && substring(remaining, idx, idx + 1) != "/" {
+            idx = idx + 1;
+        }
+        this.host = substring(remaining, 0, idx);
+        remaining = substring(remaining, idx, len(remaining));
+
+        // Extract port
+        if len(remaining) > 0 && substring(remaining, 0, 1) == ":" {
+            remaining = substring(remaining, 1, len(remaining));
+            idx = 0;
+            while idx < len(remaining) && substring(remaining, idx, idx + 1) != "/" {
+                idx = idx + 1;
+            }
+            this.port = to_int(substring(remaining, 0, idx));
+            remaining = substring(remaining, idx, len(remaining));
+        }
+
+        // Extract database
+        if len(remaining) > 0 && substring(remaining, 0, 1) == "/" {
+            this.database = substring(remaining, 1, len(remaining));
+        }
+    }
+
+    func get_scheme() -> string {
+        return this.scheme;
+    }
+
+    func get_host() -> string {
+        return this.host;
+    }
+
+    func get_port() -> int {
+        return this.port;
+    }
+
+    func get_database() -> string {
+        return this.database;
+    }
+
+    func get_username() -> string {
+        return this.username;
+    }
+
+    func get_password() -> string {
+        return this.password;
+    }
+}
+
+func test_database_url_parsing() {
+    var mut passed = true;
+
+    // Test SQLite URL
+    let sqlite_url = DatabaseURL("sqlite:///mydb.db");
+    if sqlite_url.get_scheme() != "sqlite" { passed = false; }
+    if sqlite_url.get_database() != "mydb.db" { passed = false; }
+    test_result("sqlite_url_parsing", passed);
+
+    // Test PostgreSQL URL
+    passed = true;
+    let postgres_url = DatabaseURL("postgresql://user:pass@localhost:5432/mydb");
+    if postgres_url.get_scheme() != "postgresql" { passed = false; }
+    if postgres_url.get_host() != "localhost" { passed = false; }
+    if postgres_url.get_port() != 5432 { passed = false; }
+    if postgres_url.get_database() != "mydb" { passed = false; }
+    if postgres_url.get_username() != "user" { passed = false; }
+    if postgres_url.get_password() != "pass" { passed = false; }
+    test_result("postgres_url_parsing", passed);
+
+    // Test MySQL URL
+    passed = true;
+    let mysql_url = DatabaseURL("mysql://admin:secret@mysql.example.com:3306/production");
+    if mysql_url.get_scheme() != "mysql" { passed = false; }
+    if mysql_url.get_host() != "mysql.example.com" { passed = false; }
+    if mysql_url.get_port() != 3306 { passed = false; }
+    if mysql_url.get_database() != "production" { passed = false; }
+    test_result("mysql_url_parsing", passed);
+}
+
+// =============================================================================
+// MAIN
+// =============================================================================
+
+func main() {
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  WCLANG DATABASE OPERATIONS TEST SUITE                   ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+
+    test_sqlite_connection();
+    test_crud_operations();
+    test_prepared_statements();
+    test_transaction_handling();
+    test_query_builder();
+    test_orm_mapping();
+    test_batch_inserts();
+    test_pagination();
+    test_join_queries();
+    test_aggregate_functions();
+    test_index_management();
+    test_schema_migrations();
+    test_constraint_violations();
+    test_database_url_parsing();
+
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  ALL DATABASE TESTS PASSED!                             ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+}

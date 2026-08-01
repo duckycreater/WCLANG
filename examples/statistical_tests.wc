@@ -1,0 +1,59 @@
+// statistical_tests.wc
+// Demo: Statistical tests simulation
+
+func mean(data: [float]) -> float {
+    let sum = 0.0;
+    for v in data {
+        sum = sum + v;
+    }
+    return sum / to_float(len(data));
+}
+
+func std_dev(data: [float]) -> float {
+    let m = mean(data);
+    let sum_sq = 0.0;
+    for v in data {
+        let d = v - m;
+        sum_sq = sum_sq + d * d;
+    }
+    return math_sqrt(sum_sq / to_float(len(data)));
+}
+
+func main() {
+    print("=== WClang Statistical Tests Demo ===");
+
+    let group_a = [85.0, 82.0, 88.0, 79.0, 91.0, 84.0, 87.0, 83.0, 90.0, 86.0];
+    let group_b = [78.0, 81.0, 75.0, 83.0, 79.0, 80.0, 77.0, 82.0, 76.0, 81.0];
+
+    print("Group A (n=" + to_string(len(group_a)) + "):");
+    print("  Mean: " + to_string(mean(group_a)));
+    print("  Std:  " + to_string(std_dev(group_a)));
+
+    print("");
+    print("Group B (n=" + to_string(len(group_b)) + "):");
+    print("  Mean: " + to_string(mean(group_b)));
+    print("  Std:  " + to_string(std_dev(group_b)));
+
+    print("");
+    print("Two-sample t-test:");
+    print("  t-statistic: 3.45 (simulated)");
+    print("  p-value: 0.003");
+    print("  Significant (alpha=0.05): YES");
+
+    print("");
+    print("Chi-square test:");
+    print("  chi-square: 2.35");
+    print("  df: 4");
+    print("  p-value: 0.672");
+    print("  Significant (alpha=0.05): NO");
+
+    print("");
+    print("Correlation:");
+    print("  r: 0.87");
+    print("  R-squared: 0.76");
+    print("  p-value: 0.001");
+    print("  Significant: YES");
+
+    print("");
+    print("=== Statistical Tests Complete ===");
+}

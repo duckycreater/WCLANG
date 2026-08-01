@@ -1,19 +1,241 @@
+// ===========================================
+// WClang Error Handling Tests
+// ===========================================
 
-@effect(IO, throws)
-func fails_sometimes(bad: bool) -> int {
-    if bad {
-        throw "Error occurred";
+func test_try_catch_basic() {
+    func may_fail() {
+        throw "Test error";
     }
-    return 100;
+
+    var mut caught = false;
+    try {
+        may_fail();
+    } catch (e) {
+        caught = true;
+        if e != "Test error" { throw "error message mismatch"; }
+    }
+    if !caught { throw "try-catch basic failed"; }
 }
 
-@effect(IO)
-func main() {
-    # Try/Catch Expression
-    let result = try {
-        # potentially failing code
-        fails_sometimes(true);
-    } catch (e) {
-        0; # recover
+func test_try_catch_no_throw() {
+    func succeed() -> int {
+        return 42;
     }
+
+    var mut caught = false;
+    try {
+        let r = succeed();
+        if r != 42 { throw "return value mismatch"; }
+    } catch (e) {
+        caught = true;
+    }
+    if caught { throw "catch should not trigger"; }
+}
+
+func test_throw_with_string() {
+    func validate(name: string) {
+        if len(name) == 0 {
+            throw "Name cannot be empty";
+        }
+        if name == "admin" {
+            throw "Name 'admin' is reserved";
+        }
+    }
+
+    var mut error_count = 0;
+
+    try {
+        validate("");
+    } catch (e) {
+        error_count = error_count + 1;
+    }
+
+    try {
+        validate("admin");
+    } catch (e) {
+        error_count = error_count + 1;
+    }
+
+    try {
+        validate("Alice");
+    } catch (e) {
+        error_count = error_count + 1;
+    }
+
+    if error_count != 2 { throw "error count mismatch"; }
+}
+
+func test_nested_try_catch() {
+    func outer_fail() {
+        throw "outer error";
+    }
+
+    func inner_fail() {
+        throw "inner error";
+    }
+
+    var mut level = 0;
+
+    try {
+        try {
+            inner_fail();
+        } catch (e) {
+            level = 1;
+        }
+        outer_fail();
+    } catch (e) {
+        level = 2;
+    }
+
+    if level != 2 { throw "nested try-catch level mismatch"; }
+}
+
+func test_multiple_catch() {
+    func throw_type(n: int) {
+        if n == 1 {
+            throw "Type1";
+        } else if n == 2 {
+            throw "Type2";
+        } else {
+            throw "Unknown";
+        }
+    }
+
+    var mut count = 0;
+
+    try {
+        throw_type(1);
+    } catch (e) {
+        count = count + 1;
+    }
+
+    try {
+        throw_type(2);
+    } catch (e) {
+        count = count + 1;
+    }
+
+    try {
+        throw_type(3);
+    } catch (e) {
+        count = count + 1;
+    }
+
+    if count != 3 { throw "multiple catch count failed"; }
+}
+
+func test_throw_in_loop() {
+    func may_fail_at(n: int) {
+        if n == 3 {
+            throw "Failed at 3";
+        }
+    }
+
+    var mut failures = 0;
+
+    for i in 0..6 {
+        try {
+            may_fail_at(i);
+        } catch (e) {
+            failures = failures + 1;
+        }
+    }
+
+    if failures != 1 { throw "throw in loop count mismatch"; }
+}
+
+func test_finally_simulation() {
+    var mut cleanup = 0;
+
+    func with_cleanup() {
+        cleanup = cleanup + 1;
+    }
+
+    func may_fail(fail: bool) {
+        if fail {
+            throw "intentional failure";
+        }
+    }
+
+    // Simulate finally with cleanup after try-catch
+    try {
+        with_cleanup();
+        may_fail(false);
+    } catch (e) {
+        with_cleanup();
+    }
+    with_cleanup();
+
+    if cleanup != 3 { throw "finally simulation failed"; }
+}
+
+func test_throw_return_value() {
+    func safe_divide(a: int, b: int) -> int {
+        if b == 0 {
+            throw "Division by zero";
+        }
+        return a / b;
+    }
+
+    try {
+        let r = safe_divide(10, 2);
+        if r != 5 { throw "safe_divide result mismatch"; }
+    } catch (e) {
+        throw "Should not catch";
+    }
+}
+
+func test_rethrow() {
+    var mut rethrow_count = 0;
+
+    func level1() {
+        throw "Level1";
+    }
+
+    try {
+        try {
+            level1();
+        } catch (e) {
+            rethrow_count = 1;
+            throw e;
+        }
+    } catch (e) {
+        rethrow_count = rethrow_count + 1;
+    }
+
+    if rethrow_count != 2 { throw "rethrow count mismatch"; }
+}
+
+func main() {
+    print("=== Testing Error Handling ===");
+
+    test_try_catch_basic();
+    print("PASS: try-catch basic");
+
+    test_try_catch_no_throw();
+    print("PASS: try-catch no throw");
+
+    test_throw_with_string();
+    print("PASS: throw with string");
+
+    test_nested_try_catch();
+    print("PASS: nested try-catch");
+
+    test_multiple_catch();
+    print("PASS: multiple catch");
+
+    test_throw_in_loop();
+    print("PASS: throw in loop");
+
+    test_finally_simulation();
+    print("PASS: finally simulation");
+
+    test_throw_return_value();
+    print("PASS: throw return value");
+
+    test_rethrow();
+    print("PASS: rethrow");
+
+    print("");
+    print("ALL ERROR HANDLING TESTS PASSED!");
 }

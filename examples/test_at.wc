@@ -1,3 +1,8 @@
+// @ operator: matrix multiplication between tensors
+// test_at.wc — intentional failure: @ between non-tensors
+
 func main() {
+    // This intentionally fails: @ only works between tensors
     let a = 1 @ 2;
+    print(a);
 }

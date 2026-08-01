@@ -1,164 +1,277 @@
 // src/backend/llvm/types.rs
-use inkwell::context::Context;
-use inkwell::types::{BasicTypeEnum, StructType, BasicType};
-use inkwell::AddressSpace;
+//! LLVM Type System
+//! 
+//! This module provides type mapping between WClang and LLVM types.
+
 use std::collections::HashMap;
 
-use crate::backend::ast_nodes::WCType;
-
-/// TypeLowerer handles lowering WCType -> LLVM BasicTypeEnum/StructType.
-/// It keeps a registry of declared struct types so we can forward-declare (opaque)
-/// and later define fields (necessary for recursive structs).
-pub struct TypeLowerer<'ctx> {
-    context: &'ctx Context,
-    // map struct name -> LLVM StructType (opaque or defined)
-    struct_types: HashMap<String, StructType<'ctx>>,
-    // map struct name -> fields (name, type) in order
-    struct_fields: HashMap<String, Vec<(String, WCType)>>,
+/// LLVM type representation
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LlvmType {
+    Void,
+    I1,    // Boolean
+    I8,    // Byte
+    I16,   // Half
+    I32,   // Word
+    I64,   // Double word
+    F16,   // Half precision float
+    F32,   // Single precision float
+    F64,   // Double precision float
+    Ptr(Box<LlvmType>),      // Pointer
+    Array(Box<LlvmType>, usize),  // Fixed size array
+    Vector(Box<LlvmType>, usize), // SIMD vector
+    Struct(Vec<LlvmType>),   // Structure
+    Func(Box<LlvmType>, Vec<LlvmType>), // Function
 }
 
-impl<'ctx> TypeLowerer<'ctx> {
-    /// Create a new TypeLowerer tied to an LLVM context.
-    pub fn new(context: &'ctx Context) -> Self {
-        Self {
-            context,
-            struct_types: HashMap::new(),
-            struct_fields: HashMap::new(),
+impl LlvmType {
+    /// Get the LLVM type name
+    pub fn name(&self) -> String {
+        match self {
+            LlvmType::Void => "void".to_string(),
+            LlvmType::I1 => "i1".to_string(),
+            LlvmType::I8 => "i8".to_string(),
+            LlvmType::I16 => "i16".to_string(),
+            LlvmType::I32 => "i32".to_string(),
+            LlvmType::I64 => "i64".to_string(),
+            LlvmType::F16 => "half".to_string(),
+            LlvmType::F32 => "float".to_string(),
+            LlvmType::F64 => "double".to_string(),
+            LlvmType::Ptr(inner) => format!("{}*", inner.name()),
+            LlvmType::Array(inner, size) => format!("[{} x {}]", size, inner.name()),
+            LlvmType::Vector(inner, size) => format!("<{} x {}>", size, inner.name()),
+            LlvmType::Struct(fields) => {
+                let field_names: Vec<String> = fields.iter().map(|f| f.name()).collect();
+                format!("{{ {} }}", field_names.join(", "))
+            }
+            LlvmType::Func(ret, params) => {
+                let param_names: Vec<String> = params.iter().map(|f| f.name()).collect();
+                format!("{} ({})*", ret.name(), param_names.join(", "))
+            }
         }
     }
 
-    // ---------------------------------------------------------
-    // Lower a WCType that must be representable as a BasicTypeEnum.
-    // For `void` callers should use `lower_return` instead.
-    // ---------------------------------------------------------
-    pub fn lower(&self, t: &WCType) -> BasicTypeEnum<'ctx> {
-        match t {
-            WCType::Int => self.context.i64_type().into(),
-            WCType::Float => self.context.f64_type().into(),
-            WCType::Bool => self.context.bool_type().into(),
-            WCType::String => {
-                self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
-            }
-            WCType::Array(_) => {
-                self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
-            }
-            WCType::Struct(name, _args) => {
-                // If struct was registered -> use pointer to struct (heap/stack representation).
-                // We'll represent structures at codegen as i8* (opaque pointer) OR
-                // we could use the actual StructType if defined. For now use pointer to struct if exists.
-                if let Some(st) = self.struct_types.get(name) {
-                    st.ptr_type(AddressSpace::from(0)).into()
-                } else {
-                    // As a fallback, create an opaque struct type and return pointer to it
-                    let st = self.context.opaque_struct_type(name.as_str());
-                    // We don't insert into the map here to avoid inconsistent define order.
-                    // But inserting can be useful; insert now so future references reuse it.
-                    // NOTE: safe to insert because name is unique.
-                    // (Use interior mutability: here self is &self so cannot mutate; thus we must
-                    //  assume register_struct_decl will be called earlier). To avoid panics,
-                    //  create an ad-hoc pointer type (i8*) as a safe fallback.
-                    self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
+    /// Get the size in bytes (if known)
+    pub fn size_bytes(&self) -> Option<usize> {
+        match self {
+            LlvmType::Void => Some(0),
+            LlvmType::I1 => Some(1),
+            LlvmType::I8 => Some(1),
+            LlvmType::I16 => Some(2),
+            LlvmType::I32 => Some(4),
+            LlvmType::I64 => Some(8),
+            LlvmType::F16 => Some(2),
+            LlvmType::F32 => Some(4),
+            LlvmType::F64 => Some(8),
+            LlvmType::Ptr(_) => Some(8), // 64-bit pointer
+            LlvmType::Array(inner, size) => inner.size_bytes().map(|s| s * size),
+            LlvmType::Vector(inner, size) => inner.size_bytes().map(|s| s * size),
+            LlvmType::Struct(fields) => {
+                let mut total: Option<usize> = Some(0);
+                for f in fields {
+                    match (total, f.size_bytes()) {
+                        (Some(acc), Some(s)) => total = Some(acc + s),
+                        _ => {
+                            total = None;
+                            break;
+                        }
+                    }
                 }
+                total
             }
-            WCType::Class(_name, _args) => {
-                self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
-            }
-            WCType::Optional(inner) => {
-                let _ = inner;
-                self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
-            }
-            WCType::Map(_, _) => {
-                self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
-            }
-            WCType::Any => {
-                self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
-            }
-            WCType::Null => {
-                self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
-            }
-            WCType::Func { params: _, return_type: _ } => {
-                self.context.i8_type().ptr_type(AddressSpace::from(0)).into()
-            }
-            WCType::Generic(name) => {
-                panic!("Generic type `{}` must be monomorphized before codegen", name);
-            }
-            WCType::Void => {
-                // Void is not a BasicTypeEnum; caller should use lower_return
-                panic!("Use lower_return for possibly-void return types");
-            }
+            LlvmType::Func(_, _) => Some(8), // Function pointer
         }
     }
 
-    // ---------------------------------------------------------
-    // Lower return type: returns None for void, Some(BasicTypeEnum) otherwise
-    // ---------------------------------------------------------
-    pub fn lower_return(&self, t: &WCType) -> Option<BasicTypeEnum<'ctx>> {
-        match t {
-            WCType::Void => None,
-            _ => Some(self.lower(t)),
+    /// Check if type is an integer
+    pub fn is_integer(&self) -> bool {
+        matches!(self, LlvmType::I1 | LlvmType::I8 | LlvmType::I16 | LlvmType::I32 | LlvmType::I64)
+    }
+
+    /// Check if type is a floating point
+    pub fn is_float(&self) -> bool {
+        matches!(self, LlvmType::F16 | LlvmType::F32 | LlvmType::F64)
+    }
+
+    /// Check if type is a pointer
+    pub fn is_pointer(&self) -> bool {
+        matches!(self, LlvmType::Ptr(_))
+    }
+
+    /// Check if type is aggregate
+    pub fn is_aggregate(&self) -> bool {
+        matches!(self, LlvmType::Array(_, _) | LlvmType::Struct(_) | LlvmType::Vector(_, _))
+    }
+
+    /// Get the pointer type
+    pub fn ptr_type(&self) -> LlvmType {
+        LlvmType::Ptr(Box::new(self.clone()))
+    }
+
+    /// Get element type for pointer/array
+    pub fn element_type(&self) -> Option<LlvmType> {
+        match self {
+            LlvmType::Ptr(inner) => Some(*inner.clone()),
+            LlvmType::Array(inner, _) => Some(*inner.clone()),
+            _ => None,
+        }
+    }
+}
+
+/// Type context for managing named types
+pub struct TypeContext {
+    named_types: HashMap<String, LlvmType>,
+}
+
+impl TypeContext {
+    /// Create a new type context
+    pub fn new() -> Self {
+        TypeContext {
+            named_types: HashMap::new(),
         }
     }
 
-    // ---------------------------------------------------------
-    // Register a struct declaration (forward-declare opaque struct)
-    // Call this in the first pass when seeing `struct Name { ... }`.
-    // ---------------------------------------------------------
-    pub fn register_struct_decl(&mut self, name: &str) {
-        if self.struct_types.contains_key(name) {
-            // already declared
-            return;
+    /// Create a new type context with common types
+    pub fn with_primitives() -> Self {
+        let mut ctx = Self::new();
+        ctx.named_types.insert("i8".to_string(), LlvmType::I8);
+        ctx.named_types.insert("i16".to_string(), LlvmType::I16);
+        ctx.named_types.insert("i32".to_string(), LlvmType::I32);
+        ctx.named_types.insert("i64".to_string(), LlvmType::I64);
+        ctx.named_types.insert("f32".to_string(), LlvmType::F32);
+        ctx.named_types.insert("f64".to_string(), LlvmType::F64);
+        ctx.named_types.insert("bool".to_string(), LlvmType::I1);
+        ctx.named_types.insert("void".to_string(), LlvmType::Void);
+        ctx
+    }
+
+    /// Create a struct type
+    pub fn create_struct(&mut self, name: &str, fields: Vec<LlvmType>) {
+        let struct_type = LlvmType::Struct(fields);
+        self.named_types.insert(name.to_string(), struct_type);
+    }
+
+    /// Get a named type
+    pub fn get_type(&self, name: &str) -> Option<&LlvmType> {
+        self.named_types.get(name)
+    }
+
+    /// Create a function type
+    pub fn create_func(&self, ret: LlvmType, params: Vec<LlvmType>) -> LlvmType {
+        LlvmType::Func(Box::new(ret), params)
+    }
+}
+
+impl Default for TypeContext {
+    fn default() -> Self {
+        Self::with_primitives()
+    }
+}
+
+/// WClang type to LLVM type mapping
+pub struct TypeMapper;
+
+impl TypeMapper {
+    /// Map WClang type name to LLVM type
+    pub fn map(type_name: &str) -> LlvmType {
+        match type_name.to_lowercase().as_str() {
+            "i8" | "byte" | "u8" | "char" => LlvmType::I8,
+            "i16" | "short" | "u16" => LlvmType::I16,
+            "i32" | "int" | "u32" => LlvmType::I32,
+            "i64" | "long" | "u64" | "usize" => LlvmType::I64,
+            "f16" | "half" => LlvmType::F16,
+            "f32" | "float" => LlvmType::F32,
+            "f64" | "double" => LlvmType::F64,
+            "bool" => LlvmType::I1,
+            "void" => LlvmType::Void,
+            "string" => LlvmType::Ptr(Box::new(LlvmType::I8)),
+            _ => LlvmType::Ptr(Box::new(LlvmType::I8)), // Default to pointer
         }
-        let st = self.context.opaque_struct_type(name);
-        self.struct_types.insert(name.to_string(), st);
     }
 
-    // ---------------------------------------------------------
-    // Define struct fields (after all field types are known).
-    // `fields` is Vec<(field_name, WCType)> but we only need types for lowering.
-    // This finalizes an opaque struct type created earlier.
-    // ---------------------------------------------------------
-    pub fn define_struct_fields(&mut self, name: &str, fields: &Vec<(String, WCType)>) {
-        // ensure struct was forward-declared
-        if !self.struct_types.contains_key(name) {
-            // If not registered, create opaque first
-            let st = self.context.opaque_struct_type(name);
-            self.struct_types.insert(name.to_string(), st);
+    /// Get default integer type
+    pub fn default_int() -> LlvmType {
+        LlvmType::I32
+    }
+
+    /// Get default float type
+    pub fn default_float() -> LlvmType {
+        LlvmType::F64
+    }
+
+    /// Get pointer size type
+    pub fn pointer_size() -> LlvmType {
+        LlvmType::I64
+    }
+
+    /// Get size type (for array indices, etc.)
+    pub fn size_type() -> LlvmType {
+        LlvmType::I64
+    }
+}
+
+/// ABI type classification
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AbiType {
+    Integer,
+    Float,
+    Pointer,
+    Aggregate,
+    Memory,
+}
+
+impl LlvmType {
+    /// Get ABI type classification
+    pub fn abi_class(&self) -> AbiType {
+        match self {
+            LlvmType::I1 | LlvmType::I8 | LlvmType::I16 | LlvmType::I32 | LlvmType::I64 => AbiType::Integer,
+            LlvmType::F16 | LlvmType::F32 | LlvmType::F64 => AbiType::Float,
+            LlvmType::Ptr(_) => AbiType::Pointer,
+            LlvmType::Array(_, _) | LlvmType::Struct(_) => AbiType::Aggregate,
+            LlvmType::Vector(_, _) => AbiType::Integer, // Treated as integer for ABI
+            LlvmType::Void | LlvmType::Func(_, _) => AbiType::Memory,
         }
+    }
+}
 
-        // Now set body types
-        let st = self.struct_types.get(name).expect("struct must exist");
-        let mut llvm_field_types: Vec<BasicTypeEnum> = Vec::with_capacity(fields.len());
-        for (_fname, ftype) in fields.iter() {
-            match ftype {
-                WCType::Void => panic!("field cannot be void"),
-                WCType::Generic(g) => panic!("struct field uses Generic `{}`: monomorphize first", g),
-                other => {
-                    let b = self.lower(other);
-                    llvm_field_types.push(b);
-                }
-            }
-        }
-        st.set_body(&llvm_field_types, false);
-        self.struct_fields.insert(name.to_string(), fields.clone());
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_llvm_type_name() {
+        assert_eq!(LlvmType::I32.name(), "i32");
+        assert_eq!(LlvmType::F64.name(), "double");
+        assert_eq!(LlvmType::Ptr(Box::new(LlvmType::I8)).name(), "i8*");
     }
 
-    // ---------------------------------------------------------
-    // Optionally provide a convenience to get the StructType (if needed)
-    // ---------------------------------------------------------
-    pub fn get_struct_type(&self, name: &str) -> Option<StructType<'ctx>> {
-        self.struct_types.get(name).cloned()
+    #[test]
+    fn test_llvm_type_size() {
+        assert_eq!(LlvmType::I32.size_bytes(), Some(4));
+        assert_eq!(LlvmType::F64.size_bytes(), Some(8));
+        assert_eq!(LlvmType::Array(Box::new(LlvmType::I32), 10).size_bytes(), Some(40));
     }
 
-    pub fn get_field_index(&self, name: &str, field: &str) -> Option<u32> {
-        self.struct_fields.get(name).and_then(|fs| {
-            fs.iter().position(|(n, _)| n == field).map(|i| i as u32)
-        })
+    #[test]
+    fn test_type_context() {
+        let mut ctx = TypeContext::new();
+        ctx.create_struct("Point", vec![LlvmType::F64, LlvmType::F64]);
+        
+        let point = ctx.get_type("Point").unwrap();
+        assert!(matches!(point, LlvmType::Struct(_)));
     }
 
-    /// Get lowered LLVM type for a struct field by index
-    pub fn get_field_type(&self, name: &str, index: u32) -> Option<BasicTypeEnum<'ctx>> {
-        self.struct_fields.get(name).and_then(|fs| {
-            fs.get(index as usize).map(|(_, t)| self.lower(t))
-        })
+    #[test]
+    fn test_type_mapper() {
+        assert!(matches!(TypeMapper::map("i32"), LlvmType::I32));
+        assert!(matches!(TypeMapper::map("float"), LlvmType::F32));
+        assert!(matches!(TypeMapper::map("bool"), LlvmType::I1));
+    }
+
+    #[test]
+    fn test_abi_class() {
+        assert_eq!(LlvmType::I32.abi_class(), AbiType::Integer);
+        assert_eq!(LlvmType::F64.abi_class(), AbiType::Float);
+        assert_eq!(LlvmType::Ptr(Box::new(LlvmType::I8)).abi_class(), AbiType::Pointer);
     }
 }

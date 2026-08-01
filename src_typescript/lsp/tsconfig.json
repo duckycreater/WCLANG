@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../dist/lsp",
+    "rootDir": ".",
+    "composite": true,
+    "tsBuildInfoFile": "../.tsbuildinfo/lsp"
+  },
+  "include": [
+    "*.ts",
+    "**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

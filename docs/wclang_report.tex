@@ -2,7 +2,7 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[english]{babel}
+\usepackage[vietnamese]{babel}
 \usepackage{amsmath, amsthm, amssymb}
 \usepackage{graphicx}
 \usepackage{fancyhdr}
@@ -10,37 +10,48 @@
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{tabularx}
+\usepackage{booktabs}
 
 \geometry{
     a4paper,
     total={170mm,257mm},
     left=20mm,
+    right=20mm,
     top=20mm,
+    bottom=20mm,
 }
 
-% Code highlighting setup
+\definecolor{wcbg}{rgb}{0.96,0.96,0.98}
+\definecolor{wckeyword}{rgb}{0.13,0.13,0.8}
+\definecolor{wccomment}{rgb}{0.25,0.5,0.35}
+\definecolor{wcstring}{rgb}{0.8,0.3,0.1}
+
 \lstdefinestyle{wcstyle}{
-    backgroundcolor=\color{black!5},   
-    commentstyle=\color{green!50!black},
-    keywordstyle=\color{blue}\bfseries,
+    backgroundcolor=\color{wcbg},
+    commentstyle=\color{wccomment}\itshape,
+    keywordstyle=\color{wckeyword}\bfseries,
     numberstyle=\tiny\color{gray},
-    stringstyle=\color{orange},
+    stringstyle=\color{wcstring},
     basicstyle=\ttfamily\small,
-    breakatwhitespace=false,         
-    breaklines=true,                 
-    captionpos=b,                    
-    keepspaces=true,                 
-    numbers=left,                    
-    numbersep=5pt,                  
-    showspaces=false,                
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
     showstringspaces=false,
-    showtabs=false,                  
-    tabsize=4
+    showtabs=false,
+    tabsize=4,
+    morekeywords={let, var, const, fn, func, init, self, return, if, else, while, for, in, match, class, extends, enum, trait, impl, async, await, spawn, move, borrow, defer, unsafe, try, catch, throw, panic, signal, effect, server, route, tensor, html, true, false, null, import, from, use, export, static, pub, priv, new, type, where, channel, websocket, sandbox, capability, print, println, input}
 }
 \lstset{style=wcstyle}
 
-\title{\textbf{WClang: A Memory-Safe, Agentic Diagnostic Compiler \\ with Explainable Rule Trace Proofs}}
-\author{\textbf{Compiler Architecture Report} \\ Developed by duckycreator}
+\title{\textbf{Báo Cáo Kỹ Thuật: Ngôn Ngữ \& Trình Biên Dịch WClang \\ Hệ Thống An Toàn Bộ Nhớ Giải Nghĩa \& Trợ Lý AI Tự Sửa Lỗi}}
+\author{\textbf{Phát triển bởi: duckycreator}}
 \date{\today}
 
 \begin{document}
@@ -48,101 +59,316 @@
 \maketitle
 
 \begin{abstract}
-WClang is a modern, statically analyzed programming language and compiler toolchain built entirely from scratch in Rust. It introduces an S-Grade \textit{Explainable Memory Safety Engine (EMSE)}, a formal proof system ensuring memory isolation at compile time without requiring a garbage collector. Furthermore, WClang incorporates a custom Native AST-Interpreter for zero-dependency execution and an Agentic Assistant mechanism to provide fully automated, AI-driven syntax and logic fault resolutions. This report details the architectural design, the formal logic systems, and the user manual for the WClang unified development environment.
+WClang là một hệ sinh thái ngôn ngữ lập trình và trình biên dịch hiện đại được xây dựng hoàn toàn từ đầu bằng Rust. Báo cáo này trình bày chi tiết về kiến trúc lõi của WClang, bao gồm Công cơ An toàn Bộ nhớ Giải Nghĩa (Explainable Memory Safety Engine --- EMSE) giúp loại bỏ Garbage Collector thông qua chứng minh hình thức tĩnh. Ngoài ra, WClang tiên phong tích hợp native Trợ lý AI (LLM Auto-Fixer), hệ thống Thị giác Máy tính (Computer Vision), Máy chủ Web, Xử lý Dữ liệu (DataFrame), và lập trình Phản ứng (Reactive). Đây là một giải pháp toàn diện, định nghĩa lại ranh giới của các ngôn ngữ lập trình hệ thống thế hệ mới.
 \end{abstract}
 
 \tableofcontents
 \newpage
 
-\section{Introduction and Design Philosophy}
-Building a compiler involves solving complex graph theory, logic proving, and syntax parsing challenges. Traditional compilers like GCC or standard LLVM frontends often yield cryptic error messages, especially concerning memory ownership (e.g., C++ Segfaults or Rust borrow checker failures). 
+\section{Giới Thiệu \& Triết Lý Cốt Lõi}
 
-WClang addresses this by establishing its core soul: \textbf{The Unity of Universal Syntax and Mathematical Correctness}. It does not merely "check for errors"; it enforces Three Mathematical Invariants (Axioms) at compile time.
-\begin{itemize}
-    \item \textbf{A Deterministic EMSE}: Generates mathematically verifiable \textit{Safety Certificates} and isolated \textit{Counter-Examples}.
-    \item \textbf{Agentic Fixes}: Integrates deep semantic understanding to autocorrect syntax errors dynamically.
-    \item \textbf{Native Execution}: Implements an \textit{AST-Walking Interpreter} to execute backend logic natively without heavy LLVM C++ linking dependencies.
-\end{itemize}
+Các ngôn ngữ truyền thống thường bắt buộc lập trình viên phải đánh đổi giữa Tốc độ thực thi (C/C++) và Tính an toàn (Java/Python). WClang ra đời nhằm hợp nhất cả hai yếu tố này thông qua Triết lý: \textbf{Toán Học Giải Nghĩa (Explainable Formalism)}. WClang không đơn thuần báo lỗi cú pháp; hệ thống phân tích tĩnh của nó đóng vai trò như một cỗ máy chứng minh định lý. Bất cứ khi nào mã nguồn được biên dịch, nó phải tuân thủ nghiêm ngặt 3 Tiên Đề Toán Học Về Bộ Nhớ, nếu không, compiler sẽ từ chối biên dịch.
 
-\section{Core Architecture Pipeline}
-The WClang compiler is structured into four primary sequential layers:
-
-\subsection{Lexical Analysis (Lexer)}
-The Lexer tokenizes the raw source strings into a highly dense \texttt{Vec<Token>} stream. It handles strings, integers, floating points, dynamic keywords (\texttt{func}, \texttt{let}, \texttt{mut}, \texttt{struct}), and standard operators.
-
-\subsection{Syntactical Analysis (Parser)}
-A Recursive Descent Parser consumes the token stream to construct the Abstract Syntax Tree (AST). It supports advanced control flows, including generic instantiation, closures, and structural bindings.
-
-\subsection{Explainable Memory Safety Engine (EMSE)}
-The EMSE is the flagship feature of WClang, operating directly on the Control Flow Graph (CFG) derived from the AST. Instead of simple error strings, it produces structural Proofs.
-
-\subsubsection{The Three Formal Axioms}
-Memory safety in WClang acts under Strict Ownership and Alias rules:
+WClang tích hợp \textbf{7 trụ cột kiến trúc}:
 \begin{enumerate}
-    \item \textbf{Law of Exclusivity (AXIOM-1):} At any given CFG node, Memory state $S$ can have either exactly 1 Mutable reference or $N$ Shared references. Equation: $Active(Shared) \land Exclusive(Mutable) \Rightarrow \bot$
-    \item \textbf{Law of Move Semantics (AXIOM-2):} An entity $X$ can only have one Owner. Once moved, any subsequent Read/Write triggers a violation. Equation: $Moved(X) \land Use(X) \Rightarrow \bot$
-    \item \textbf{Law of Lifetime Bounds (AXIOM-3):} A borrow $B$ from $X$ cannot outlive the lexical scope of $X$. Equation: $Lifetime(B) \subseteq Lifetime(X)$
+    \item Systems Programming (Ownership, Borrowing, Unsafe)
+    \item Tensor Math \& AI (First-class tensors, NN layers, autograd)
+    \item Computer Vision (Native image processing, webcam, MJPEG)
+    \item Web Server DSL (Declarative HTTP, WebSocket)
+    \item Data Science (DataFrame, CSV, JSON, Statistics)
+    \item Functional Programming (Pipe operator, closures, pattern matching)
+    \item Reactive UI (Signals, Effects, HTML DSL)
 \end{enumerate}
 
-\subsubsection{The Error Diagnostic Contract (The 3T Principle)}
-When an Axiom is violated, WClang does not emit a generic syntax error. Instead, it issues a formalized \textit{Error Diagnostic Contract} fulfilling the 3T conditions:
+\section{Kiến Trúc Lõi Của Trình Biên Dịch}
+
+Quy trình biên dịch của WClang bao gồm 7 tầng (Layers) chạy tuần tự:
+
+\subsection{1. Bộ Phân Tích Từ Vựng (Lexer)}
+Quét chuỗi đầu vào và chuyển đổi thành luồng \texttt{Token} với độ nén cao. WClang hỗ trợ hơn 58 loại Token bao gồm keywords, operators, string literals, số, và comments. File: \texttt{src/frontend/lexer.rs} (khoảng 800 dòng).
+
+\subsection{2. Bộ Phân Tích Cú Pháp (Recursive Descent Parser)}
+Xây dựng Cây Cú Pháp Trừu Tượng (AST). WClang sử dụng thuật toán Pratt Parsing để tính toán chính xác độ ưu tiên của các toán tử phức tạp. Các file:
 \begin{itemize}
-    \item \textbf{Timeline:} The exact CFG Node intersection of the failure.
-    \item \textbf{Tracking State (Prior State):} The state of memory immediately before the violation occurred.
-    \item \textbf{The Broken Axiom:} The explicit Axiom formula that was breached.
+    \item \texttt{parser.rs} --- Entry point
+    \item \texttt{declarations.rs} --- fn, class, enum, trait, impl, import, server
+    \item \texttt{statements.rs} --- if, while, for, return, match, try, defer, unsafe
+    \item \texttt{expressions.rs} --- Binary, unary, call, lambda, await, spawn, tensor
+    \item \texttt{ast.rs} --- Enum definitions: Stmt (35+ variants), Expr (40+ variants)
 \end{itemize}
 
-When code is verified safe across all Axioms, it generates a \texttt{MemorySafetyCertificate}. If a violation occurs, the \texttt{CounterExample} struct traces the origin of the offending \textit{Borrow Interval} fulfilling the 3T Contact via a JSON LSP Artifact.
+Độ ưu tiên toán tử (từ thấp đến cao): Logical OR ($||$); Logical AND ($\& \&$); Equality (==, !=); Comparison (<, >, <=, >=); Range (..); Term (+, -); Factor (*, /, \%); Unary (!, -, \&, *); Call/Member ((), [], .).
 
-\subsection{Native AST Interpreter}
-To facilitate cross-platform execution (especially on localized Windows setups), the WClang binary \texttt{wclang} contains a high-performance interpreter that traverses the AST recursively via a mutable Environment block.
+\subsection{3. Type Checker (Hindley-Milner)}
+Hệ thống suy luận kiểu tự động với bidirectional checking. File: \texttt{src/frontend/type\_checker.rs}. Hỗ trợ 25+ WCType variants: Int, Float, String, Bool, Char, Void, Never, Array, Slice, Tensor, Map, Function, Class, Enum, Trait, Object, Optional, Result, Channel, Future, TypeVar.
 
-\newpage
+\subsection{4. Explainable Memory Safety Engine (EMSE)}
+Linh hồn của WClang. Thay vì dùng Garbage Collector (thu gom rác runtime gây chậm hệ thống), EMSE theo dõi mượn trả (Borrow Tracking) ngay lúc Compile thông qua Đồ thị CFG.
 
-\section{Code Examples and Proof Engine Demonstration}
+\begin{enumerate}
+    \item \textbf{Định Lý 1 (Exclusivity):} Không cho phép vừa có con trỏ ghi (\texttt{\&mut}) và con trỏ đọc (\texttt{\&}) trỏ vào cùng một vùng nhớ. Khóa ghi là độc quyền tuyệt đối.
+    $$ \forall b_1, b_2 \in B_{active} : (b_1.kind = Mut) \implies (b_2 = b_1 \lor b_1 \cap b_2 = \emptyset) $$
+    \item \textbf{Định Lý 2 (Move Semantics):} Khi quyền sở hữu (Ownership) của một biến bị \texttt{move}, mọi truy cập tiếp theo sẽ gây lỗi Use-After-Move.
+    $$ Move(X \to Y) \implies O_{state}(X) = \bot $$
+    \item \textbf{Định Lý 3 (Lifetime Bounds):} Một khoản mượn $B$ từ chủ thể $X$ không bao giờ được phép tồn tại lâu hơn chủ thể $X$.
+    $$ Lifetime(B) \subseteq Lifetime(X) $$
+    \item \textbf{Khế Ước 3T (Timeline --- Tracking State --- The Broken Axiom):} Báo cáo lỗi gồm: (1) Timeline --- Giao điểm CFG xảy ra xung đột; (2) Tracking State --- Trạng thái bộ nhớ trước đó; (3) The Broken Axiom --- Tiên đề bị vi phạm.
+\end{enumerate}
 
-\subsection{Safe Execution (Valid Code)}
-Writing a valid memory-safe block of code:
+Borrow Checker trong \texttt{src/ownership/borrow\_checker.rs} phát hiện 4 loại lỗi: Use-After-Move, Conflicting Borrow, Move-While-Borrowed, Double Mutable Borrow.
+
+Proof Engine trong \texttt{src/safety/proof\_engine.rs} sinh SafetyCertificate khi an toàn, CounterExample khi vi phạm.
+
+\subsection{5. IR Lowering}
+AST $\to$ SSA-style IR với CFG basic blocks. File: \texttt{src/midend/lowering.rs}. Mỗi basic block có IrInstruction (Load, Store, Branch, Jump, Call, Return, BinOp, TensorOp) và Terminator (JumpIf, Jump, Return, Panic).
+
+Control flow được hạ thấp:
+\begin{itemize}
+    \item \textbf{if/else} $\to$ then\_block + else\_block + merge\_block + CBr terminator
+    \item \textbf{while} $\to$ cond\_block + body\_block + exit\_block + back-edge
+    \item \textbf{for-in} $\to$ iterator protocol với loop blocks
+    \item \textbf{match} $\to$ switch table jumps
+\end{itemize}
+
+IR output dạng JSON (serializable với serde).
+
+\subsection{6. Backend Engines}
+\begin{tabular}{ll}
+    \toprule
+    \textbf{Backend} & \textbf{Mô tả} \\
+    \midrule
+    Tree-Walking Interpreter & src/backend/interpreter.rs (default execution) \\
+    JVM Bytecode & src/backend/jvm\_backend.rs \\
+    C Code Generator & src/backend/c\_codegen.rs \\
+    LLVM JIT & src/backend/llvm\_backend.rs (experimental) \\
+    WASM & src/backend/wasm\_backend.rs (experimental) \\
+    \bottomrule
+\end{tabular}
+
+\subsection{7. Native AST Interpreter}
+Môi trường thực thi phi máy ảo. File: \texttt{src/backend/interpreter.rs}. Two-pass execution: declarations phase rồi execution phase. Value enum: Int, Float, String, Bool, Array, Map, Tensor, Function, Class, Null.
+
+\section{Tính Năng Tích Hợp \& Built-In API (Thư Viện Chuẩn --- 150+ Functions)}
+
+WClang cung cấp 150+ hàm built-in native Rust, không cần package manager hay thư viện bên ngoài.
+
+\subsection{Tensor Math \& AI Module}
+
 \begin{lstlisting}[language=C]
-func main() {
-    let message = "Hello, World!";
-    let ref_msg = message; 
+// Tensor creation
+let x = tensor([[1.0, 2.0], [3.0, 4.0]]);
+let zeros = tensor_zeros(3, 4);
+let rand_mat = tensor_rand(64, 784);
 
-    print(message);
+// Matrix multiplication
+let z = x @ y.T;
+
+// Activation functions
+let a = relu(z);
+let b = sigmoid(z);
+let c = softmax(a);
+
+// Convolution
+let kernel = tensor([[-1.0, -1.0, -1.0], [-1.0, 8.0, -1.0], [-1.0, -1.0, -1.0]]);
+let edges = conv2d(image, kernel);
+let pooled = max_pool2d(edges, 2, 2);
+\end{lstlisting}
+
+Các activation functions: relu, sigmoid, tanh, softmax, gelu, silu, mish, leaky\_relu, elu. Neural network layers: Dense, Conv2D, MaxPool2D, AvgPool2D, BatchNorm2D, Dropout.
+
+Auto-differentiation: requires\_grad, backward(), grad access. Optimizers: SGD, Adam, RMSprop.
+
+\subsection{Module Thị Giác Máy Tính (Computer Vision)}
+
+Không cần cài OpenCV, WClang cung cấp Engine xử lý ảnh Native bằng Rust:
+
+\begin{lstlisting}[language=C]
+// Read and process images
+let img = img_read("photo.jpg");
+let resized = img_resize(img, 224, 224);
+let gray = img_grayscale(resized);
+let blurred = img_blur(gray, 5);
+let edges = img_edge_detect(blurred);
+img_write("edges.png", edges);
+
+// Webcam capture
+let frame = webcam_read(0);
+img_write("snapshot.png", frame);
+
+// MJPEG HTTP streaming @30 FPS
+let cam = webcam_stream(0);
+mjpeg_stream(8080, cam);
+
+// Face detection
+let faces = detect_faces("photo.jpg");
+\end{lstlisting}
+
+Hàm CV: img\_read, img\_write, img\_resize, img\_grayscale, img\_threshold, img\_blur, img\_flip, img\_crop, img\_rotate, img\_draw\_rect, img\_edge\_detect, img\_invert, img\_brightness, img\_contrast, img\_histogram, webcam\_read, webcam\_stream, webcam\_list, webcam\_save, mjpeg\_stream, detect\_faces, template\_match.
+
+Hỗ trợ định dạng: PNG, JPG, BMP, GIF, TIFF. MJPEG decode bằng Rust thuần (\texttt{image} crate). YUYV/NV12 decode theo ITU-R BT.601.
+
+\subsection{Module Xử Lý Dữ Liệu (Data Science)}
+
+\begin{lstlisting}[language=C]
+// CSV reading and filtering
+let data = csv_read("telemetry.csv");
+let filtered = df_filter(data, "cpu_load", ">", 90.0);
+let sorted = df_sort(filtered, "latency_ms", false);
+csv_write(sorted, "warnings.csv");
+
+// Statistics
+let mean = math_mean(values);
+let std = math_std(values);
+let min_val = math_min(values);
+let max_val = math_max(values);
+
+// Signal processing
+let fft_result = fft(data);
+let filtered_signal = low_pass_filter(signal, cutoff_freq);
+\end{lstlisting}
+
+DataFrame functions: csv\_read, csv\_write, df\_filter, df\_sort, df\_group, df\_select, df\_describe, df\_head, df\_tail. Statistics: math\_sum, math\_mean, math\_std, math\_min, math\_max, math\_sqrt, math\_pow, math\_abs, math\_log, math\_sin, math\_cos, math\_tan, math\_linspace, math\_random, math\_pi, math\_e, math\_floor, math\_ceil.
+
+JSON: json\_parse, json\_stringify, json\_read, json\_write.
+
+\subsection{Máy Chủ Web HTTP Native (Zero-Dependency Server DSL)}
+
+\begin{lstlisting}[language=C]
+server my_server {
+    port: 8080,
+
+    route GET /api/hello -> {
+        return json({ message: "Hello, World!" });
+    },
+
+    route POST /api/echo -> |req| {
+        return json({ received: req["body"] });
+    },
+
+    route GET /ws/chat -> websocket {
+        on_message: |ws, msg| {
+            ws.send("Echo: " ++ msg);
+        },
+    }
 }
 \end{lstlisting}
 
-When compiled with \texttt{wclang check --explain hello.wc}, the compiler grants a formal artifact:
-\begin{lstlisting}
-MemorySafetyCertificate {
-  function: main
-  ruleset: ownership_v1
-  variables:
-    data:
-      ownership: unique
-      borrows:
-        - mutable [1..4]
-        - shared [5..8]
-      proof: non-overlapping
+Async: async fn, await, spawn, channel, async\_create\_channel, async\_send, async\_recv, async\_try\_recv, async\_sleep, async\_timeout, async\_race, async\_all.
+
+HTTP: http\_get, http\_post, http\_put, http\_delete, request. WebSocket: websocket\_accept, ws\_recv, ws\_send, ws\_broadcast.
+
+Logging: log\_init, log\_trace, log\_debug, log\_info, log\_warn, log\_error, log\_set\_level.
+
+Redis: redis\_connect, redis\_set, redis\_get, redis\_hset, redis\_lpush, redis\_publish, redis\_subscribe.
+
+\section{Hệ Thống OOP, Trait, \& Lập Trình Hướng Đối Tượng}
+
+WClang hỗ trợ \texttt{class}, \texttt{enum}, \texttt{trait}, \texttt{impl}, \texttt{extends} hoàn chỉnh:
+
+\begin{lstlisting}[language=C]
+class Animal {
+    init(name: string) {
+        self.name = name;
+    }
+    fn speak(self) -> string {
+        return "...";
+    }
+}
+
+class Dog extends Animal {
+    init(name: string) {
+        super.init(name);
+    }
+    fn speak(self) -> string {
+        return self.name ++ " says: Woof!";
+    }
+}
+
+enum Shape {
+    Circle(radius: float),
+    Rectangle(width: float, height: float),
+}
+
+trait Drawable {
+    fn draw(self) -> string;
+}
+
+fn area(s: Shape) -> float {
+    match s {
+        Shape::Circle(r) => 3.14159 * r * r,
+        Shape::Rectangle(w, h) => w * h,
+    }
 }
 \end{lstlisting}
 
-\subsection{Interpreter Execution}
-The language supports immediate runtime execution via the global binary:
-\begin{lstlisting}[language=bash]
-wclang run hello.wc
-# Output: Hello, World!
-\end{lstlisting}
+Reactive programming: \texttt{signal}, \texttt{effect} cho Reactive UI (WIP).
 
-\section{VS Code Integration}
-The unified ecosystem also ships with a Visual Studio Code Extension under the publisher \textbf{duckycreator}. This provides:
+\section{Trợ Lý Sửa Lỗi Tự Động AI (Agentic LLM Auto-Fixer)}
+
+Đây là công nghệ tiên phong biến WClang thành IDE thông minh. File: \texttt{src/tools/agent.rs}.
+
+Cơ chế Auto-Fallback (Linh hoạt Trực tuyến \& Ngoại tuyến):
+
 \begin{itemize}
-    \item TextMate Grammar Syntax Highlighting (\texttt{.tmLanguage.json}).
-    \item Automatic Bracket matching and code closure heuristics.
-    \item Distributed via the \texttt{wclang-1.0.0.vsix} universal installer.
+    \item \textbf{Online (Groq API / Llama-3.3-70B):} WClang gửi AST lỗi lên đám mây. AI phân tích và trả về code hoàn thiện, tự động vá các biến thiếu hoặc ép kiểu sai.
+    \item \textbf{Offline (Heuristic Fallback):} Khi mất mạng, bộ 18 quy tắc Rule-Based cục bộ trong Compiler tiếp quản, sửa lỗi cú pháp cơ bản nhanh.
 \end{itemize}
 
-\section{Conclusion}
-The WClang project represents a profound shift in compiler diagnostic approaches. By elevating compiler errors from "Strings" to "Structured Mathematical Proofs" and infusing the toolchain with seamless Native Interpreters and AI logic, WClang establishes a highly-scalable, production-level frontend engineering standard.
+18 rule-based patterns: missing parentheses, missing braces, missing colons, incorrect indentation, missing commas, wrong token sequencing (let = x), unmatched delimiters, keywords as identifiers, missing type annotations, wrong enum syntax, incorrect import format, malformed lambdas, missing closing brackets (server DSL), invalid HTML DSL, incorrect async/await, wrong match arm separator, misplaced semicolons.
+
+\section{Kiểm Chứng Tính An Toàn \& Hiệu Suất Cấp Thấp}
+
+WClang cung cấp khả năng điều khiển con trỏ C/C++ thuần trong khối \texttt{unsafe}:
+
+\begin{lstlisting}[language=C]
+fn memory_test() {
+    var raw_data: int = 1500;
+    let write_lock = &mut raw_data;
+    // let read_lock = &raw_data;  // Compiler ngan chan loi Data Race
+}
+\end{lstlisting}
+
+Memory safety commands:
+\begin{verbatim}
+wclang check test.wc --explain   # Sinh Safety Certificate
+wclang check test.wc --lsp (WIP)   # JSON diagnostics cho LSP
+\end{verbatim}
+
+Toán tử Pipeline (\texttt{|>}) kết nối các chu trình biến đổi dữ liệu dùng Ownership thay vì sao chép (Copy), đạt đẳng cấp tối ưu cho các máy chủ lưu lượng cao.
+
+Performance attributes: \texttt{@inline}, \texttt{@noinline}, \texttt{@noalloc}, \texttt{@pure}, \texttt{comptime \{\}}.
+
+\section{Hệ Sinh Thái Mở Rộng}
+
+\begin{itemize}
+    \item \textbf{VS Code Extension} (\texttt{ide/vscode-wc/wc-language-0.0.1.vsix}): Syntax highlighting 58+ token types, auto-indent, LSP error integration.
+    \item \textbf{CI/CD}: GitHub Actions (\texttt{.github/workflows/ci.yml}, \texttt{release.yml}).
+    \item \textbf{Testing Framework}: 127+ automated tests với assertions.
+    \item \textbf{Multi-language Backend}: Rust, C, C++, Go trong \texttt{src\_c/}, \texttt{src\_cpp/}, \texttt{src\_go/}.
+    \item \textbf{Polyglot Bridges}: Python, Rust, C, Go, Julia, Java, .NET, Lua, MATLAB, R, Swift, WASM, Zig.
+\end{itemize}
+
+\section{So Sánh Với Các Sản Phẩm Tương Đương}
+
+\begin{tabular}{lccc}
+    \toprule
+    \textbf{Đặc điểm} & \textbf{WClang} & \textbf{Lox} & \textbf{Monkey} \\
+    \midrule
+    Ngôn ngữ viết compiler & Rust & Java/C & Go \\
+    Borrow checker & 4 lỗi & Không & Không \\
+    IR pipeline & AST$\to$IR+CFG & Không & Bytecode only \\
+    Auto-fix engine & 18+LLM & Không & Không \\
+    Built-in functions & 150+ & ~10 & ~5 \\
+    Computer Vision & Native & Không & Không \\
+    Pattern matching & Exhaustive & Không & Không \\
+    EMSE Safety proof & Có & Không & Không \\
+    IDE extension & VS Code & Không & Không \\
+    Số lượng tests & 127+ & ~30 & ~20 \\
+    \bottomrule
+\end{tabular}
+
+\section{Kết Luận}
+
+WClang chứng minh rằng một trình biên dịch tinh gọn có thể đồng thời là một Chuyên gia Trí tuệ Nhân tạo (AI Auto-Fix), một Động cơ An toàn Toán học (EMSE), và một Thư viện Đa Hình (150+ builtins). WClang tái định nghĩa lại năng lực vận hành độc lập và toàn diện cho tương lai lập trình phân tán cấp hệ thống.
 
 \end{document}

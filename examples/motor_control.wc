@@ -1,0 +1,524 @@
+// ===========================================
+// WClang Motor Control Example
+// Demonstrates: PWM control, servo control, stepper motors
+// ===========================================
+
+// Motor types
+let MOTOR_DC = 0;
+let MOTOR_SERVO = 1;
+let MOTOR_STEPPER = 2;
+
+// DC Motor
+class DCMotor {
+    let pin_pwm: int;
+    let pin_dir1: int;
+    let pin_dir2: int;
+    let mut speed: int;  // -100 to 100
+    let mut direction: string;
+    let min_speed: int;
+
+    init(pwm_pin: int, dir1: int, dir2: int) {
+        self.pin_pwm = pwm_pin;
+        self.pin_dir1 = dir1;
+        self.pin_dir2 = dir2;
+        self.speed = 0;
+        self.direction = "stopped";
+        self.min_speed = 20;
+    }
+
+    func set_speed(self, speed_val: int) {
+        if speed_val < -100 { speed_val = -100; }
+        if speed_val > 100 { speed_val = 100; }
+
+        self.speed = speed_val;
+
+        if speed_val > self.min_speed {
+            self.direction = "forward";
+            // In real implementation: digital_write(pin_dir1, HIGH)
+            // digital_write(pin_dir2, LOW)
+            self.set_pwm(self.pin_pwm, speed_val);
+        } else if speed_val < -self.min_speed {
+            self.direction = "reverse";
+            // digital_write(pin_dir1, LOW)
+            // digital_write(pin_dir2, HIGH)
+            self.set_pwm(self.pin_pwm, -speed_val);
+        } else {
+            self.direction = "stopped";
+            self.brake();
+        }
+    }
+
+    func set_pwm(self, pin: int, value: int) {
+        // In real implementation, set PWM duty cycle
+        // pwm_write(pin, value)  // 0-100 duty cycle
+    }
+
+    func forward(self, speed_val: int) {
+        self.set_speed(speed_val);
+    }
+
+    func reverse(self, speed_val: int) {
+        self.set_speed(-speed_val);
+    }
+
+    func stop(self) {
+        self.speed = 0;
+        self.direction = "stopped";
+        self.set_pwm(self.pin_pwm, 0);
+    }
+
+    func brake(self) {
+        // Active braking
+        // digital_write(pin_dir1, HIGH)
+        // digital_write(pin_dir2, HIGH)
+        self.set_pwm(self.pin_pwm, 100);
+        sleep(50);
+        self.set_pwm(self.pin_pwm, 0);
+        self.speed = 0;
+        self.direction = "braking";
+    }
+
+    func ramp(self, target_speed: int, duration_ms: int, steps: int) {
+        let step_duration = duration_ms / steps;
+        let speed_step = to_float(target_speed - self.speed) / to_float(steps);
+
+        print("Ramping speed from " + to_string(self.speed) +
+              " to " + to_string(target_speed));
+
+        for i in 0..steps {
+            let new_speed = to_int(to_float(self.speed) + speed_step);
+            self.set_speed(new_speed);
+            sleep(step_duration);
+        }
+
+        self.set_speed(target_speed);
+    }
+
+    func get_status(self) -> string {
+        return "DC Motor: speed=" + to_string(self.speed) +
+               "%, direction=" + self.direction;
+    }
+}
+
+// Servo Motor
+class ServoMotor {
+    let pin: int;
+    let min_pulse: int;  // microseconds
+    let max_pulse: int;
+    let mut angle: int;  // degrees (0-180 typically)
+    let mut target_angle: int;
+
+    init(pin_num: int) {
+        self.pin = pin_num;
+        self.min_pulse = 1000;  // 1ms = 0 degrees
+        self.max_pulse = 2000;  // 2ms = 180 degrees
+        self.angle = 0;
+        self.target_angle = 0;
+    }
+
+    func set_angle(self, degrees: int) {
+        if degrees < 0 { degrees = 0; }
+        if degrees > 180 { degrees = 180; }
+
+        self.angle = degrees;
+
+        // Calculate pulse width
+        let pulse_width = self.min_pulse +
+            (self.max_pulse - self.min_pulse) * degrees / 180;
+
+        // In real implementation:
+        // servo_write_microseconds(self.pin, pulse_width)
+
+        print("Servo: angle=" + to_string(degrees) + "°");
+    }
+
+    func sweep(self, start_angle: int, end_angle: int, step_size: int, delay_ms: int) {
+        print("Servo sweep: " + to_string(start_angle) + "° to " +
+              to_string(end_angle) + "°");
+
+        let mut current = start_angle;
+        let step = if end_angle > start_angle then step_size else -step_size;
+
+        while (step > 0 and current <= end_angle) or
+              (step < 0 and current >= end_angle) {
+            self.set_angle(current);
+            sleep(delay_ms);
+            current = current + step;
+        }
+
+        // Ensure we end at the target
+        self.set_angle(end_angle);
+    }
+
+    func center(self) {
+        self.set_angle(90);
+    }
+
+    func rotate_continuous(self, speed: int, duration_ms: int) {
+        // For continuous rotation servo
+        // Speed: -100 to 100
+        if speed > 0 {
+            self.set_angle(90 + speed / 2);  // Clockwise
+        } else {
+            self.set_angle(90 - (-speed) / 2);  // Counter-clockwise
+        }
+
+        sleep(duration_ms);
+        self.set_angle(90);  // Stop
+    }
+
+    func ease_to(self, target: int, duration_ms: int) {
+        print("Servo easing to " + to_string(target) + "°");
+
+        let start = self.angle;
+        let total_steps = 50;
+        let step_delay = duration_ms / total_steps;
+        let angle_step = to_float(target - start) / to_float(total_steps);
+
+        for i in 0..total_steps {
+            let new_angle = to_int(to_float(start) + angle_step * to_float(i + 1));
+            self.set_angle(new_angle);
+            sleep(step_delay);
+        }
+
+        self.set_angle(target);
+    }
+
+    func get_status(self) -> string {
+        return "Servo: angle=" + to_string(self.angle) + "°";
+    }
+}
+
+// Stepper Motor
+class StepperMotor {
+    let pins: [int];
+    let steps_per_revolution: int;
+    let mut current_step: int;
+    let mut target_position: int;
+    let mut speed: int;  // RPM
+
+    init(pin1: int, pin2: int, pin3: int, pin4: int) {
+        self.pins = [pin1, pin2, pin3, pin4];
+        self.steps_per_revolution = 200;  // Typical 1.8° step motor
+        self.current_step = 0;
+        self.target_position = 0;
+        self.speed = 60;  // Default 60 RPM
+    }
+
+    func step(self) {
+        // Full step sequence
+        let sequences = [
+            [1, 0, 0, 0],
+            [0, 1, 0, 0],
+            [0, 0, 1, 0],
+            [0, 0, 0, 1]
+        ];
+
+        let seq = sequences[self.current_step % 4];
+
+        // In real implementation:
+        // for i in 0..4:
+        //     digital_write(self.pins[i], seq[i])
+
+        self.current_step = self.current_step + 1;
+        self.target_position = self.target_position + 1;
+    }
+
+    func step_backward(self) {
+        self.current_step = self.current_step - 1;
+        if self.current_step < 0 {
+            self.current_step = 3;
+        }
+        self.target_position = self.target_position - 1;
+
+        // Set pins for reverse sequence
+        let sequences = [
+            [0, 0, 0, 1],
+            [0, 0, 1, 0],
+            [0, 1, 0, 0],
+            [1, 0, 0, 0]
+        ];
+
+        let seq = sequences[self.current_step % 4];
+        // digital_write(self.pins[i], seq[i])
+    }
+
+    func move_to(self, target: int) {
+        let steps_needed = target - self.target_position;
+        let step_delay = 60000 / (self.speed * self.steps_per_revolution);
+
+        print("Stepper: moving " + to_string(steps_needed) +
+              " steps to position " + to_string(target));
+
+        if steps_needed > 0 {
+            for i in 0..steps_needed {
+                self.step();
+                sleep(step_delay);
+            }
+        } else {
+            for i in 0..(-steps_needed) {
+                self.step_backward();
+                sleep(step_delay);
+            }
+        }
+    }
+
+    func rotate_degrees(self, degrees: float) {
+        let steps = to_int(degrees / 360.0 * to_float(self.steps_per_revolution));
+        let step_delay = 60000 / (self.speed * self.steps_per_revolution);
+
+        print("Stepper: rotating " + to_string(degrees) + "° (" +
+              to_string(steps) + " steps)");
+
+        if steps > 0 {
+            for i in 0..steps {
+                self.step();
+                sleep(step_delay);
+            }
+        } else {
+            for i in 0..(-steps) {
+                self.step_backward();
+                sleep(step_delay);
+            }
+        }
+    }
+
+    func set_speed(self, rpm: int) {
+        if rpm < 1 { rpm = 1; }
+        if rpm > 300 { rpm = 300; }
+        self.speed = rpm;
+    }
+
+    func home(self) {
+        print("Stepper: homing...");
+        // In real implementation, move until home switch is triggered
+        // For demo, just reset position
+        self.current_step = 0;
+        self.target_position = 0;
+        print("Stepper: homed at position 0");
+    }
+
+    func get_status(self) -> string {
+        return "Stepper: position=" + to_string(self.target_position) +
+               ", speed=" + to_string(self.speed) + " RPM";
+    }
+}
+
+// Motor Controller (manages multiple motors)
+class MotorController {
+    let dc_motors: [DCMotor];
+    let servo_motors: [ServoMotor];
+    let stepper_motors: [StepperMotor];
+
+    init() {
+        self.dc_motors = [];
+        self.servo_motors = [];
+        self.stepper_motors = [];
+    }
+
+    func add_dc(self, pwm_pin: int, dir1: int, dir2: int) -> DCMotor {
+        let motor = DCMotor(pwm_pin, dir1, dir2);
+        push(self.dc_motors, motor);
+        print("Added DC motor on pins " + to_string(pwm_pin) +
+              ", " + to_string(dir1) + ", " + to_string(dir2));
+        return motor;
+    }
+
+    func add_servo(self, pin: int) -> ServoMotor {
+        let servo = ServoMotor(pin);
+        push(self.servo_motors, servo);
+        print("Added servo motor on pin " + to_string(pin));
+        return servo;
+    }
+
+    func add_stepper(self, p1: int, p2: int, p3: int, p4: int) -> StepperMotor {
+        let stepper = StepperMotor(p1, p2, p3, p4);
+        push(self.stepper_motors, stepper);
+        print("Added stepper motor on pins " + to_string(p1) +
+              ", " + to_string(p2) + ", " + to_string(p3) + ", " + to_string(p4));
+        return stepper;
+    }
+
+    func stop_all(self) {
+        for motor in self.dc_motors {
+            motor.stop();
+        }
+        for servo in self.servo_motors {
+            servo.set_angle(90);
+        }
+        // Steppers stop automatically when not stepping
+        print("All motors stopped");
+    }
+
+    func status(self) {
+        print("--- Motor Status ---");
+        for motor in self.dc_motors {
+            print("  " + motor.get_status());
+        }
+        for servo in self.servo_motors {
+            print("  " + servo.get_status());
+        }
+        for stepper in self.stepper_motors {
+            print("  " + stepper.get_status());
+        }
+    }
+}
+
+func main() {
+    print("=== WClang Motor Control Demo ===");
+    print("");
+
+    // Create motor controller
+    let controller = MotorController();
+
+    // Add motors
+    print("--- Initializing Motors ---");
+    let left_motor = controller.add_dc(3, 4, 5);
+    let right_motor = controller.add_dc(6, 7, 8);
+    let arm_servo = controller.add_servo(9);
+    let gripper_servo = controller.add_servo(10);
+    let turntable = controller.add_stepper(11, 12, 13, 14);
+
+    print("");
+
+    // DC Motor demos
+    print("--- DC Motor Demo ---");
+
+    // Forward
+    print("Driving forward...");
+    left_motor.forward(60);
+    right_motor.forward(60);
+    sleep(500);
+    print(left_motor.get_status());
+    print(right_motor.get_status());
+
+    // Slow down
+    print("Slowing down...");
+    left_motor.ramp(30, 1000, 20);
+    right_motor.ramp(30, 1000, 20);
+    sleep(500);
+
+    // Stop
+    print("Stopping...");
+    left_motor.brake();
+    right_motor.brake();
+    sleep(300);
+
+    // Reverse
+    print("Reversing...");
+    left_motor.reverse(50);
+    right_motor.reverse(50);
+    sleep(500);
+
+    // Stop
+    left_motor.stop();
+    right_motor.stop();
+    print("");
+
+    // Servo motor demos
+    print("--- Servo Motor Demo ---");
+
+    // Center
+    arm_servo.center();
+    sleep(200);
+
+    // Sweep
+    print("Arm sweep:");
+    arm_servo.sweep(0, 180, 10, 50);
+    sleep(300);
+    arm_servo.sweep(180, 0, 10, 50);
+    sleep(300);
+
+    // Ease to position
+    print("Gripper ease:");
+    gripper_servo.ease_to(45, 1000);
+    sleep(200);
+    gripper_servo.ease_to(135, 1000);
+    sleep(200);
+    gripper_servo.ease_to(90, 1000);
+    print("");
+
+    // Stepper motor demos
+    print("--- Stepper Motor Demo ---");
+
+    // Home
+    turntable.home();
+    sleep(200);
+
+    // Set speed
+    turntable.set_speed(120);
+    print("Set speed to 120 RPM");
+
+    // Rotate 90 degrees
+    print("Rotating 90°...");
+    turntable.rotate_degrees(90.0);
+    sleep(300);
+
+    // Rotate 180 degrees
+    print("Rotating 180°...");
+    turntable.rotate_degrees(180.0);
+    sleep(300);
+
+    // Move to position
+    print("Moving to position 400...");
+    turntable.move_to(400);
+    sleep(300);
+
+    // Return home
+    print("Returning home...");
+    turntable.home();
+    print("");
+
+    // Combined movement demo
+    print("--- Combined Movement Demo ---");
+    print("Robot arm sequence:");
+
+    // Move arm to pickup position
+    print("1. Move arm to pickup position");
+    arm_servo.ease_to(30, 500);
+    gripper_servo.set_angle(135);  // Open gripper
+    sleep(300);
+
+    // Close gripper
+    print("2. Close gripper");
+    gripper_servo.ease_to(60, 300);
+    sleep(300);
+
+    // Lift
+    print("3. Lift arm");
+    arm_servo.ease_to(120, 500);
+    sleep(300);
+
+    // Turn turntable
+    print("4. Rotate turntable 90°");
+    turntable.rotate_degrees(90.0);
+    sleep(300);
+
+    // Lower
+    print("5. Lower arm to drop position");
+    arm_servo.ease_to(45, 500);
+    sleep(300);
+
+    // Open gripper
+    print("6. Open gripper to drop");
+    gripper_servo.ease_to(135, 300);
+    sleep(300);
+
+    // Return to neutral
+    print("7. Return to neutral");
+    arm_servo.ease_to(90, 500);
+    turntable.home();
+    print("");
+
+    // Final status
+    print("--- Final Status ---");
+    controller.status();
+
+    // Stop all
+    print("");
+    print("Stopping all motors...");
+    controller.stop_all();
+
+    print("");
+    print("=== Motor Control Demo Complete ===");
+}

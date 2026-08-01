@@ -1,0 +1,20 @@
+// ===========================================
+// WClang Live Webcam Stream Demo
+// ===========================================
+
+func main() {
+    print("╔══════════════════════════════════════════════╗");
+    print("║        WCLANG REALTIME WEBCAM STREAM         ║");
+    print("╚══════════════════════════════════════════════╝");
+    print("");
+    
+    let port = 8080;
+    
+    print("🚀 Khởi động luồng video trực tiếp từ Webcam...");
+    print("👉 Hãy mở trình duyệt và truy cập vào: http://127.0.0.1:" + to_string(port));
+    print("⚠️  Nhấn Ctrl+C ở terminal để dừng stream.");
+    print("");
+    
+    // Gọi built-in function để bắt đầu MJPEG stream từ camera số 0
+    webcam_stream(0, port);
+}

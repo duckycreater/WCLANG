@@ -1,0 +1,87 @@
+// Demo Chinh 1: Tong quan WClang
+// Hien thi cac tinh nang co ban cua WClang
+
+print("=== WCLANG: Tong Quan ===");
+
+// 1. Bien va kieu du lieu co ban
+let x = 42;
+let name = "WClang";
+let flag = true;
+let rate = 3.14;
+
+print("");
+print("1. Kieu du lieu co ban:");
+print("   Int: " + to_string(x));
+print("   String: " + name);
+print("   Bool: " + to_string(flag));
+print("   Float: " + to_string(rate));
+
+// 2. Mang (array)
+let arr = [1, 2, 3, 4, 5];
+let sum = 0;
+let i = 0;
+while i < 5 {
+    sum = sum + arr[i];
+    i = i + 1;
+}
+print("");
+print("2. Mang (Array):");
+print("   arr = [1, 2, 3, 4, 5]");
+print("   Tong mang = " + to_string(sum));
+
+// 3. Ham (function)
+func square(n) {
+    return n * n;
+}
+let result = square(5);
+print("");
+print("3. Ham (Function):");
+print("   func square(n) { return n * n; }");
+print("   square(5) = " + to_string(result));
+
+// 4. Pattern matching
+let num = 42;
+let desc = match num % 2 {
+    0 => "Chan"
+    1 => "Le"
+    default => "Khac"
+};
+print("");
+print("4. Pattern Matching:");
+print("   match num % 2 { 0 => \"Chan\", 1 => \"Le\" }");
+print("   " + to_string(num) + " la: " + desc);
+
+// 5. Map/Dictionary
+let person = {"name": "WClang", "tuoi": 3, "version": 1};
+print("");
+print("5. Map/Dictionary:");
+print("   person = {\"name\": \"WClang\", \"tuoi\": 3}");
+print("   Tuoi: " + to_string(person["tuoi"]));
+print("   Version: " + to_string(person["version"]));
+
+// 6. Array methods
+let nums = [3, 1, 4, 1, 5];
+let joined = nums.join(", ");
+print("");
+print("6. Array methods:");
+print("   [3,1,4,1,5].join(\", \") = " + joined);
+
+// 7. String methods
+let s = "  Hello, WClang!  ";
+let upper = s.to_upper();
+let lower = s.to_lower();
+print("");
+print("7. String methods:");
+print("   \"hello\".to_upper() = " + upper);
+print("   \"HELLO\".to_lower() = " + lower);
+
+// 8. Control flow
+let max_val = 10;
+if max_val > 5 {
+    print("");
+    print("8. Control Flow:");
+    print("   if 10 > 5 -> True");
+}
+
+print("");
+print("=== Hoan thanh! ===");

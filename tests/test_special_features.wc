@@ -1,0 +1,444 @@
+// ===========================================
+// WClang Special Features Tests
+// ===========================================
+
+// ===========================================
+// Async / Spawn
+// ===========================================
+func test_async_basic() {
+    async func async_add(a: int, b: int) -> int {
+        return a + b;
+    }
+
+    let result = async_add(3, 7);
+    if result != 10 { throw "async basic failed"; }
+}
+
+func test_spawn() {
+    var mut spawned = false;
+
+    spawn {
+        spawned = true;
+    }
+
+    if !spawned { throw "spawn failed"; }
+}
+
+// ===========================================
+// Effects
+// ===========================================
+func test_effect_io() {
+    @effect(IO)
+    func io_func() -> int {
+        return 42;
+    }
+
+    let r = io_func();
+    if r != 42 { throw "effect IO failed"; }
+}
+
+// ===========================================
+// Signals
+// ===========================================
+func test_signal() {
+    signal counter = 0;
+    counter = counter + 1;
+    counter = counter * 2;
+    if counter != 2 { throw "signal failed"; }
+}
+
+// ===========================================
+// Server DSL
+// ===========================================
+func test_server_dsl() {
+    server {
+        route "GET" "/health" {
+            return "healthy";
+        }
+        route "POST" "/api/data" {
+            return "created";
+        }
+    }
+    print("Server DSL registered");
+}
+
+// ===========================================
+// Component DSL
+// ===========================================
+func test_component_dsl() {
+    component Greeting(string) {
+        return "<h1>Hello, " + name + "!</h1>";
+    }
+
+    let html = Greeting("World");
+    if contains(html, "Hello") { print("PASS: component"); }
+}
+
+// ===========================================
+// Unsafe Blocks
+// ===========================================
+func test_unsafe() {
+    var mut ran = false;
+
+    unsafe {
+        ran = true;
+    }
+
+    if !ran { throw "unsafe block failed"; }
+}
+
+// ===========================================
+// Defer
+// ===========================================
+func test_defer() {
+    var mut order = "";
+
+    func with_defer() {
+        order = order + "1";
+        defer { order = order + "3"; }
+        order = order + "2";
+    }
+
+    with_defer();
+    if order != "123" { throw "defer order mismatch"; }
+}
+
+// ===========================================
+// Comptime
+// ===========================================
+func test_comptime() {
+    let x = comptime { 1 + 2 };
+    if x != 3 { throw "comptime failed"; }
+
+    let y = comptime { if 10 > 5 { 100 } else { 0 } };
+    if y != 100 { throw "comptime if failed"; }
+}
+
+// ===========================================
+// Traits
+// ===========================================
+func test_trait() {
+    trait Serializable {
+        func serialize(self) -> string;
+    }
+
+    class Point implements Serializable {
+        var x: float;
+        var y: float;
+
+        func init(x_val: float, y_val: float) {
+            this.x = x_val;
+            this.y = y_val;
+        }
+
+        func serialize(self) -> string {
+            return "(" + to_string(this.x) + "," + to_string(this.y) + ")";
+        }
+    }
+
+    let p = Point(1.0, 2.0);
+    if p.serialize() != "(1,2)" { throw "trait failed"; }
+}
+
+// ===========================================
+// Impl Block
+// ===========================================
+func test_impl() {
+    impl int {
+        func is_even(self) -> bool {
+            return self % 2 == 0;
+        }
+    }
+
+    let n = 4;
+    if n.is_even() { print("PASS: impl block"); }
+}
+
+// ===========================================
+// Capabilities
+// ===========================================
+func test_capabilities() {
+    capability net, fs;
+
+    @requires(net)
+    func fetch(string) {
+        print("Fetching: " + url);
+    }
+
+    fetch("https://example.com");
+}
+
+// ===========================================
+// Macros
+// ===========================================
+func test_macros() {
+    macro assert!(cond: bool, msg: string) {
+        if !cond {
+            throw "Assertion failed: " + msg;
+        }
+    }
+
+    assert!(true, "should not fail");
+}
+
+// ===========================================
+// Modules
+// ===========================================
+func test_modules() {
+    module MyMath {
+        func add(a: int, b: int) -> int {
+            return a + b;
+        }
+    }
+
+    use MyMath;
+    let r = MyMath.add(3, 4);
+    if r != 7 { throw "module failed"; }
+}
+
+// ===========================================
+// Type Aliases
+// ===========================================
+func test_type_alias() {
+    type UserId = int;
+    type UserName = string;
+
+    let id: UserId = 123;
+    let name: UserName = "Alice";
+
+    if id != 123 { throw "type alias int failed"; }
+    if name != "Alice" { throw "type alias string failed"; }
+}
+
+// ===========================================
+// Annotations
+// ===========================================
+func test_annotations() {
+    @deprecated
+    func old_func() -> int {
+        return 42;
+    }
+
+    @inline
+    func small_func(x: int) -> int {
+        return x + 1;
+    }
+
+    @pure
+    func pure_add(a: int, b: int) -> int {
+        return a + b;
+    }
+
+    if old_func() != 42 { throw "deprecated failed"; }
+    if small_func(5) != 6 { throw "inline failed"; }
+    if pure_add(3, 4) != 7 { throw "pure failed"; }
+}
+
+// ===========================================
+// HashMap Operations
+// ===========================================
+func test_hashmap() {
+    var mut h = {};
+
+    h["key1"] = 100;
+    h["key2"] = 200;
+
+    if h["key1"] != 100 { throw "hashmap set failed"; }
+    if h["key2"] != 200 { throw "hashmap set2 failed"; }
+}
+
+// ===========================================
+// HashMap in Operator
+// ===========================================
+func test_hashmap_in() {
+    let m = {"a": 1, "b": 2};
+
+    if "a" in m { print("PASS: hashmap in operator"); }
+    if !("c" in m) { print("PASS: hashmap not in"); }
+}
+
+// ===========================================
+// Null Coalescing
+// ===========================================
+func test_null_coalescing() {
+    var mut x: string = null;
+    x =?: "default";
+    if x != "default" { throw "null coalescing assign failed"; }
+
+    x = "actual";
+    x =?: "should not change";
+    if x != "actual" { throw "null coalescing should not override"; }
+}
+
+// ===========================================
+// HashMap Delete
+// ===========================================
+func test_hashmap_delete() {
+    var mut m = {"a": 1, "b": 2, "c": 3};
+    m["a"] = null;
+    if m["a"] != null { throw "hashmap delete failed"; }
+    if m["b"] != 2 { throw "hashmap other key lost"; }
+}
+
+// ===========================================
+// HashMap Iteration
+// ===========================================
+func test_hashmap_iteration() {
+    let m = {"x": 10, "y": 20, "z": 30};
+    var mut count = 0;
+    for k in m {
+        count = count + 1;
+    }
+    if count != 3 { throw "hashmap iteration count mismatch"; }
+}
+
+// ===========================================
+// HashMap Len
+// ===========================================
+func test_hashmap_len() {
+    let m = {"a": 1, "b": 2};
+    if len(m) != 2 { throw "hashmap len failed"; }
+}
+
+// ===========================================
+// Format
+// ===========================================
+func test_format() {
+    let s = format("Hello, {}!", "Alice");
+    if s != "Hello, Alice!" { throw "format failed"; }
+}
+
+// ===========================================
+// JSON Parse
+// ===========================================
+func test_json_parse() {
+    let data = json_parse("{\"name\": \"Alice\", \"age\": 30}");
+    if data["name"] != "Alice" { throw "json parse name failed"; }
+    if data["age"] != 30 { throw "json parse age failed"; }
+}
+
+// ===========================================
+// typeof
+// ===========================================
+func test_typeof() {
+    if typeof(42) != "int" { throw "typeof int failed"; }
+    if typeof(3.14) != "float" { throw "typeof float failed"; }
+    if typeof("hello") != "string" { throw "typeof string failed"; }
+    if typeof(true) != "bool" { throw "typeof bool failed"; }
+    if typeof(null) != "null" { throw "typeof null failed"; }
+}
+
+// ===========================================
+// Pipe Operator
+// ===========================================
+func test_pipe() {
+    func double(int) -> int { return x * 2; }
+    func add_ten(int) -> int { return x + 10; }
+
+    let r = 5 |> double |> add_ten;
+    if r != 20 { throw "pipe failed"; }
+}
+
+// ===========================================
+// Elvis Operator
+// ===========================================
+func test_elvis() {
+    let n: string = null;
+    let result = n ?: "default";
+    if result != "default" { throw "elvis null failed"; }
+
+    let s = "actual";
+    let result2 = s ?: "default";
+    if result2 != "actual" { throw "elvis non-null failed"; }
+}
+
+// ===========================================
+// Main
+// ===========================================
+func main() {
+    print("=== Testing Special Features ===");
+
+    test_async_basic();
+    print("PASS: async basic");
+
+    test_spawn();
+    print("PASS: spawn");
+
+    test_effect_io();
+    print("PASS: effects");
+
+    test_signal();
+    print("PASS: signals");
+
+    test_server_dsl();
+    print("PASS: server DSL");
+
+    test_component_dsl();
+    print("PASS: component DSL");
+
+    test_unsafe();
+    print("PASS: unsafe");
+
+    test_defer();
+    print("PASS: defer");
+
+    test_comptime();
+    print("PASS: comptime");
+
+    test_trait();
+    print("PASS: traits");
+
+    test_impl();
+    print("PASS: impl block");
+
+    test_capabilities();
+    print("PASS: capabilities");
+
+    test_macros();
+    print("PASS: macros");
+
+    test_modules();
+    print("PASS: modules");
+
+    test_type_alias();
+    print("PASS: type aliases");
+
+    test_annotations();
+    print("PASS: annotations");
+
+    test_hashmap();
+    print("PASS: hashmap");
+
+    test_hashmap_in();
+    print("PASS: hashmap in");
+
+    test_null_coalescing();
+    print("PASS: null coalescing");
+
+    test_hashmap_delete();
+    print("PASS: hashmap delete");
+
+    test_hashmap_iteration();
+    print("PASS: hashmap iteration");
+
+    test_hashmap_len();
+    print("PASS: hashmap len");
+
+    test_format();
+    print("PASS: format");
+
+    test_json_parse();
+    print("PASS: json parse");
+
+    test_typeof();
+    print("PASS: typeof");
+
+    test_pipe();
+    print("PASS: pipe operator");
+
+    test_elvis();
+    print("PASS: elvis operator");
+
+    print("");
+    print("ALL SPECIAL FEATURE TESTS PASSED!");
+}

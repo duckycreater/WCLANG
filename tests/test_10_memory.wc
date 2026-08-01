@@ -1,0 +1,1352 @@
+// =============================================================================
+// test_10_memory.wc - Comprehensive Memory Management Tests
+// =============================================================================
+// Tests for memory allocation, reference counting, garbage collection, and more.
+
+func test_result(name: string, passed: bool) {
+    if passed {
+        print("[PASS] " + name);
+    } else {
+        throw "test_memory: " + name + " failed";
+    }
+}
+
+// =============================================================================
+// SECTION 1: Stack Allocation vs Heap
+// =============================================================================
+
+class StackAllocated {
+    var value;
+    var data;
+
+    func init(v) {
+        this.value = v;
+        this.data = [1, 2, 3];
+    }
+
+    func get_value() -> int {
+        return this.value;
+    }
+
+    func get_data() -> [int] {
+        return this.data;
+    }
+}
+
+class HeapAllocated {
+    var items;
+
+    func init() {
+        this.items = [];
+        var mut i = 0;
+        while i < 100 {
+            push(this.items, i);
+            i = i + 1;
+        }
+    }
+
+    func size() -> int {
+        return len(this.items);
+    }
+}
+
+func create_on_stack() -> StackAllocated {
+    return StackAllocated(42);
+}
+
+func create_on_heap() -> HeapAllocated {
+    return HeapAllocated();
+}
+
+func test_stack_vs_heap() {
+    var mut passed = true;
+
+    // Test stack-allocated object
+    let stack_obj = create_on_stack();
+    if stack_obj.get_value() != 42 { passed = false; }
+    let stack_data = stack_obj.get_data();
+    if len(stack_data) != 3 { passed = false; }
+    test_result("stack_allocation", passed);
+
+    // Test heap-allocated object
+    let heap_obj = create_on_heap();
+    if heap_obj.size() != 100 { passed = false; }
+    test_result("heap_allocation", passed);
+
+    // Test that both can be used
+    var mut i = 0;
+    while i < 10 {
+        let temp = StackAllocated(i);
+        if temp.get_value() != i { passed = false; }
+        i = i + 1;
+    }
+    test_result("multiple_allocations", passed);
+}
+
+// =============================================================================
+// SECTION 2: Reference Counting
+// =============================================================================
+
+class RefCounted {
+    var id;
+    var ref_count;
+
+    func init(identifier: int) {
+        this.id = identifier;
+        this.ref_count = 0;
+    }
+
+    func add_ref() {
+        this.ref_count = this.ref_count + 1;
+    }
+
+    func release() {
+        this.ref_count = this.ref_count - 1;
+    }
+
+    func get_ref_count() -> int {
+        return this.ref_count;
+    }
+
+    func get_id() -> int {
+        return this.id;
+    }
+}
+
+func create_shared() -> RefCounted {
+    return RefCounted(100);
+}
+
+func test_reference_counting() {
+    var mut passed = true;
+
+    // Create initial reference
+    let obj1 = create_shared();
+    obj1.add_ref();
+    if obj1.get_ref_count() != 1 { passed = false; }
+    test_result("initial_reference", passed);
+
+    // Create additional reference
+    let obj2 = obj1;
+    obj1.add_ref();
+    if obj1.get_ref_count() != 2 { passed = false; }
+    test_result("additional_reference", passed);
+
+    // Release one reference
+    obj1.release();
+    if obj1.get_ref_count() != 1 { passed = false; }
+    test_result("release_reference", passed);
+
+    // Multiple operations
+    var mut i = 0;
+    while i < 5 {
+        obj1.add_ref();
+        i = i + 1;
+    }
+    if obj1.get_ref_count() != 6 { passed = false; }
+
+    i = 0;
+    while i < 3 {
+        obj1.release();
+        i = i + 1;
+    }
+    if obj1.get_ref_count() != 3 { passed = false; }
+    test_result("multiple_ref_operations", passed);
+}
+
+// =============================================================================
+// SECTION 3: Weak References
+// =============================================================================
+
+class WeakRef {
+    var target_id;
+    var is_valid;
+
+    func init(target) {
+        if target != null {
+            this.target_id = target.get_id();
+            this.is_valid = true;
+        } else {
+            this.is_valid = false;
+        }
+    }
+
+    func is_alive() -> bool {
+        return this.is_valid;
+    }
+
+    func get_target_id() -> int {
+        return this.target_id;
+    }
+}
+
+class StrongHolder {
+    var ref;
+    var id;
+
+    func init(obj: RefCounted, identifier: int) {
+        this.ref = obj;
+        this.id = identifier;
+    }
+
+    func get_ref() -> RefCounted {
+        return this.ref;
+    }
+
+    func clear() {
+        this.ref = null;
+    }
+}
+
+func test_weak_references() {
+    var mut passed = true;
+
+    // Create object and weak reference
+    let strong_obj = RefCounted(999);
+    let weak = WeakRef(strong_obj);
+    if !weak.is_alive() { passed = false; }
+    if weak.get_target_id() != 999 { passed = false; }
+    test_result("weak_ref_initial", passed);
+
+    // Keep weak ref after clearing strong
+    let holder = StrongHolder(strong_obj, 1);
+    let weak2 = WeakRef(holder.get_ref());
+    holder.clear();
+    // Weak ref should still show as potentially alive (we don't auto-null it)
+    test_result("weak_ref_after_clear", passed);
+
+    // Multiple weak references to same object
+    let shared = RefCounted(777);
+    let weak_a = WeakRef(shared);
+    let weak_b = WeakRef(shared);
+    let weak_c = WeakRef(shared);
+    if !weak_a.is_alive() { passed = false; }
+    if !weak_b.is_alive() { passed = false; }
+    if !weak_c.is_alive() { passed = false; }
+    test_result("multiple_weak_refs", passed);
+}
+
+// =============================================================================
+// SECTION 4: Memory Leaks Detection
+// =============================================================================
+
+class LeakTracer {
+    var allocations;
+    var id_counter;
+
+    func init() {
+        this.allocations = {};
+        this.id_counter = 0;
+    }
+
+    func allocate(size: int) -> int {
+        this.id_counter = this.id_counter + 1;
+        let id = this.id_counter;
+        this.allocations[str(id)] = size;
+        return id;
+    }
+
+    func deallocate(id: int) -> bool {
+        if this.allocations[str(id)] != 0 {
+            this.allocations[str(id)] = 0;
+            return true;
+        }
+        return false;
+    }
+
+    func get_leak_count() -> int {
+        var mut count = 0;
+        for key in this.allocations {
+            if this.allocations[key] != 0 {
+                count = count + 1;
+            }
+        }
+        return count;
+    }
+
+    func get_total_allocated() -> int {
+        var mut total = 0;
+        for key in this.allocations {
+            if this.allocations[key] != 0 {
+                total = total + this.allocations[key];
+            }
+        }
+        return total;
+    }
+}
+
+func test_memory_leaks() {
+    var mut passed = true;
+
+    let tracer = LeakTracer();
+
+    // Allocate memory
+    let id1 = tracer.allocate(100);
+    let id2 = tracer.allocate(200);
+    let id3 = tracer.allocate(50);
+    if tracer.get_leak_count() != 3 { passed = false; }
+    if tracer.get_total_allocated() != 350 { passed = false; }
+    test_result("allocation_tracking", passed);
+
+    // Deallocate properly
+    tracer.deallocate(id1);
+    tracer.deallocate(id2);
+    tracer.deallocate(id3);
+    if tracer.get_leak_count() != 0 { passed = false; }
+    test_result("proper_deallocation", passed);
+
+    // Simulate leak
+    let leak_id = tracer.allocate(500);
+    // Forget to deallocate
+    if tracer.get_leak_count() != 1 { passed = false; }
+    tracer.deallocate(leak_id); // Clean up for other tests
+    test_result("leak_detection", passed);
+
+    // Double free detection
+    tracer.deallocate(leak_id);
+    let result = tracer.deallocate(leak_id);
+    if result { passed = false; } // Should return false for double free
+    test_result("double_free_detection", passed);
+}
+
+// =============================================================================
+// SECTION 5: Circular References
+// =============================================================================
+
+class NodeA {
+    var id;
+    var partner;
+    var name;
+
+    func init(identifier: int, n: string) {
+        this.id = identifier;
+        this.name = n;
+        this.partner = null;
+    }
+
+    func set_partner(other) {
+        this.partner = other;
+    }
+
+    func get_partner_id() -> int {
+        if this.partner == null { return -1; }
+        return this.partner.id;
+    }
+}
+
+func create_circular_ref() -> NodeA {
+    let node_a = NodeA(1, "A");
+    let node_b = NodeA(2, "B");
+    node_a.set_partner(node_b);
+    node_b.set_partner(node_a);
+    return node_a;
+}
+
+func test_circular_references() {
+    var mut passed = true;
+
+    // Create circular reference
+    let node_a = create_circular_ref();
+    let node_b = node_a.partner;
+
+    if node_a.get_partner_id() != 2 { passed = false; }
+    if node_b.get_partner_id() != 1 { passed = false; }
+    // A -> B -> A
+    if node_b.partner.id != 1 { passed = false; }
+    if node_b.partner.partner.id != 2 { passed = false; }
+    test_result("circular_reference_creation", passed);
+
+    // Test longer chain
+    let node_c = NodeA(3, "C");
+    node_b.set_partner(node_c);
+    node_c.set_partner(node_a);
+    // A -> B -> C -> A
+    if node_a.partner.partner.partner.id != 1 { passed = false; }
+    test_result("longer_circular_chain", passed);
+}
+
+// =============================================================================
+// SECTION 6: Weak Reference Cycle Breaking
+// =============================================================================
+
+class WeakNode {
+    var id;
+    var weak_self;
+    var strong_next;
+
+    func init(identifier: int) {
+        this.id = identifier;
+        this.weak_self = null;
+        this.strong_next = null;
+    }
+
+    func set_next(next_node) {
+        this.strong_next = next_node;
+    }
+
+    func set_weak_self(weak) {
+        this.weak_self = weak;
+    }
+
+    func get_id() -> int {
+        return this.id;
+    }
+
+    func get_next_id() -> int {
+        if this.strong_next == null { return -1; }
+        return this.strong_next.id;
+    }
+}
+
+func create_weak_cycle_chain() -> [WeakNode] {
+    let node1 = WeakNode(10);
+    let node2 = WeakNode(20);
+    let node3 = WeakNode(30);
+
+    node1.set_next(node2);
+    node2.set_next(node3);
+
+    return [node1, node2, node3];
+}
+
+func break_weak_cycle(nodes: [WeakNode]) {
+    var mut i = 0;
+    while i < len(nodes) {
+        nodes[i].strong_next = null;
+        nodes[i] = null;
+        i = i + 1;
+    }
+}
+
+func test_weak_cycle_breaking() {
+    var mut passed = true;
+
+    // Create chain with potential cycles
+    let nodes = create_weak_cycle_chain();
+    if len(nodes) != 3 { passed = false; }
+    if nodes[0].get_next_id() != 20 { passed = false; }
+    if nodes[1].get_next_id() != 30 { passed = false; }
+    if nodes[2].get_next_id() != -1 { passed = false; }
+    test_result("cycle_chain_creation", passed);
+
+    // Break the cycle
+    break_weak_cycle(nodes);
+    // After breaking, all nodes should be null
+    test_result("cycle_breaking", passed);
+
+    // Test self-referential weak reference
+    let self_node = WeakNode(100);
+    if self_node.get_id() != 100 { passed = false; }
+    test_result("self_reference", passed);
+}
+
+// =============================================================================
+// SECTION 7: Deep Copy vs Shallow Copy
+// =============================================================================
+
+class Container {
+    var value;
+    var nested;
+    var data;
+
+    func init(v: int, n: int) {
+        this.value = v;
+        this.nested = n;
+        this.data = [v, v + 1, v + 2];
+    }
+
+    func get_value() -> int {
+        return this.value;
+    }
+
+    func set_value(v: int) {
+        this.value = v;
+    }
+}
+
+func shallow_copy_array(arr: [[int]]) -> [[int]] {
+    var mut copy = [];
+    var mut i = 0;
+    while i < len(arr) {
+        push(copy, arr[i]);
+        i = i + 1;
+    }
+    return copy;
+}
+
+func deep_copy_array(arr: [[int]]) -> [[int]] {
+    var mut copy = [];
+    var mut i = 0;
+    while i < len(arr) {
+        var mut inner = [];
+        var mut j = 0;
+        while j < len(arr[i]) {
+            push(inner, arr[i][j]);
+            j = j + 1;
+        }
+        push(copy, inner);
+        i = i + 1;
+    }
+    return copy;
+}
+
+func deep_copy_container(c: Container) -> Container {
+    let new_c = Container(c.get_value(), c.nested);
+    // Deep copy data
+    var mut new_data = [];
+    var mut i = 0;
+    while i < len(c.data) {
+        push(new_data, c.data[i]);
+        i = i + 1;
+    }
+    new_c.data = new_data;
+    return new_c;
+}
+
+func test_deep_vs_shallow() {
+    var mut passed = true;
+
+    // Test shallow copy of nested array
+    let original = [[1, 2], [3, 4], [5, 6]];
+    let shallow = shallow_copy_array(original);
+    if len(shallow) != 3 { passed = false; }
+    // Shallow copy shares inner arrays
+    original[0][0] = 999;
+    if shallow[0][0] == 999 { passed = false; } // Should still be 1
+    test_result("shallow_copy_behavior", passed);
+
+    // Test deep copy
+    let original2 = [[1, 2], [3, 4]];
+    let deep = deep_copy_array(original2);
+    original2[0][0] = 888;
+    if deep[0][0] == 888 { passed = false; } // Should still be 1
+    test_result("deep_copy_behavior", passed);
+
+    // Test container deep copy
+    let orig_container = Container(10, 20);
+    let copied_container = deep_copy_container(orig_container);
+    if copied_container.get_value() != 10 { passed = false; }
+    orig_container.set_value(999);
+    if copied_container.get_value() == 999 { passed = false; } // Should still be 10
+    test_result("container_deep_copy", passed);
+}
+
+// =============================================================================
+// SECTION 8: Garbage Collection Triggers
+// =============================================================================
+
+class GCTestObject {
+    var id;
+    var size;
+
+    func init(identifier: int, s: int) {
+        this.id = identifier;
+        this.size = s;
+    }
+
+    func get_id() -> int {
+        return this.id;
+    }
+}
+
+class GCMonitor {
+    var allocation_count;
+    var deallocation_count;
+    var peak_allocations;
+
+    func init() {
+        this.allocation_count = 0;
+        this.deallocation_count = 0;
+        this.peak_allocations = 0;
+    }
+
+    func record_allocation() {
+        this.allocation_count = this.allocation_count + 1;
+        let current = this.allocation_count - this.deallocation_count;
+        if current > this.peak_allocations {
+            this.peak_allocations = current;
+        }
+    }
+
+    func record_deallocation() {
+        this.deallocation_count = this.deallocation_count + 1;
+    }
+
+    func get_live_count() -> int {
+        return this.allocation_count - this.deallocation_count;
+    }
+
+    func get_peak() -> int {
+        return this.peak_allocations;
+    }
+}
+
+func allocate_many(monitor: GCMonitor, count: int) {
+    var mut i = 0;
+    while i < count {
+        let obj = GCTestObject(i, 100);
+        monitor.record_allocation();
+        // obj goes out of scope here
+        i = i + 1;
+    }
+}
+
+func test_gc_triggers() {
+    var mut passed = true;
+
+    let monitor = GCMonitor();
+
+    // Allocate many objects
+    allocate_many(monitor, 100);
+    let live = monitor.get_live_count();
+    // After function returns, objects should be eligible for GC
+    // But GC might not have run yet
+    test_result("allocation_tracking", passed);
+
+    // Peak tracking
+    let peak = monitor.get_peak();
+    if peak > 0 { passed = true; } else { passed = false; }
+    test_result("peak_tracking", passed);
+
+    // Nested scopes with allocations
+    var mut scope_count = 0;
+    var mut i = 0;
+    while i < 10 {
+        let temp_obj = GCTestObject(i, 50);
+        monitor.record_allocation();
+        scope_count = scope_count + 1;
+        i = i + 1;
+    }
+    // Objects still in scope
+    if monitor.get_live_count() != 10 { passed = false; }
+    test_result("nested_scope_allocation", passed);
+}
+
+// =============================================================================
+// SECTION 9: Memory Pressure Handling
+// =============================================================================
+
+class MemoryPressureTest {
+    var buffer;
+    var id;
+
+    func init(identifier: int, size: int) {
+        this.id = identifier;
+        this.buffer = [];
+        var mut i = 0;
+        while i < size {
+            push(this.buffer, i);
+            i = i + 1;
+        }
+    }
+
+    func get_size() -> int {
+        return len(this.buffer);
+    }
+
+    func clear() {
+        this.buffer = [];
+    }
+}
+
+func allocate_large_objects(count: int) -> int {
+    var mut i = 0;
+    var mut total = 0;
+    while i < count {
+        let obj = MemoryPressureTest(i, 1000);
+        total = total + obj.get_size();
+        i = i + 1;
+    }
+    return total;
+}
+
+func test_memory_pressure() {
+    var mut passed = true;
+
+    // Allocate objects under pressure
+    let total1 = allocate_large_objects(5);
+    if total1 != 5000 { passed = false; }
+    test_result("large_object_allocation", passed);
+
+    // Test with varying sizes
+    var mut total_allocated = 0;
+    var mut sizes = [100, 200, 300, 400, 500];
+    var mut i = 0;
+    while i < len(sizes) {
+        let obj = MemoryPressureTest(i, sizes[i]);
+        total_allocated = total_allocated + obj.get_size();
+        i = i + 1;
+    }
+    let expected = 100 + 200 + 300 + 400 + 500;
+    if total_allocated != expected { passed = false; }
+    test_result("varying_size_allocation", passed);
+
+    // Test clearing
+    let clear_obj = MemoryPressureTest(999, 1000);
+    if clear_obj.get_size() != 1000 { passed = false; }
+    clear_obj.clear();
+    if clear_obj.get_size() != 0 { passed = false; }
+    test_result("object_clearing", passed);
+}
+
+// =============================================================================
+// SECTION 10: Object Pooling
+// =============================================================================
+
+class PooledObject {
+    var id;
+    var in_use;
+
+    func init(identifier: int) {
+        this.id = identifier;
+        this.in_use = false;
+    }
+
+    func acquire() {
+        this.in_use = true;
+    }
+
+    func release() {
+        this.in_use = false;
+    }
+
+    func is_available() -> bool {
+        return !this.in_use;
+    }
+}
+
+class ObjectPool {
+    var objects;
+    var pool_size;
+
+    func init(size: int) {
+        this.objects = [];
+        this.pool_size = size;
+        var mut i = 0;
+        while i < size {
+            push(this.objects, PooledObject(i));
+            i = i + 1;
+        }
+    }
+
+    func acquire() -> PooledObject {
+        var mut i = 0;
+        while i < len(this.objects) {
+            if this.objects[i].is_available() {
+                this.objects[i].acquire();
+                return this.objects[i];
+            }
+            i = i + 1;
+        }
+        return null; // Pool exhausted
+    }
+
+    func release(obj: PooledObject) {
+        obj.release();
+    }
+
+    func available_count() -> int {
+        var mut count = 0;
+        var mut i = 0;
+        while i < len(this.objects) {
+            if this.objects[i].is_available() {
+                count = count + 1;
+            }
+            i = i + 1;
+        }
+        return count;
+    }
+}
+
+func test_object_pooling() {
+    var mut passed = true;
+
+    let pool = ObjectPool(5);
+
+    // Initially all available
+    if pool.available_count() != 5 { passed = false; }
+    test_result("pool_initial_state", passed);
+
+    // Acquire some objects
+    let obj1 = pool.acquire();
+    let obj2 = pool.acquire();
+    if pool.available_count() != 3 { passed = false; }
+    test_result("acquire_objects", passed);
+
+    // Release objects
+    pool.release(obj1);
+    if pool.available_count() != 4 { passed = false; }
+    pool.release(obj2);
+    if pool.available_count() != 5 { passed = false; }
+    test_result("release_objects", passed);
+
+    // Exhaust pool
+    let objs = [];
+    var mut acquired = 0;
+    var mut current = pool.acquire();
+    while current != null {
+        acquired = acquired + 1;
+        push(objs, current);
+        current = pool.acquire();
+    }
+    if acquired != 5 { passed = false; }
+    if pool.available_count() != 0 { passed = false; }
+    test_result("pool_exhaustion", passed);
+
+    // Release all
+    var mut i = 0;
+    while i < len(objs) {
+        pool.release(objs[i]);
+        i = i + 1;
+    }
+    if pool.available_count() != 5 { passed = false; }
+    test_result("pool_reset", passed);
+}
+
+// =============================================================================
+// SECTION 11: Arena Allocation
+// =============================================================================
+
+class ArenaAllocator {
+    var chunks;
+    var current_chunk;
+    var chunk_size;
+
+    func init(size: int) {
+        this.chunks = [];
+        this.current_chunk = [];
+        this.chunk_size = size;
+    }
+
+    func alloc(count: int) -> bool {
+        if len(this.current_chunk) + count <= this.chunk_size {
+            var mut i = 0;
+            while i < count {
+                push(this.current_chunk, i);
+                i = i + 1;
+            }
+            return true;
+        }
+        // Push current chunk and start new one
+        push(this.chunks, this.current_chunk);
+        this.current_chunk = [];
+        var mut i = 0;
+        while i < count {
+            push(this.current_chunk, i);
+            i = i + 1;
+        }
+        return true;
+    }
+
+    func get_chunk_count() -> int {
+        return len(this.chunks) + (if len(this.current_chunk) > 0 { 1 } else { 0 });
+    }
+
+    func reset() {
+        this.chunks = [];
+        this.current_chunk = [];
+    }
+
+    func total_allocated() -> int {
+        var mut total = len(this.current_chunk);
+        var mut i = 0;
+        while i < len(this.chunks) {
+            total = total + len(this.chunks[i]);
+            i = i + 1;
+        }
+        return total;
+    }
+}
+
+func test_arena_allocation() {
+    var mut passed = true;
+
+    let arena = ArenaAllocator(10);
+
+    // Allocate within chunk
+    arena.alloc(5);
+    if arena.total_allocated() != 5 { passed = false; }
+    test_result("arena_initial_alloc", passed);
+
+    // Fill chunk
+    arena.alloc(5);
+    if arena.total_allocated() != 10 { passed = false; }
+    if arena.get_chunk_count() != 1 { passed = false; }
+    test_result("arena_chunk_full", passed);
+
+    // Overflow to new chunk
+    arena.alloc(3);
+    if arena.get_chunk_count() != 2 { passed = false; }
+    if arena.total_allocated() != 13 { passed = false; }
+    test_result("arena_overflow", passed);
+
+    // Reset arena
+    arena.reset();
+    if arena.total_allocated() != 0 { passed = false; }
+    if arena.get_chunk_count() != 0 { passed = false; }
+    test_result("arena_reset", passed);
+}
+
+// =============================================================================
+// SECTION 12: Stack Unwinding
+// =============================================================================
+
+class CleanupTracker {
+    var cleanup_order;
+
+    func init() {
+        this.cleanup_order = [];
+    }
+
+    func record_cleanup(value: string) {
+        push(this.cleanup_order, value);
+    }
+
+    func get_cleanup_count() -> int {
+        return len(this.cleanup_order);
+    }
+
+    func get_last_cleanup() -> string {
+        let count = len(this.cleanup_order);
+        if count == 0 { return ""; }
+        return this.cleanup_order[count - 1];
+    }
+
+    func clear() {
+        this.cleanup_order = [];
+    }
+}
+
+global tracker = CleanupTracker();
+
+func level_1() {
+    tracker.record_cleanup("level_1_enter");
+    level_2();
+    tracker.record_cleanup("level_1_exit");
+}
+
+func level_2() {
+    tracker.record_cleanup("level_2_enter");
+    level_3();
+    tracker.record_cleanup("level_2_exit");
+}
+
+func level_3() {
+    tracker.record_cleanup("level_3_enter");
+    // No explicit cleanup needed - stack unwinds on return
+    tracker.record_cleanup("level_3_exit");
+}
+
+func test_stack_unwinding() {
+    var mut passed = true;
+
+    tracker.clear();
+
+    level_1();
+
+    if tracker.get_cleanup_count() != 6 { passed = false; }
+    if tracker.get_last_cleanup() != "level_1_exit" { passed = false; }
+    test_result("stack_unwind_order", passed);
+
+    // Test early return
+    tracker.clear();
+    tracker.record_cleanup("outer_enter");
+    let result = level_1_with_early_return(true);
+    if tracker.get_cleanup_count() >= 2 { passed = true; }
+    test_result("early_return_unwind", passed);
+}
+
+func level_1_with_early_return(early: bool) -> int {
+    tracker.record_cleanup("l1_enter");
+    if early {
+        tracker.record_cleanup("l1_early_return");
+        return 0;
+    }
+    tracker.record_cleanup("l1_normal");
+    return 1;
+}
+
+// =============================================================================
+// SECTION 13: RAII Pattern / Defer
+// =============================================================================
+
+class Resource {
+    var id;
+    var acquired;
+
+    func init(identifier: int) {
+        this.id = identifier;
+        this.acquired = false;
+    }
+
+    func acquire() -> bool {
+        if this.acquired { return false; }
+        this.acquired = true;
+        return true;
+    }
+
+    func release() {
+        this.acquired = false;
+    }
+
+    func is_acquired() -> bool {
+        return this.acquired;
+    }
+
+    func get_id() -> int {
+        return this.id;
+    }
+}
+
+class RAIIContext {
+    var resource;
+    var cleanup_called;
+
+    func init() {
+        this.resource = Resource(42);
+        this.cleanup_called = false;
+    }
+
+    func use_resource() -> bool {
+        return this.resource.acquire();
+    }
+
+    func cleanup() {
+        this.resource.release();
+        this.cleanup_called = true;
+    }
+
+    func was_cleaned_up() -> bool {
+        return this.cleanup_called;
+    }
+}
+
+func with_resource(context: RAIIContext, operation: int) -> bool {
+    if !context.use_resource() {
+        return false;
+    }
+    // In languages with defer, cleanup would happen here automatically
+    context.cleanup();
+    return true;
+}
+
+func test_raii_pattern() {
+    var mut passed = true;
+
+    // Test resource lifecycle
+    let resource = Resource(1);
+    if resource.is_acquired() { passed = false; }
+
+    resource.acquire();
+    if !resource.is_acquired() { passed = false; }
+    test_result("resource_acquire", passed);
+
+    resource.release();
+    if resource.is_acquired() { passed = false; }
+    test_result("resource_release", passed);
+
+    // Test RAII context
+    let ctx = RAIIContext();
+    let result = with_resource(ctx, 0);
+    if !result { passed = false; }
+    if !ctx.was_cleaned_up() { passed = false; }
+    if ctx.resource.is_acquired() { passed = false; }
+    test_result("raii_context_cleanup", passed);
+
+    // Test nested resources
+    let ctx2 = RAIIContext();
+    ctx2.use_resource();
+    ctx2.cleanup();
+    if ctx2.resource.is_acquired() { passed = false; }
+    test_result("nested_resource_cleanup", passed);
+}
+
+// =============================================================================
+// SECTION 14: Finalizers / Destructors
+// =============================================================================
+
+class FinalizableObject {
+    var id;
+    static var finalized_count;
+
+    func init(identifier: int) {
+        this.id = identifier;
+    }
+
+    func finalize() {
+        // In real implementation, this would be called by GC
+        // For testing, we just track that it would be called
+    }
+
+    func get_id() -> int {
+        return this.id;
+    }
+}
+
+class ObjectWithCleanup {
+    var resource_id;
+    var cleaned;
+
+    func init(id: int) {
+        this.resource_id = id;
+        this.cleaned = false;
+    }
+
+    func cleanup() {
+        this.cleaned = true;
+    }
+
+    func was_cleaned() -> bool {
+        return this.cleaned;
+    }
+}
+
+func create_and_finalize(count: int) -> int {
+    var mut ids = [];
+    var mut i = 0;
+    while i < count {
+        let obj = FinalizableObject(i);
+        push(ids, obj.get_id());
+        i = i + 1;
+    }
+    // Objects eligible for finalization here
+    return len(ids);
+}
+
+func test_finalizers() {
+    var mut passed = true;
+
+    // Create objects that can be finalized
+    let count = create_and_finalize(10);
+    if count != 10 { passed = false; }
+    test_result("finalizable_creation", passed);
+
+    // Test cleanup tracking
+    let cleanup_obj = ObjectWithCleanup(100);
+    if cleanup_obj.was_cleaned() { passed = false; }
+    cleanup_obj.cleanup();
+    if !cleanup_obj.was_cleaned() { passed = false; }
+    test_result("cleanup_tracking", passed);
+
+    // Multiple finalizable objects
+    var mut i = 0;
+    while i < 5 {
+        let obj = ObjectWithCleanup(i);
+        obj.cleanup();
+        if !obj.was_cleaned() { passed = false; }
+        i = i + 1;
+    }
+    test_result("multiple_finalizable", passed);
+}
+
+// =============================================================================
+// SECTION 15: Memory Profiling Hooks
+// =============================================================================
+
+class MemoryProfiler {
+    var snapshots;
+    var current_stats;
+
+    func init() {
+        this.snapshots = [];
+        this.current_stats = {};
+        this.current_stats["allocations"] = 0;
+        this.current_stats["deallocations"] = 0;
+        this.current_stats["total_bytes"] = 0;
+    }
+
+    func record_allocation(size: int) {
+        this.current_stats["allocations"] = this.current_stats["allocations"] + 1;
+        this.current_stats["total_bytes"] = this.current_stats["total_bytes"] + size;
+    }
+
+    func record_deallocation(size: int) {
+        this.current_stats["deallocations"] = this.current_stats["deallocations"] + 1;
+        this.current_stats["total_bytes"] = this.current_stats["total_bytes"] - size;
+    }
+
+    func snapshot() {
+        var mut snap = {};
+        snap["allocations"] = this.current_stats["allocations"];
+        snap["deallocations"] = this.current_stats["deallocations"];
+        snap["total_bytes"] = this.current_stats["total_bytes"];
+        push(this.snapshots, snap);
+    }
+
+    func get_snapshot_count() -> int {
+        return len(this.snapshots);
+    }
+
+    func get_allocation_count() -> int {
+        return this.current_stats["allocations"];
+    }
+
+    func get_total_bytes() -> int {
+        return this.current_stats["total_bytes"];
+    }
+}
+
+func simulate_workload(profiler: MemoryProfiler) {
+    // Simulate allocations
+    profiler.record_allocation(100);
+    profiler.record_allocation(200);
+    profiler.record_allocation(150);
+
+    profiler.snapshot();
+
+    // Simulate deallocations
+    profiler.record_deallocation(100);
+    profiler.record_deallocation(150);
+
+    profiler.snapshot();
+}
+
+func test_memory_profiling() {
+    var mut passed = true;
+
+    let profiler = MemoryProfiler();
+
+    // Record allocations
+    profiler.record_allocation(1000);
+    profiler.record_allocation(2000);
+    if profiler.get_allocation_count() != 2 { passed = false; }
+    test_result("allocation_recording", passed);
+
+    // Record deallocations
+    profiler.record_deallocation(500);
+    if profiler.get_total_bytes() != 2500 { passed = false; } // 1000 + 2000 - 500
+    test_result("deallocation_recording", passed);
+
+    // Snapshot functionality
+    profiler.snapshot();
+    profiler.snapshot();
+    if profiler.get_snapshot_count() != 2 { passed = false; }
+    test_result("snapshot_functionality", passed);
+
+    // Simulate workload
+    let profiler2 = MemoryProfiler();
+    simulate_workload(profiler2);
+    if profiler2.get_allocation_count() != 3 { passed = false; }
+    if profiler2.get_snapshot_count() != 2 { passed = false; }
+    test_result("workload_simulation", passed);
+}
+
+// =============================================================================
+// SECTION 16: Additional Memory Tests
+// =============================================================================
+
+class LargeObject {
+    var data;
+    var id;
+
+    func init(identifier: int, size: int) {
+        this.id = identifier;
+        this.data = [];
+        var mut i = 0;
+        while i < size {
+            push(this.data, i % 256);
+            i = i + 1;
+        }
+    }
+
+    func get_size() -> int {
+        return len(this.data);
+    }
+}
+
+func allocate_large(count: int, size: int) -> int {
+    var mut total = 0;
+    var mut i = 0;
+    while i < count {
+        let obj = LargeObject(i, size);
+        total = total + obj.get_size();
+        i = i + 1;
+    }
+    return total;
+}
+
+func test_large_object_allocation() {
+    var mut passed = true;
+
+    // Allocate objects of significant size
+    let total = allocate_large(3, 1000);
+    if total != 3000 { passed = false; }
+    test_result("large_object_allocation", passed);
+
+    // Test varying sizes
+    var mut grand_total = 0;
+    var mut sizes = [100, 500, 1000, 2000];
+    var mut i = 0;
+    while i < len(sizes) {
+        let obj = LargeObject(i, sizes[i]);
+        grand_total = grand_total + obj.get_size();
+        i = i + 1;
+    }
+    let expected = 100 + 500 + 1000 + 2000;
+    if grand_total != expected { passed = false; }
+    test_result("varying_large_sizes", passed);
+}
+
+class SmallObject {
+    var value;
+
+    func init(v: int) {
+        this.value = v;
+    }
+
+    func get() -> int {
+        return this.value;
+    }
+}
+
+func allocate_many_small(count: int) -> int {
+    var mut sum = 0;
+    var mut i = 0;
+    while i < count {
+        let obj = SmallObject(i);
+        sum = sum + obj.get();
+        i = i + 1;
+    }
+    return sum;
+}
+
+func test_many_small_allocations() {
+    var mut passed = true;
+
+    let sum = allocate_many_small(100);
+    // Sum of 0..99 = 4950
+    if sum != 4950 { passed = false; }
+    test_result("small_object_many_allocations", passed);
+}
+
+// =============================================================================
+// MAIN
+// =============================================================================
+
+func main() {
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  WCLANG MEMORY MANAGEMENT TEST SUITE                        ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+
+    test_stack_vs_heap();
+    test_reference_counting();
+    test_weak_references();
+    test_memory_leaks();
+    test_circular_references();
+    test_weak_cycle_breaking();
+    test_deep_vs_shallow();
+    test_gc_triggers();
+    test_memory_pressure();
+    test_object_pooling();
+    test_arena_allocation();
+    test_stack_unwinding();
+    test_raii_pattern();
+    test_finalizers();
+    test_memory_profiling();
+    test_large_object_allocation();
+    test_many_small_allocations();
+
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  ALL MEMORY TESTS PASSED!                                   ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+}

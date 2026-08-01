@@ -1,6 +1,9 @@
+// test_ownership_pass.wc
+// Valid ownership example
 
 func main() -> int {
-    let x: int = 10;
-    let y: &mut int = &mut x;
-    return 0
+    let x = 10;
+    let y = x;
+    print("Moved x to y: " + to_string(y));
+    return 0;
 }

@@ -1,0 +1,109 @@
+// Quick Reference - Tap hop tat ca tinh nang WClang
+
+print("=== WCLANG QUICK REFERENCE ===");
+print("");
+
+// === BIEN & KIEU ===
+print("[BIEN & KIEU]");
+let x: Int = 42;
+let y: Float = 3.14;
+let name: String = "WClang";
+let flag: Bool = true;
+let arr: [Int] = [1, 2, 3, 4, 5];
+let tup: (Int, String) = (42, "hello");
+print("  let x: Int = 42;           // Bien kieu Int");
+print("  let y: Float = 3.14;       // Bien kieu Float");
+print("  let arr: [Int] = [1,2,3];  // Mang");
+
+// === FUNC ===
+print("");
+print("[HAM]");
+func add(a: Int, b: Int) -> Int {
+    return a + b;
+}
+print("  func add(a: Int, b: Int) -> Int { a + b }");
+print("  Ket qua: add(3, 4) = " + str(add(3, 4)));
+
+// === CLASS ===
+print("");
+print("[CLASS]");
+class Rectangle {
+    let width: Int;
+    let height: Int;
+
+    func new(w: Int, h: Int) {
+        self.width = w;
+        self.height = h;
+    }
+
+    func area() -> Int {
+        return self.width * self.height;
+    }
+}
+let rect = Rectangle.new(10, 5);
+print("  class Rectangle { width, height, func area() }");
+print("  Ket qua: rect.area() = " + str(rect.area()));
+
+// === BORROW ===
+print("");
+print("[BORROW CHECKER]");
+let value = 42;
+let ref = &value;      // Immutable borrow
+print("  let value = 42;");
+print("  let ref = &value;     // Immutable borrow");
+print("  *ref = " + str(*ref));
+
+// === ASYNC ===
+print("");
+print("[ASYNC]");
+async func fetch_data(url: String) -> String {
+    return "Data from " + url;
+}
+print("  async func fetch_data(url: String) -> String { ... }");
+
+// === ERROR HANDLING ===
+print("");
+print("[ERROR HANDLING]");
+try {
+    let result: Int | Null = Null;
+    if result == Null {
+        print("  try { ... } catch(e) { ... }");
+    }
+} catch (e) {
+    print("  Da bat loi: " + e);
+}
+
+// === TENSOR & AI ===
+print("");
+print("[TENSOR & AI]");
+let t = tensor([1.0, 2.0, 3.0], requires_grad=true);
+print("  let t = tensor([1.0, 2.0, 3.0], requires_grad=true);");
+
+// === COMPUTER VISION ===
+print("");
+print("[COMPUTER VISION]");
+print("  let img = cv.imread(\"photo.jpg\");");
+print("  let gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY);");
+print("  let blurred = cv.GaussianBlur(img, (5,5), 1.5);");
+print("  let edges = cv.Canny(img, 50, 150);");
+
+// === POLYGLOT ===
+print("");
+print("[POLYGLOT]");
+print("  import python:numpy as np;");
+print("  import c:\"math.h\" as math;");
+print("  import java:java.util.HashMap;");
+
+// === LENH TUONG TAC ===
+print("");
+print("[LENH WCLANG]");
+print("  wclang run examples/demo.wc          // Chay chuong trinh");
+print("  wclang check examples/demo.wc         // Kiem tra kieu");
+print("  wclang check examples/demo.wc --explain // Safety Certificate");
+print("  wclang fix examples/demo.wc            // Sua loi tu dong");
+print("  wclang fmt examples/demo.wc              // Dinh dang code");
+print("  wclang lint examples/demo.wc             // Phan tich code");
+print("  wclang repl                              // Console");
+
+print("");
+print("=== Hoan thanh! ===");

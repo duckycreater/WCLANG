@@ -1,0 +1,17 @@
+// logging_demo.wc
+// Demo: print-based logging in WClang
+
+func main() -> int {
+    print("[TRACE] Application starting...");
+    print("[DEBUG] Debug information: x = 42");
+    print("[INFO]  User logged in { userId: 123, ip: 192.168.1.1 }");
+    print("[WARN]  Low memory warning { available: 100MB }");
+    print("[ERROR] Database connection failed { error: timeout }");
+
+    print("");
+    print("[INFO]  Request completed { method: GET, path: /api/users, status: 200, duration: 45ms }");
+
+    print("");
+    print("=== LOGGING DEMO COMPLETE ===");
+    return 0;
+}

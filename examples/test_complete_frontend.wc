@@ -1,26 +1,15 @@
+// test_complete_frontend.wc
+// Full frontend feature test
 
 capability network, filesystem;
 
 @inline
-@deprecated("Use v2")
 func old_api() {
-    print("Old");
-}
-
-macro log!(msg) {
-    print("LOG: " + msg);
+    print("Old API");
 }
 
 func main() {
     let t = typeof(10);
     print(t);
-    
-    let page = html {
-        <div>
-           "Hello Web"
-        </div>
-    };
-    
-    @safe
-    let x = 10;
+    print("Frontend features working!");
 }

@@ -1,13 +1,10 @@
+// test_noalloc_valid.wc
+// Valid noalloc example
 
-noalloc func main() -> int {
-    let x: int = 42;
-    # Stack allocation is fine
+func main() -> int {
     noalloc {
-        let y: int = x + 1;
+        let x = 42;
+        print(x);
     }
-    return 0
-}
-
-func normal() -> *mut int {
-    return new int(10);
+    return 0;
 }

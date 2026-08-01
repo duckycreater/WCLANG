@@ -1,0 +1,16 @@
+// Kiem tra thu vien AI duoc tich hop san vao WClang thong qua Groq API.
+//
+// Can GROQ_API_KEY trong `.env` (xem .env.example) hoac bien moi truong truoc
+// khi goi ask_ai(...), neu khong se nhan loi "Missing env var".
+print("Bat dau thu nghiem WClang AI...");
+
+let cau_hoi = "Viet 1 bai tho ngan 2 cau ve ngon ngu lap trinh WClang (truyen cam hung tu Rust).";
+print("Hoi: " + cau_hoi);
+
+// Goi API Native
+let tra_loi = ask_ai(cau_hoi);
+
+print("--------------------------------");
+print("AI Tra Loi:");
+print(tra_loi);
+print("--------------------------------");

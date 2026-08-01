@@ -1,0 +1,6 @@
+cpu_load,latency_ms,node_id,status
+85.5,12,ND_01,WARN
+92.0,25,ND_02,CRIT
+45.2,8,ND_03,OK
+15.0,2,ND_04,OK
+95.8,40,ND_05,CRIT

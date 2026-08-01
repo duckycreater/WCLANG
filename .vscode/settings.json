@@ -5,5 +5,6 @@
   "editor.defaultFormatter": null,
   "[wc]": {
     "editor.formatOnSave": false
-  }
+  },
+  "git.ignoreLimitWarning": true
 }

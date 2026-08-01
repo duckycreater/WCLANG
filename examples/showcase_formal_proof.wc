@@ -1,0 +1,67 @@
+// ============================================================================
+// WClang Showcase Example 05: Formal proof of memory safety
+// Proves a function's memory safety using contracts + the EMSE proof engine.
+// Demonstrates: contracts, design-by-contract, formal verification.
+// ============================================================================
+
+import std.proof as proof
+import std.contract as contract
+
+// A function with full contract annotations.
+// @requires: divisor != 0
+// @ensures:  result * divisor == dividend
+fn safe_div(dividend: int, divisor: int) -> int {
+    contract.precondition(divisor != 0)
+    let result = dividend / divisor
+    contract.postcondition(result * divisor == dividend)
+    return result
+}
+
+// A function with refinement type.
+// @refinement: result: { r: int | r >= 0 }
+fn absolute_value(x: int) -> int {
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+
+fn main() -> int {
+    print("=== Formal Memory Safety Proof Demo ===\n\n")
+
+    // 1. Compile-time verification via EMSE.
+    print("Verifying contracts at compile time...\n")
+    let proof_engine = proof.Engine::new()
+
+    let proof_safe_div = proof_engine.verify_function("safe_div")
+    print("safe_div: {proof_safe_div.status}\n")
+    print("  - axioms checked: {proof_safe_div.axiom_count}\n")
+    print("  - obligations discharged: {proof_safe_div.discharged}\n")
+    if proof_safe_div.has_counterexample() {
+        print("  - COUNTEREXAMPLE: {proof_safe_div.counterexample}\n")
+        return 1
+    }
+
+    let proof_abs = proof_engine.verify_function("absolute_value")
+    print("absolute_value: {proof_abs.status}\n")
+
+    // 2. Runtime verification via contracts.
+    print("\nVerifying contracts at runtime...\n")
+    contract.Runtime::new().register("safe_div", contract.Spec {
+        pre: "divisor != 0",
+        post: "result * divisor == dividend",
+    })
+
+    let r1 = safe_div(10, 2)
+    print("safe_div(10, 2) = {r1}\n")
+
+    let r2 = safe_div(7, 0)  // Would violate precondition.
+    print("safe_div(7, 0) — precondition violation expected.\n")
+
+    // 3. Refinement type check.
+    print("\nRefinement type check:\n")
+    let x: { v: int | v >= 0 } = absolute_value(-5)
+    print("absolute_value(-5) = {x}, satisfies v >= 0\n")
+
+    return 0
+}

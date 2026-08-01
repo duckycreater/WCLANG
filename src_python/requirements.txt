@@ -1,0 +1,67 @@
+# =============================================================================
+# WClang Python ML Layer Dependencies
+# PyTorch, ONNX Runtime, HuggingFace, and Data Science
+# =============================================================================
+
+# Core ML / AI
+torch>=2.1.0
+torchvision>=0.16.0
+torchaudio>=2.1.0
+torch.compile  # included in torch 2.1+
+
+# ONNX Runtime for model inference
+onnx>=1.16.0
+onnxruntime>=1.17.0
+onnxruntime-gpu>=1.17.0  # CUDA acceleration
+
+# HuggingFace ecosystem
+transformers>=4.36.0
+tokenizers>=0.15.0
+datasets>=2.16.0
+accelerate>=0.25.0
+peft>=0.7.0  # Parameter-efficient fine-tuning
+
+# LLM inference
+vllm>=0.2.0  # Paged attention, continuous batching
+llama-cpp-python>=0.2.0  # llama.cpp bindings
+bitsandbytes>=0.41.0  # Quantization
+
+# Embeddings and similarity
+sentence-transformers>=2.2.2
+faiss-cpu>=1.7.4
+faiss-gpu>=1.7.4  # GPU-accelerated
+
+# Data Science
+numpy>=1.24.0
+pandas>=2.1.0
+polars>=0.20.0
+pyarrow>=14.0.0
+duckdb>=0.9.0
+
+# Visualization
+matplotlib>=3.8.0
+seaborn>=0.13.0
+plotly>=5.18.0
+
+# Scientific computing
+scipy>=1.11.0
+scikit-learn>=1.3.0
+sympy>=1.12
+
+# Utilities
+tqdm>=4.66.0
+rich>=13.0.0
+typer>=0.9.0  # CLI
+pydantic>=2.5.0  # Data validation
+msgspec>=0.10.0  # Fast serialization
+
+# Development
+pytest>=7.4.0
+pytest-cov>=4.1.0
+mypy>=1.7.0
+ruff>=0.1.0
+
+# Optional GPU acceleration
+# Install CUDA-enabled versions based on your GPU:
+# torch --index-url https://download.pytorch.org/whl/cu118
+# onnxruntime-gpu --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/onnxruntime-cuda-12/pypi/simple/

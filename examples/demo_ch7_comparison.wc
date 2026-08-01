@@ -1,0 +1,101 @@
+// Demo: So sanh WClang voi cac ngon ngu khac
+// Rust, Python, JavaScript, Java, C++
+
+print("=== DEMO: SO SANH VOI CAC NGON NGU KHAC ===");
+print("");
+
+print("=== BANG SO SANH CHI TIET ===");
+print("");
+print("Tinh nang           | WClang | Rust  | Python | JS   | Java | C++");
+print("--------------------|--------|-------|--------|------|------|-----");
+print("Memory Safety      | COMPILE| COMPILE| GC     | GC   | GC   | NONE");
+print("Performance        | MEDIUM | HIGH   | LOW    | MED  | MED  | HIGH");
+print("Type Inference     | CO     | CO     | CO     | CO   | CO   | PART");
+print("Generic/Polymorphic| CO     | CO     | KHONG  | CO   | CO   | CO");
+print("CV tich hop        | CO     | KHONG  | KHONG  | KHONG| KHONG| KHONG");
+print("Tensor/AI tich hop | CO     | NGOAI  | CO     | NGOAI| NGOAI| NGOAI");
+print("Web DSL            | CO     | KHONG  | KHONG  | CO   | KHONG| KHONG");
+print("Multi-Backend      | CO     | KHONG  | KHONG  | KHONG| KHONG| KHONG");
+print("Polyglot (13 lang) | CO     | HANCHE | CO     | KHONG| KHONG| KHONG");
+print("EMSE Proof Engine  | CO     | KHONG  | KHONG  | KHONG| KHONG| KHONG");
+print("REPL tich hop      | CO     | KHONG  | CO     | CO   | KHONG| KHONG");
+print("Async Runtime      | TOKIO  | ASYNC  | ASYNCIO| ASYNC| TAPIR| KHONG");
+print("");
+
+print("=== WCLANG vs RUST ===");
+print("");
+print("GIONG nhau:");
+print("  - Borrow semantics & Ownership model");
+print("  - Zero-cost abstraction");
+print("  - Memory safety 100% tai compile-time");
+print("  - Khong co null pointer, data race");
+print("");
+print("KHAU nhau:");
+print("  - WClang: CV, Tensor, Web DSL, nhieu backend");
+print("  - Rust: Hieu suat cao nhat, Rust stdlib day du");
+print("  - WClang: De hoc hon, error messages tot hon");
+print("  - Rust: Ecosystem lon, production-ready");
+
+print("");
+print("=== WCLANG vs PYTHON ===");
+print("");
+print("GIONG nhau:");
+print("  - Type inference thong minh");
+print("  - REPL tich hop");
+print("  - De dang viet code nhanh");
+print("  - Doc du lieu, xu ly van ban");
+print("");
+print("KHAU nhau:");
+print("  - WClang: Compile-time safe, 0 loi runtime");
+print("  - WClang: Toc do nhanh gap 100x Python");
+print("  - WClang: Khong GC, khong tra tre");
+print("  - Python: Ecosystem lon, thu vien phong phu");
+
+print("");
+print("=== WCLANG vs JAVASCRIPT ===");
+print("");
+print("GIONG nhau:");
+print("  - Web DSL tich hop");
+print("  - Async/await");
+print("  - Pattern matching");
+print("");
+print("KHAU nhau:");
+print("  - WClang: Compile-time type checking");
+print("  - WClang: Memory safety tuyet doi");
+print("  - WClang: Backend da nen tang");
+
+print("");
+print("=== VI DU CODE ===");
+print("");
+
+print("// WClang");
+print("func fibonacci(n: Int) -> Int {");
+print("    if n <= 1 { n }");
+print("    else { fibonacci(n-1) + fibonacci(n-2) }");
+print("}");
+
+print("");
+print("// Rust");
+print("fn fibonacci(n: i32) -> i32 {");
+print("    if n <= 1 { n }");
+print("    else { fibonacci(n-1) + fibonacci(n-2) }");
+print("}");
+
+print("");
+print("// Python");
+print("def fibonacci(n):");
+print("    if n <= 1: return n");
+print("    else: return fibonacci(n-1) + fibonacci(n-2)");
+
+print("");
+print("=== KET LUAN ===");
+print("");
+print("WClang la ngon ngu lang mang (glue language) cua the ky 21.");
+print("No ket hop diem manh cua Rust (an toan), Python (de dang),");
+print("va JavaScript (web), dong thoi bo sung them:");
+print("  - Xu ly anh & AI tich hop");
+print("  - Nhieu backend nhieu nen tang");
+print("  - Chung minh toan hoc cho an toan bo nho.");
+
+print("");
+print("=== Hoan thanh! ===");

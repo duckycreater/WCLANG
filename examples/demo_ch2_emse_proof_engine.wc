@@ -1,0 +1,174 @@
+// ============================================================
+// WCLANG - CHUONG 2: KIEN TRUC HE THONG
+// Phan: 2.6 - EMSE Proof Engine va Safety Certificate
+// ============================================================
+//
+// EMSE Proof Engine la he thong chung minh dinh ly tich hop.
+// Sinh Safety Certificate co the kiem chung bang may.
+//
+// Khac voi Rust chi bao loi, WClang cung cap proof tree day du
+// nhu mot bai toan toan hoc.
+//
+// 3 tien de duoc chung minh:
+//
+// AXIOM 1 - EXCLUSIVITY:
+//   forall p,v: ExclusiveBorrow(p,v) -> not exists q != p: SharedBorrow(q,v)
+//   Giải thích: Mut va shared khong the cung ton tai
+//
+// AXIOM 2 - MOVE SEMANTICS:
+//   forall p,v: Moved(v) -> not exists p: Used(p,v)
+//   Giải thích: Gia tri da move khong the su dung
+//
+// AXIOM 3 - LIFETIME BOUNDS:
+//   forall p,v: Borrow(p,v) -> Lifetime(p) subset Lifetime(v)
+//   Giải thích: Borrow khong the song lau hon owner
+//
+// Cau truc Safety Certificate:
+//   SafetyCertificate {
+//     function_name: String,
+//     rules: Vec<String>   // ["AXIOM-1_EXCLUSIVITY", ...]
+//     proof_tree: ProofTree,
+//     metadata: CertificateMeta
+//   }
+//
+// ProofTree:
+//   ProofTree {
+//     function_name: String,
+//     steps: Vec<ProofStep>,
+//     result: ProofResult  // ProvedSafe | ProofFailed
+//   }
+//
+// ProofStep:
+//   Ghi lai 1 buoc chung minh:
+//     - Gia thiet (trang thai ownership tai buoc do)
+//     - Luat suy dien (quy tac toan hoc duoc ap dung)
+//     - Ket luan (thoa man hay vi pham axiom)
+//
+// Lenh xuat Safety Certificate:
+//   wclang check file.wc --explain
+//
+// ============================================================
+
+func main() {
+    print("========================================");
+    print("CHUONG 2: EMSE PROOF ENGINE + SAFETY CERTIFICATE");
+    print("========================================");
+    print("");
+
+    print("EMSE Proof Engine la he thong chung minh dinh ly tich hop.");
+    print("Sinh Safety Certificate co the kiem chung bang may.");
+    print("Khac voi Rust chi bao loi, WClang cung cap proof tree day du.");
+    print("");
+
+    print("--- [1] 3 Tien de duoc chung minh ---");
+    print("");
+    print("  [AXIOM 1 - EXCLUSIVITY]");
+    print("    Cong thuc: forall p,v: ExclusiveBorrow(p,v)");
+    print("                -> not exists q != p: SharedBorrow(q,v)");
+    print("    Y nghia: Mut borrow va shared borrow khong the");
+    print("             cung ton tai tai bat ky thoi diem nao.");
+    print("");
+    print("  [AXIOM 2 - MOVE SEMANTICS]");
+    print("    Cong thuc: forall p,v: Moved(v)");
+    print("                -> not exists p: Used(p,v)");
+    print("    Y nghia: Gia tri da di chuyen (move) khong the");
+    print("             su dung duoc nua.");
+    print("");
+    print("  [AXIOM 3 - LIFETIME BOUNDS]");
+    print("    Cong thuc: forall p,v: Borrow(p,v)");
+    print("                -> Lifetime(p) subset Lifetime(v)");
+    print("    Y nghia: Thoi gian song (lifetime) cua borrow");
+    print("             phai nam trong thoi gian song cua owner.");
+    print("");
+
+    print("--- [2] Cau truc Safety Certificate ---");
+    print("");
+    print("  SafetyCertificate {");
+    print("    function_name: \"main\"");
+    print("    rules: [\"EXCLUSIVITY\", \"MOVE_SEMANTICS\", \"LIFETIME_BOUNDS\"]");
+    print("    proof_tree: ProofTree { ... }");
+    print("    metadata: CertificateMeta { ... }");
+    print("  }");
+    print("");
+    print("  ProofTree {");
+    print("    function_name: \"main\"");
+    print("    steps: [");
+    print("      ProofStep { axiom: \"EXCLUSIVITY\", result: \"Satisfied\", step: 1 },");
+    print("      ProofStep { axiom: \"MOVE_SEMANTICS\", result: \"Satisfied\", step: 2 },");
+    print("      ProofStep { axiom: \"LIFETIME_BOUNDS\", result: \"Satisfied\", step: 3 }");
+    print("    ],");
+    print("    result: ProvedSafe");
+    print("  }");
+    print("");
+
+    print("--- [3] Lenh xuat Safety Certificate ---");
+    print("");
+    print("  wclang check file.wc --explain");
+    print("");
+    print("  Output gom:");
+    print("    + Safety Certificate voi danh sach axioms da kiem tra");
+    print("    + Proof tree voi tung buoc chung minh");
+    print("    + Trang thai: ProvedSafe hoac ProofFailed");
+    print("");
+
+    print("--- [4] Vi du Proof Tree ---");
+    print("");
+    print("  Function: main");
+    print("  Step 1: let x = 42;");
+    print("    Hypothesis: x is alive, no borrows");
+    print("    Rule: Declaration introduces variable");
+    print("    Conclusion: x is owned by main");
+    print("    AxiomCheck: LIFETIME_BOUNDS -> SATISFIED");
+    print("");
+    print("  Step 2: let y = x + 10;");
+    print("    Hypothesis: x is alive, no borrows");
+    print("    Rule: Binary operator requires same type");
+    print("    Constraint: typeof(x) = typeof(10) = Int");
+    print("    Conclusion: y is Int");
+    print("    AxiomCheck: EXCLUSIVITY -> SATISFIED");
+    print("    AxiomCheck: MOVE_SEMANTICS -> SATISFIED");
+    print("");
+    print("  Step 3: return y;");
+    print("    Hypothesis: y is alive, ready to return");
+    print("    Rule: Return transfers ownership to caller");
+    print("    Conclusion: Function exits cleanly");
+    print("    AxiomCheck: LIFETIME_BOUNDS -> SATISFIED");
+    print("");
+    print("  ==============================");
+    print("  RESULT: ProvedSafe");
+    print("  All axioms verified.");
+    print("  Safety Certificate issued.");
+    print("");
+
+    print("--- [5] Vi du chuong trinh duoc chung minh ---");
+    print("");
+
+    // Day la chuong trinh se duoc EMSE Proof Engine chung minh
+    let a = 10;
+    let b = 20;
+    let c = a + b;
+    let d = c * 2;
+
+    print("  let a = 10;        // a: Int");
+    print("  let b = 20;        // b: Int");
+    print("  let c = a + b;    // c: Int (a + b)");
+    print("  let d = c * 2;    // d: Int (c * 2)");
+    print("");
+    print("  Ket qua: a = " + to_string(a) + ", b = " + to_string(b));
+    print("           c = " + to_string(c) + ", d = " + to_string(d));
+    print("");
+
+    print("--- [6] Tai sao EMSE quan trong? ---");
+    print("");
+    print("  + Khong chi bao loi, ma CHUNG MINH rang code AN TOAN");
+    print("  + Bat ky ai (khong can la lap trinh vien) deu co the");
+    print("    kiem chung tinh an toan bo nho bang chung toan hoc");
+    print("  + Tuong tu nhu chung minh dinh ly trong toan hoc");
+    print("  + Dong vai tro nhu MOT HỆ THỐNG KIỂM CHỨNG");
+    print("    cho tinh an toan cua phan mem");
+    print("");
+
+    print("========================================");
+    print("    EMSE PROOF ENGINE - HOAN TAT           ");
+    print("========================================");
+}

@@ -1,0 +1,36 @@
+// fft_analysis.wc
+// Demo: FFT signal analysis simulation
+
+func main() {
+    print("=== WClang FFT Analysis Demo ===");
+
+    let sample_rate = 1000.0;
+    let duration = 1.0;
+    let n = 1024;
+
+    print("Signal parameters:");
+    print("  Sample rate: " + to_string(sample_rate) + " Hz");
+    print("  Duration: " + to_string(duration) + " s");
+    print("  Samples: " + to_string(n));
+
+    // Simulate frequency bins
+    print("");
+    print("Frequency analysis:");
+    let frequencies = [50.0, 120.0, 200.0, 340.0];
+    for i in 0..len(frequencies) {
+        let f = frequencies[i];
+        print("  Freq " + to_string(i) + ": " + to_string(f) + " Hz");
+    }
+
+    // Magnitude spectrum
+    print("");
+    print("Magnitude spectrum:");
+    for i in 0..5 {
+        let mag = 100.0 / (to_float(i) + 1.0);
+        print("  Bin " + to_string(i) + ": " + to_string(mag));
+    }
+
+    print("");
+    print("Note: Full FFT requires compiled signal processing.");
+    print("=== FFT Demo Complete ===");
+}

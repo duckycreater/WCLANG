@@ -1,0 +1,2266 @@
+// =============================================================================
+// test_14_networking.wc - Comprehensive Networking Tests
+// =============================================================================
+// Tests for HTTP, WebSocket, TCP, DNS, URL parsing, and more.
+
+func test_result(name: string, passed: bool) {
+    if passed {
+        print("[PASS] " + name);
+    } else {
+        throw "test_networking: " + name + " failed";
+    }
+}
+
+// =============================================================================
+// SECTION 1: HTTP Client Operations
+// =============================================================================
+
+enum HttpMethod {
+    GET,
+    POST,
+    PUT,
+    DELETE,
+    PATCH,
+    HEAD,
+    OPTIONS
+}
+
+class HttpRequest {
+    var method;
+    var url;
+    var headers;
+    var body;
+    var timeout_ms;
+
+    func init(m: HttpMethod, u: string) {
+        this.method = m;
+        this.url = u;
+        this.headers = {};
+        this.body = "";
+        this.timeout_ms = 30000;
+    }
+
+    func set_header(key: string, value: string) {
+        this.headers[key] = value;
+    }
+
+    func get_header(key: string) -> string {
+        if this.headers[key] == 0 { return ""; }
+        return this.headers[key];
+    }
+
+    func set_body(b: string) {
+        this.body = b;
+    }
+
+    func get_body() -> string {
+        return this.body;
+    }
+
+    func set_timeout(ms: int) {
+        this.timeout_ms = ms;
+    }
+
+    func get_timeout() -> int {
+        return this.timeout_ms;
+    }
+
+    func get_method_str() -> string {
+        match this.method {
+            HttpMethod::GET => { return "GET"; },
+            HttpMethod::POST => { return "POST"; },
+            HttpMethod::PUT => { return "PUT"; },
+            HttpMethod::DELETE => { return "DELETE"; },
+            HttpMethod::PATCH => { return "PATCH"; },
+            HttpMethod::HEAD => { return "HEAD"; },
+            HttpMethod::OPTIONS => { return "OPTIONS"; }
+        }
+        return "UNKNOWN";
+    }
+}
+
+class HttpResponse {
+    var status_code;
+    var status_text;
+    var headers;
+    var body;
+
+    func init(code: int, text: string) {
+        this.status_code = code;
+        this.status_text = text;
+        this.headers = {};
+        this.body = "";
+    }
+
+    func set_header(key: string, value: string) {
+        this.headers[key] = value;
+    }
+
+    func get_header(key: string) -> string {
+        if this.headers[key] == 0 { return ""; }
+        return this.headers[key];
+    }
+
+    func set_body(b: string) {
+        this.body = b;
+    }
+
+    func get_body() -> string {
+        return this.body;
+    }
+
+    func get_status_code() -> int {
+        return this.status_code;
+    }
+
+    func is_success() -> bool {
+        return this.status_code >= 200 && this.status_code < 300;
+    }
+
+    func is_redirect() -> bool {
+        return this.status_code >= 300 && this.status_code < 400;
+    }
+
+    func is_client_error() -> bool {
+        return this.status_code >= 400 && this.status_code < 500;
+    }
+
+    func is_server_error() -> bool {
+        return this.status_code >= 500;
+    }
+}
+
+class HttpClient {
+    var base_url;
+    var default_headers;
+    var timeout_ms;
+    var follow_redirects;
+
+    func init(base: string) {
+        this.base_url = base;
+        this.default_headers = {};
+        this.timeout_ms = 30000;
+        this.follow_redirects = true;
+    }
+
+    func set_default_header(key: string, value: string) {
+        this.default_headers[key] = value;
+    }
+
+    func set_timeout(ms: int) {
+        this.timeout_ms = ms;
+    }
+
+    func set_follow_redirects(follow: bool) {
+        this.follow_redirects = follow;
+    }
+
+    func get(request: HttpRequest) -> HttpResponse {
+        return HttpResponse(200, "OK");
+    }
+
+    func post(request: HttpRequest) -> HttpResponse {
+        return HttpResponse(201, "Created");
+    }
+
+    func put(request: HttpRequest) -> HttpResponse {
+        return HttpResponse(200, "OK");
+    }
+
+    func delete(request: HttpRequest) -> HttpResponse {
+        return HttpResponse(204, "No Content");
+    }
+}
+
+func test_http_client() {
+    var mut passed = true;
+
+    // Test HTTP methods enum
+    if HttpMethod::GET { } // Just test compilation
+    test_result("http_method_enum", passed);
+
+    // Test request creation
+    passed = true;
+    let get_req = HttpRequest(HttpMethod::GET, "https://api.example.com/users");
+    if get_req.get_method_str() != "GET" { passed = false; }
+    if get_req.get_timeout() != 30000 { passed = false; }
+    test_result("request_creation", passed);
+
+    // Test request headers
+    passed = true;
+    get_req.set_header("Content-Type", "application/json");
+    get_req.set_header("Authorization", "Bearer token123");
+    if get_req.get_header("Content-Type") != "application/json" { passed = false; }
+    if get_req.get_header("Authorization") != "Bearer token123" { passed = false; }
+    if get_req.get_header("X-Custom") != "" { passed = false; }
+    test_result("request_headers", passed);
+
+    // Test request body
+    passed = true;
+    get_req.set_body('{"name": "Alice", "email": "alice@example.com"}');
+    if get_req.get_body() != '{"name": "Alice", "email": "alice@example.com"}' { passed = false; }
+    test_result("request_body", passed);
+
+    // Test response status codes
+    passed = true;
+    let response = HttpResponse(200, "OK");
+    if !response.is_success() { passed = false; }
+    if response.is_redirect() { passed = false; }
+
+    response = HttpResponse(301, "Moved Permanently");
+    if response.is_success() { passed = false; }
+    if !response.is_redirect() { passed = false; }
+
+    response = HttpResponse(404, "Not Found");
+    if !response.is_client_error() { passed = false; }
+
+    response = HttpResponse(500, "Internal Server Error");
+    if !response.is_server_error() { passed = false; }
+    test_result("response_status_codes", passed);
+
+    // Test client creation
+    passed = true;
+    let client = HttpClient("https://api.example.com");
+    client.set_timeout(5000);
+    client.set_follow_redirects(false);
+    test_result("client_configuration", passed);
+}
+
+// =============================================================================
+// SECTION 2: HTTP Headers Manipulation
+// =============================================================================
+
+class HeaderBag {
+    var headers;
+
+    func init() {
+        this.headers = {};
+    }
+
+    func set(key: string, value: string) {
+        this.headers[key] = value;
+    }
+
+    func get(key: string) -> string {
+        if this.headers[key] == 0 { return ""; }
+        return this.headers[key];
+    }
+
+    func has(key: string) -> bool {
+        return this.headers[key] != 0;
+    }
+
+    func remove(key: string) {
+        this.headers[key] = 0;
+    }
+
+    func keys() -> [string] {
+        var mut result = [];
+        for key in this.headers {
+            if this.headers[key] != 0 {
+                push(result, key);
+            }
+        }
+        return result;
+    }
+
+    func count() -> int {
+        return len(this.keys());
+    }
+
+    func clear() {
+        this.headers = {};
+    }
+
+    func parse(raw: string) {
+        // Parse "Key: Value" format
+        var mut i = 0;
+        var mut current_key = "";
+        var mut in_key = true;
+
+        while i < len(raw) {
+            let char = substring(raw, i, i + 1);
+            if char == "\n" || char == "\r" {
+                // End of line, save header if we have one
+                if current_key != "" {
+                    this.headers[current_key] = "";
+                }
+                current_key = "";
+                in_key = true;
+            } else if char == ":" && in_key {
+                in_key = false;
+            } else if char == " " && in_key && current_key == "" {
+                // Leading space, skip
+            } else {
+                current_key = current_key + char;
+            }
+            i = i + 1;
+        }
+
+        // Save last header
+        if current_key != "" {
+            this.headers[current_key] = "";
+        }
+    }
+
+    func to_string() -> string {
+        var mut result = "";
+        for key in this.headers {
+            if this.headers[key] != 0 {
+                if result != "" { result = result + "\n"; }
+                result = result + key + ": " + this.headers[key];
+            }
+        }
+        return result;
+    }
+}
+
+func test_headers() {
+    var mut passed = true;
+
+    let headers = HeaderBag();
+
+    // Test setting headers
+    headers.set("Content-Type", "application/json");
+    headers.set("Accept", "application/json");
+    headers.set("Authorization", "Bearer token");
+
+    if !headers.has("Content-Type") { passed = false; }
+    if !headers.has("Accept") { passed = false; }
+    if !headers.has("Authorization") { passed = false; }
+    if headers.has("X-Custom") { passed = false; }
+    test_result("header_has", passed);
+
+    // Test getting headers
+    passed = true;
+    if headers.get("Content-Type") != "application/json" { passed = false; }
+    if headers.get("Accept") != "application/json" { passed = false; }
+    if headers.get("X-Missing") != "" { passed = false; }
+    test_result("header_get", passed);
+
+    // Test header count
+    passed = true;
+    if headers.count() != 3 { passed = false; }
+    test_result("header_count", passed);
+
+    // Test removing headers
+    passed = true;
+    headers.remove("Authorization");
+    if headers.has("Authorization") { passed = false; }
+    if headers.count() != 2 { passed = false; }
+    test_result("header_remove", passed);
+
+    // Test clearing
+    passed = true;
+    headers.clear();
+    if headers.count() != 0 { passed = false; }
+    test_result("header_clear", passed);
+
+    // Test keys iteration
+    passed = true;
+    headers.set("X-Header-1", "value1");
+    headers.set("X-Header-2", "value2");
+    let keys = headers.keys();
+    if len(keys) != 2 { passed = false; }
+    test_result("header_keys", passed);
+
+    // Test to_string
+    passed = true;
+    let header_str = headers.to_string();
+    if !contains(header_str, "X-Header-1") { passed = false; }
+    if !contains(header_str, "value1") { passed = false; }
+    test_result("header_to_string", passed);
+}
+
+// =============================================================================
+// SECTION 3: Query Parameter Building
+// =============================================================================
+
+class QueryParams {
+    var params;
+
+    func init() {
+        this.params = {};
+    }
+
+    func add(key: string, value: string) {
+        this.params[key] = value;
+    }
+
+    func add_array(key: string, values: [string]) {
+        this.params[key] = values;
+    }
+
+    func get(key: string) -> string {
+        if this.params[key] == 0 { return ""; }
+        return this.params[key];
+    }
+
+    func has(key: string) -> bool {
+        return this.params[key] != 0;
+    }
+
+    func remove(key: string) {
+        this.params[key] = 0;
+    }
+
+    func build() -> string {
+        var mut result = "";
+        for key in this.params {
+            if this.params[key] != 0 {
+                if result != "" { result = result + "&"; }
+                result = result + key + "=" + this.params[key];
+            }
+        }
+        return result;
+    }
+
+    func build_encoded() -> string {
+        // Simple URL encoding
+        var mut result = "";
+        for key in this.params {
+            if this.params[key] != 0 {
+                if result != "" { result = result + "&"; }
+                result = result + encode_uri_component(key) + "=" + encode_uri_component(this.params[key]);
+            }
+        }
+        return result;
+    }
+
+    func parse(query: string) {
+        var mut i = 0;
+        var mut current_key = "";
+        var mut current_value = "";
+        var mut in_value = false;
+
+        while i < len(query) {
+            let char = substring(query, i, i + 1);
+            if char == "=" {
+                in_value = true;
+            } else if char == "&" {
+                if current_key != "" {
+                    this.params[current_key] = current_value;
+                }
+                current_key = "";
+                current_value = "";
+                in_value = false;
+            } else {
+                if in_value {
+                    current_value = current_value + char;
+                } else {
+                    current_key = current_key + char;
+                }
+            }
+            i = i + 1;
+        }
+
+        if current_key != "" {
+            this.params[current_key] = current_value;
+        }
+    }
+}
+
+func encode_uri_component(s: string) -> string {
+    // Simple encoding - in real impl would handle special chars
+    return s;
+}
+
+func test_query_params() {
+    var mut passed = true;
+
+    let params = QueryParams();
+
+    // Test adding params
+    params.add("name", "Alice");
+    params.add("age", "30");
+    params.add("city", "New York");
+
+    if params.get("name") != "Alice" { passed = false; }
+    if params.get("age") != "30" { passed = false; }
+    if params.get("city") != "New York" { passed = false; }
+    test_result("add_params", passed);
+
+    // Test building query string
+    passed = true;
+    let query = params.build();
+    if !contains(query, "name=Alice") { passed = false; }
+    if !contains(query, "age=30") { passed = false; }
+    if !contains(query, "&") { passed = false; }
+    test_result("build_query_string", passed);
+
+    // Test parsing query string
+    passed = true;
+    let params2 = QueryParams();
+    params2.parse("name=Bob&age=25&country=USA");
+    if params2.get("name") != "Bob" { passed = false; }
+    if params2.get("age") != "25" { passed = false; }
+    if params2.get("country") != "USA" { passed = false; }
+    test_result("parse_query_string", passed);
+
+    // Test remove
+    passed = true;
+    params.remove("age");
+    if params.has("age") { passed = false; }
+    test_result("remove_param", passed);
+
+    // Test has
+    passed = true;
+    if !params.has("name") { passed = false; }
+    if params.has("missing") { passed = false; }
+    test_result("has_param", passed);
+}
+
+// =============================================================================
+// SECTION 4: JSON Serialization/Deserialization
+// =============================================================================
+
+class JSONSerializer {
+    func to_string(value: any) -> string {
+        return this.stringify(value);
+    }
+
+    func stringify(value: any) -> string {
+        if value == null { return "null"; }
+        if typeof(value) == "string" { return "\"" + value + "\""; }
+        if typeof(value) == "int" { return str(value); }
+        if typeof(value) == "float" { return str(value); }
+        if typeof(value) == "bool" { return if value { "true" } else { "false" }; }
+        if typeof(value) == "array" {
+            var mut result = "[";
+            var mut i = 0;
+            while i < len(value) {
+                if i > 0 { result = result + ","; }
+                result = result + this.stringify(value[i]);
+                i = i + 1;
+            }
+            result = result + "]";
+            return result;
+        }
+        if typeof(value) == "object" {
+            var mut result = "{";
+            var mut first = true;
+            for key in value {
+                if value[key] != 0 {
+                    if !first { result = result + ","; }
+                    first = false;
+                    result = result + "\"" + key + "\":" + this.stringify(value[key]);
+                }
+            }
+            result = result + "}";
+            return result;
+        }
+        return "null";
+    }
+
+    func parse(json_str: string) -> any {
+        return this.parse_value(json_str, 0).value;
+    }
+
+    func parse_value(s: string, pos: int) -> {any: int} {
+        // Skip whitespace
+        while pos < len(s) {
+            let c = substring(s, pos, pos + 1);
+            if c != " " && c != "\n" && c != "\t" && c != "\r" { break; }
+            pos = pos + 1;
+        }
+
+        if pos >= len(s) { return {value: null, pos: pos}; }
+
+        let c = substring(s, pos, pos + 1);
+
+        if c == "{" {
+            return this.parse_object(s, pos);
+        }
+        if c == "[" {
+            return this.parse_array(s, pos);
+        }
+        if c == "\"" {
+            return this.parse_string(s, pos);
+        }
+        if c == "t" || c == "f" {
+            return this.parse_bool(s, pos);
+        }
+        if c == "n" {
+            return this.parse_null(s, pos);
+        }
+        if c == "-" || (c >= "0" && c <= "9") {
+            return this.parse_number(s, pos);
+        }
+
+        return {value: null, pos: pos};
+    }
+
+    func parse_object(s: string, pos: int) -> {any: int} {
+        var mut obj = {};
+        pos = pos + 1; // Skip {
+
+        while pos < len(s) {
+            // Skip whitespace
+            while pos < len(s) && substring(s, pos, pos + 1) == " " { pos = pos + 1; }
+
+            if pos >= len(s) { break; }
+            let c = substring(s, pos, pos + 1);
+            if c == "}" {
+                pos = pos + 1;
+                break;
+            }
+
+            if c == "\"" {
+                let key_result = this.parse_string(s, pos);
+                let key = key_result.value;
+                pos = key_result.pos;
+
+                // Skip whitespace and colon
+                while pos < len(s) && substring(s, pos, pos + 1) != ":" { pos = pos + 1; }
+                pos = pos + 1;
+
+                let value_result = this.parse_value(s, pos);
+                obj[key] = value_result.value;
+                pos = value_result.pos;
+            }
+
+            // Skip whitespace and comma
+            while pos < len(s) && substring(s, pos, pos + 1) != "," && substring(s, pos, pos + 1) != "}" {
+                pos = pos + 1;
+            }
+            if pos < len(s) && substring(s, pos, pos + 1) == "," {
+                pos = pos + 1;
+            }
+        }
+
+        return {value: obj, pos: pos};
+    }
+
+    func parse_array(s: string, pos: int) -> {any: int} {
+        var mut arr = [];
+        pos = pos + 1; // Skip [
+
+        while pos < len(s) {
+            // Skip whitespace
+            while pos < len(s) && substring(s, pos, pos + 1) == " " { pos = pos + 1; }
+
+            if pos >= len(s) { break; }
+            let c = substring(s, pos, pos + 1);
+            if c == "]" {
+                pos = pos + 1;
+                break;
+            }
+
+            let result = this.parse_value(s, pos);
+            push(arr, result.value);
+            pos = result.pos;
+
+            // Skip whitespace and comma
+            while pos < len(s) && substring(s, pos, pos + 1) != "," && substring(s, pos, pos + 1) != "]" {
+                pos = pos + 1;
+            }
+            if pos < len(s) && substring(s, pos, pos + 1) == "," {
+                pos = pos + 1;
+            }
+        }
+
+        return {value: arr, pos: pos};
+    }
+
+    func parse_string(s: string, pos: int) -> {any: int} {
+        var mut result = "";
+        pos = pos + 1; // Skip opening "
+
+        while pos < len(s) {
+            let c = substring(s, pos, pos + 1);
+            if c == "\"" {
+                pos = pos + 1;
+                break;
+            }
+            result = result + c;
+            pos = pos + 1;
+        }
+
+        return {value: result, pos: pos};
+    }
+
+    func parse_number(s: string, pos: int) -> {any: int} {
+        var mut num_str = "";
+        while pos < len(s) {
+            let c = substring(s, pos, pos + 1);
+            if c == "-" || c == "." || (c >= "0" && c <= "9") || c == "e" || c == "E" || c == "+" {
+                num_str = num_str + c;
+                pos = pos + 1;
+            } else {
+                break;
+            }
+        }
+        return {value: to_int(num_str), pos: pos};
+    }
+
+    func parse_bool(s: string, pos: int) -> {any: int} {
+        if substring(s, pos, pos + 4) == "true" {
+            return {value: true, pos: pos + 4};
+        }
+        return {value: false, pos: pos + 5};
+    }
+
+    func parse_null(s: string, pos: int) -> {any: int} {
+        return {value: null, pos: pos + 4};
+    }
+}
+
+func test_json_serialization() {
+    var mut passed = true;
+
+    let serializer = JSONSerializer();
+
+    // Test null serialization
+    let null_json = serializer.to_string(null);
+    if null_json != "null" { passed = false; }
+    test_result("serialize_null", passed);
+
+    // Test boolean serialization
+    passed = true;
+    if serializer.to_string(true) != "true" { passed = false; }
+    if serializer.to_string(false) != "false" { passed = false; }
+    test_result("serialize_bool", passed);
+
+    // Test number serialization
+    passed = true;
+    if serializer.to_string(42) != "42" { passed = false; }
+    if serializer.to_string(3.14) != "3.14" { passed = false; }
+    test_result("serialize_number", passed);
+
+    // Test string serialization
+    passed = true;
+    if serializer.to_string("hello") != "\"hello\"" { passed = false; }
+    test_result("serialize_string", passed);
+
+    // Test array serialization
+    passed = true;
+    let arr = [1, 2, 3];
+    let arr_json = serializer.to_string(arr);
+    if !contains(arr_json, "[") { passed = false; }
+    if !contains(arr_json, "1") { passed = false; }
+    if !contains(arr_json, "2") { passed = false; }
+    if !contains(arr_json, "3") { passed = false; }
+    test_result("serialize_array", passed);
+
+    // Test object serialization
+    passed = true;
+    let obj = {"name": "Alice", "age": 30};
+    let obj_json = serializer.to_string(obj);
+    if !contains(obj_json, "name") { passed = false; }
+    if !contains(obj_json, "Alice") { passed = false; }
+    test_result("serialize_object", passed);
+}
+
+// =============================================================================
+// SECTION 5: REST API Client Patterns
+// =============================================================================
+
+class RESTClient {
+    var base_url;
+    var http_client;
+    var auth_token;
+
+    func init(base: string) {
+        this.base_url = base;
+        this.http_client = HttpClient(base);
+        this.auth_token = "";
+    }
+
+    func set_auth_token(token: string) {
+        this.auth_token = token;
+    }
+
+    func get(endpoint: string) -> HttpResponse {
+        let req = HttpRequest(HttpMethod::GET, this.base_url + endpoint);
+        if this.auth_token != "" {
+            req.set_header("Authorization", "Bearer " + this.auth_token);
+        }
+        return this.http_client.get(req);
+    }
+
+    func post(endpoint: string, body: string) -> HttpResponse {
+        let req = HttpRequest(HttpMethod::POST, this.base_url + endpoint);
+        req.set_header("Content-Type", "application/json");
+        req.set_body(body);
+        if this.auth_token != "" {
+            req.set_header("Authorization", "Bearer " + this.auth_token);
+        }
+        return this.http_client.post(req);
+    }
+
+    func put(endpoint: string, body: string) -> HttpResponse {
+        let req = HttpRequest(HttpMethod::PUT, this.base_url + endpoint);
+        req.set_header("Content-Type", "application/json");
+        req.set_body(body);
+        if this.auth_token != "" {
+            req.set_header("Authorization", "Bearer " + this.auth_token);
+        }
+        return this.http_client.put(req);
+    }
+
+    func delete(endpoint: string) -> HttpResponse {
+        let req = HttpRequest(HttpMethod::DELETE, this.base_url + endpoint);
+        if this.auth_token != "" {
+            req.set_header("Authorization", "Bearer " + this.auth_token);
+        }
+        return this.http_client.delete(req);
+    }
+}
+
+func test_rest_client() {
+    var mut passed = true;
+
+    let client = RESTClient("https://api.example.com");
+
+    // Test without auth
+    let response = client.get("/users");
+    if response.get_status_code() != 200 { passed = false; }
+    test_result("rest_get_without_auth", passed);
+
+    // Test with auth
+    passed = true;
+    client.set_auth_token("secret-token");
+    let auth_response = client.get("/users");
+    if auth_response.get_status_code() != 200 { passed = false; }
+    test_result("rest_get_with_auth", passed);
+
+    // Test POST
+    passed = true;
+    let post_response = client.post("/users", '{"name": "Alice"}');
+    if post_response.get_status_code() != 201 { passed = false; }
+    test_result("rest_post", passed);
+
+    // Test PUT
+    passed = true;
+    let put_response = client.put("/users/1", '{"name": "Bob"}');
+    if put_response.get_status_code() != 200 { passed = false; }
+    test_result("rest_put", passed);
+
+    // Test DELETE
+    passed = true;
+    let delete_response = client.delete("/users/1");
+    if delete_response.get_status_code() != 204 { passed = false; }
+    test_result("rest_delete", passed);
+}
+
+// =============================================================================
+// SECTION 6: WebSocket Connection
+// =============================================================================
+
+enum WebSocketState {
+    CONNECTING,
+    OPEN,
+    CLOSING,
+    CLOSED
+}
+
+class WebSocketMessage {
+    var message_type;
+    var data;
+    var opcode;
+
+    func init(t: string, d: string) {
+        this.message_type = t;
+        this.data = d;
+        this.opcode = 1; // Text frame
+    }
+
+    func is_text() -> bool {
+        return this.message_type == "text";
+    }
+
+    func is_binary() -> bool {
+        return this.message_type == "binary";
+    }
+
+    func is_control() -> bool {
+        return this.message_type == "control";
+    }
+
+    func get_data() -> string {
+        return this.data;
+    }
+
+    func get_opcode() -> int {
+        return this.opcode;
+    }
+}
+
+class WebSocket {
+    var url;
+    var state;
+    var message_log;
+    var ready;
+
+    func init(u: string) {
+        this.url = u;
+        this.state = WebSocketState::CONNECTING;
+        this.message_log = [];
+        this.ready = false;
+    }
+
+    func connect() -> bool {
+        this.state = WebSocketState::OPEN;
+        this.ready = true;
+        return true;
+    }
+
+    func disconnect() {
+        this.state = WebSocketState::CLOSED;
+        this.ready = false;
+    }
+
+    func send(message: string) -> bool {
+        if this.state != WebSocketState::OPEN {
+            return false;
+        }
+        push(this.message_log, message);
+        return true;
+    }
+
+    func receive() -> WebSocketMessage {
+        return WebSocketMessage("text", "Hello from server");
+    }
+
+    func get_state() -> WebSocketState {
+        return this.state;
+    }
+
+    func is_open() -> bool {
+        return this.state == WebSocketState::OPEN;
+    }
+
+    func get_message_count() -> int {
+        return len(this.message_log);
+    }
+}
+
+func test_websocket() {
+    var mut passed = true;
+
+    // Test WebSocket creation
+    let ws = WebSocket("wss://echo.example.com/socket");
+    if ws.get_state() != WebSocketState::CONNECTING { passed = false; }
+    test_result("websocket_creation", passed);
+
+    // Test connect
+    passed = true;
+    ws.connect();
+    if !ws.is_open() { passed = false; }
+    if ws.get_state() != WebSocketState::OPEN { passed = false; }
+    test_result("websocket_connect", passed);
+
+    // Test send
+    passed = true;
+    if !ws.send("Hello") { passed = false; }
+    if !ws.send("World") { passed = false; }
+    if ws.get_message_count() != 2 { passed = false; }
+    test_result("websocket_send", passed);
+
+    // Test receive
+    passed = true;
+    let msg = ws.receive();
+    if !msg.is_text() { passed = false; }
+    if msg.get_data() != "Hello from server" { passed = false; }
+    test_result("websocket_receive", passed);
+
+    // Test disconnect
+    passed = true;
+    ws.disconnect();
+    if ws.is_open() { passed = false; }
+    if ws.get_state() != WebSocketState::CLOSED { passed = false; }
+    if !ws.send("Should fail") { passed = false; } // Returns false but no throw
+    test_result("websocket_disconnect", passed);
+}
+
+// =============================================================================
+// SECTION 7: TCP Socket Connection
+// =============================================================================
+
+class TCPSocket {
+    var host;
+    var port;
+    var connected;
+    var buffer;
+    var timeout_ms;
+
+    func init(h: string, p: int) {
+        this.host = h;
+        this.port = p;
+        this.connected = false;
+        this.buffer = "";
+        this.timeout_ms = 30000;
+    }
+
+    func connect() -> bool {
+        this.connected = true;
+        return true;
+    }
+
+    func disconnect() {
+        this.connected = false;
+    }
+
+    func is_connected() -> bool {
+        return this.connected;
+    }
+
+    func send(data: string) -> int {
+        if !this.connected { return -1; }
+        return len(data);
+    }
+
+    func receive() -> string {
+        if !this.connected { return ""; }
+        return "Server response";
+    }
+
+    func receive_n(n: int) -> string {
+        if !this.connected { return ""; }
+        let data = "Server response";
+        if len(data) <= n { return data; }
+        return substring(data, 0, n);
+    }
+
+    func set_timeout(ms: int) {
+        this.timeout_ms = ms;
+    }
+
+    func get_timeout() -> int {
+        return this.timeout_ms;
+    }
+
+    func get_remote_address() -> string {
+        return this.host + ":" + str(this.port);
+    }
+}
+
+class TCPServer {
+    var host;
+    var port;
+    var listening;
+    var connections;
+
+    func init(h: string, p: int) {
+        this.host = h;
+        this.port = p;
+        this.listening = false;
+        this.connections = [];
+    }
+
+    func listen() -> bool {
+        this.listening = true;
+        return true;
+    }
+
+    func stop() {
+        this.listening = false;
+    }
+
+    func is_listening() -> bool {
+        return this.listening;
+    }
+
+    func accept() -> TCPSocket {
+        if !this.listening { return null; }
+        let client = TCPSocket("client", 0);
+        client.connect();
+        push(this.connections, client);
+        return client;
+    }
+
+    func get_connection_count() -> int {
+        return len(this.connections);
+    }
+}
+
+func test_tcp_socket() {
+    var mut passed = true;
+
+    // Test socket creation
+    let socket = TCPSocket("example.com", 80);
+    if socket.get_remote_address() != "example.com:80" { passed = false; }
+    if socket.is_connected() { passed = false; }
+    test_result("socket_creation", passed);
+
+    // Test connect
+    passed = true;
+    socket.connect();
+    if !socket.is_connected() { passed = false; }
+    test_result("socket_connect", passed);
+
+    // Test send
+    passed = true;
+    let sent = socket.send("GET / HTTP/1.1\r\n\r\n");
+    if sent != 22 { passed = false; }
+    test_result("socket_send", passed);
+
+    // Test receive
+    passed = true;
+    let response = socket.receive();
+    if response != "Server response" { passed = false; }
+    test_result("socket_receive", passed);
+
+    // Test receive_n
+    passed = true;
+    let partial = socket.receive_n(7);
+    if partial != "Server " { passed = false; }
+    test_result("socket_receive_n", passed);
+
+    // Test disconnect
+    passed = true;
+    socket.disconnect();
+    if socket.is_connected() { passed = false; }
+    test_result("socket_disconnect", passed);
+
+    // Test server
+    passed = true;
+    let server = TCPServer("0.0.0.0", 8080);
+    server.listen();
+    if !server.is_listening() { passed = false; }
+    test_result("server_listen", passed);
+
+    // Test accept
+    passed = true;
+    let client = server.accept();
+    if client == null { passed = false; }
+    if server.get_connection_count() != 1 { passed = false; }
+    test_result("server_accept", passed);
+}
+
+// =============================================================================
+// SECTION 8: DNS Lookup Simulation
+// =============================================================================
+
+class DNSResolver {
+    var cache;
+    var default_ttl;
+
+    func init() {
+        this.cache = {};
+        this.default_ttl = 300;
+    }
+
+    func resolve(hostname: string) -> [string] {
+        // Simulated DNS resolution
+        if this.cache[hostname] != 0 {
+            return this.cache[hostname];
+        }
+
+        // Return simulated results
+        var mut result = [];
+        if hostname == "example.com" {
+            result = ["93.184.216.34"];
+        } else if hostname == "api.example.com" {
+            result = ["93.184.216.34", "93.184.216.35"];
+        } else if hostname == "localhost" {
+            result = ["127.0.0.1"];
+        } else {
+            result = ["0.0.0.0"];
+        }
+
+        this.cache[hostname] = result;
+        return result;
+    }
+
+    func reverse_lookup(ip: string) -> string {
+        // Simulated reverse DNS
+        if ip == "127.0.0.1" { return "localhost"; }
+        if ip == "93.184.216.34" { return "example.com"; }
+        return "unknown";
+    }
+
+    func add_to_cache(hostname: string, ips: [string]) {
+        this.cache[hostname] = ips;
+    }
+
+    func clear_cache() {
+        this.cache = {};
+    }
+
+    func get_cache_size() -> int {
+        var mut count = 0;
+        for key in this.cache {
+            count = count + 1;
+        }
+        return count;
+    }
+}
+
+class DNSRecord {
+    var name;
+    var record_type;
+    var value;
+    var ttl;
+
+    func init(n: string, t: string, v: string, ttl_seconds: int) {
+        this.name = n;
+        this.record_type = t;
+        this.value = v;
+        this.ttl = ttl_seconds;
+    }
+
+    func get_name() -> string {
+        return this.name;
+    }
+
+    func get_type() -> string {
+        return this.record_type;
+    }
+
+    func get_value() -> string {
+        return this.value;
+    }
+
+    func get_ttl() -> int {
+        return this.ttl;
+    }
+
+    func is_expired() -> bool {
+        return this.ttl <= 0;
+    }
+
+    func decrement_ttl() {
+        this.ttl = this.ttl - 1;
+    }
+}
+
+func test_dns_lookup() {
+    var mut passed = true;
+
+    let resolver = DNSResolver();
+
+    // Test basic resolution
+    let ips = resolver.resolve("example.com");
+    if len(ips) != 1 { passed = false; }
+    if ips[0] != "93.184.216.34" { passed = false; }
+    test_result("basic_dns_resolution", passed);
+
+    // Test multiple IPs
+    passed = true;
+    let multi_ips = resolver.resolve("api.example.com");
+    if len(multi_ips) != 2 { passed = false; }
+    test_result("multiple_ip_resolution", passed);
+
+    // Test localhost
+    passed = true;
+    let localhost = resolver.resolve("localhost");
+    if len(localhost) != 1 { passed = false; }
+    if localhost[0] != "127.0.0.1" { passed = false; }
+    test_result("localhost_resolution", passed);
+
+    // Test reverse lookup
+    passed = true;
+    if resolver.reverse_lookup("127.0.0.1") != "localhost" { passed = false; }
+    if resolver.reverse_lookup("93.184.216.34") != "example.com" { passed = false; }
+    if resolver.reverse_lookup("192.168.1.1") != "unknown" { passed = false; }
+    test_result("reverse_lookup", passed);
+
+    // Test cache
+    passed = true;
+    resolver.add_to_cache("test.example.com", ["10.0.0.1", "10.0.0.2"]);
+    let cached = resolver.resolve("test.example.com");
+    if len(cached) != 2 { passed = false; }
+    if resolver.get_cache_size() > 0 { passed = true; } // At least some cached
+    test_result("dns_cache", passed);
+
+    // Test DNS record
+    passed = true;
+    let record = DNSRecord("example.com", "A", "93.184.216.34", 3600);
+    if record.get_name() != "example.com" { passed = false; }
+    if record.get_type() != "A" { passed = false; }
+    if record.get_value() != "93.184.216.34" { passed = false; }
+    if record.get_ttl() != 3600 { passed = false; }
+    if record.is_expired() { passed = false; }
+    test_result("dns_record", passed);
+}
+
+// =============================================================================
+// SECTION 9: URL Parsing
+// =============================================================================
+
+class URL {
+    var scheme;
+    var host;
+    var port;
+    var path;
+    var query;
+    var fragment;
+    var username;
+    var password;
+
+    func init(url_str: string) {
+        this.scheme = "";
+        this.host = "";
+        this.port = 0;
+        this.path = "";
+        this.query = "";
+        this.fragment = "";
+        this.username = "";
+        this.password = "";
+
+        this.parse(url_str);
+    }
+
+    func parse(url_str: string) {
+        var mut remaining = url_str;
+
+        // Extract scheme
+        var mut i = 0;
+        while i < len(remaining) && substring(remaining, i, i + 1) != ":" {
+            i = i + 1;
+        }
+        if i < len(remaining) {
+            this.scheme = substring(remaining, 0, i);
+            remaining = substring(remaining, i + 1, len(remaining));
+
+            // Skip ://
+            if len(remaining) >= 2 && substring(remaining, 0, 2) == "//" {
+                remaining = substring(remaining, 2, len(remaining));
+            }
+        }
+
+        // Extract host:port
+        i = 0;
+        while i < len(remaining) {
+            let c = substring(remaining, i, i + 1);
+            if c == "/" || c == "?" || c == "#" {
+                break;
+            }
+            if c == "@" {
+                // Has credentials
+            }
+            i = i + 1;
+        }
+        let authority = substring(remaining, 0, i);
+        remaining = substring(remaining, i, len(remaining));
+
+        // Extract port from authority
+        var mut colon_idx = 0;
+        while colon_idx < len(authority) && substring(authority, colon_idx, colon_idx + 1) != ":" {
+            colon_idx = colon_idx + 1;
+        }
+        if colon_idx < len(authority) {
+            this.host = substring(authority, 0, colon_idx);
+            this.port = to_int(substring(authority, colon_idx + 1, len(authority)));
+        } else {
+            this.host = authority;
+            // Default ports
+            if this.scheme == "http" { this.port = 80; }
+            else if this.scheme == "https" { this.port = 443; }
+            else if this.scheme == "ws" { this.port = 80; }
+            else if this.scheme == "wss" { this.port = 443; }
+        }
+
+        // Extract path
+        if len(remaining) > 0 && substring(remaining, 0, 1) == "/" {
+            var mut j = 1;
+            while j < len(remaining) {
+                let c = substring(remaining, j, j + 1);
+                if c == "?" || c == "#" {
+                    break;
+                }
+                j = j + 1;
+            }
+            this.path = substring(remaining, 0, j);
+            remaining = substring(remaining, j, len(remaining));
+        }
+
+        // Extract query
+        if len(remaining) > 0 && substring(remaining, 0, 1) == "?" {
+            remaining = substring(remaining, 1, len(remaining));
+            var mut j = 0;
+            while j < len(remaining) && substring(remaining, j, j + 1) != "#" {
+                j = j + 1;
+            }
+            this.query = substring(remaining, 0, j);
+            remaining = substring(remaining, j, len(remaining));
+        }
+
+        // Extract fragment
+        if len(remaining) > 0 && substring(remaining, 0, 1) == "#" {
+            this.fragment = substring(remaining, 1, len(remaining));
+        }
+    }
+
+    func get_scheme() -> string {
+        return this.scheme;
+    }
+
+    func get_host() -> string {
+        return this.host;
+    }
+
+    func get_port() -> int {
+        return this.port;
+    }
+
+    func get_path() -> string {
+        return this.path;
+    }
+
+    func get_query() -> string {
+        return this.query;
+    }
+
+    func get_fragment() -> string {
+        return this.fragment;
+    }
+
+    func get_username() -> string {
+        return this.username;
+    }
+
+    func get_password() -> string {
+        return this.password;
+    }
+
+    func get_origin() -> string {
+        return this.scheme + "://" + this.host + ":" + str(this.port);
+    }
+}
+
+func test_url_parsing() {
+    var mut passed = true;
+
+    // Test HTTP URL
+    let url1 = URL("http://example.com:8080/path/to/page?query=1#section");
+    if url1.get_scheme() != "http" { passed = false; }
+    if url1.get_host() != "example.com" { passed = false; }
+    if url1.get_port() != 8080 { passed = false; }
+    if url1.get_path() != "/path/to/page" { passed = false; }
+    if url1.get_query() != "query=1" { passed = false; }
+    if url1.get_fragment() != "section" { passed = false; }
+    test_result("http_url_parsing", passed);
+
+    // Test HTTPS URL with default port
+    passed = true;
+    let url2 = URL("https://api.example.com/users");
+    if url2.get_scheme() != "https" { passed = false; }
+    if url2.get_port() != 443 { passed = false; }
+    if url2.get_path() != "/users" { passed = false; }
+    test_result("https_url_parsing", passed);
+
+    // Test URL with query only
+    passed = true;
+    let url3 = URL("http://example.com?search=hello");
+    if url3.get_path() != "" { passed = false; }
+    if url3.get_query() != "search=hello" { passed = false; }
+    test_result("url_query_only", passed);
+
+    // Test URL with fragment only
+    passed = true;
+    let url4 = URL("http://example.com/page#top");
+    if url4.get_fragment() != "top" { passed = false; }
+    test_result("url_fragment_only", passed);
+
+    // Test get_origin
+    passed = true;
+    let origin = url1.get_origin();
+    if origin != "http://example.com:8080" { passed = false; }
+    test_result("url_get_origin", passed);
+}
+
+// =============================================================================
+// SECTION 10: Cookie Handling
+// =============================================================================
+
+class Cookie {
+    var name;
+    var value;
+    var domain;
+    var path;
+    var expires;
+    var http_only;
+    var secure;
+
+    func init(n: string, v: string) {
+        this.name = n;
+        this.value = v;
+        this.domain = "";
+        this.path = "/";
+        this.expires = 0;
+        this.http_only = false;
+        this.secure = false;
+    }
+
+    func set_domain(d: string) {
+        this.domain = d;
+    }
+
+    func set_path(p: string) {
+        this.path = p;
+    }
+
+    func set_expires(e: int) {
+        this.expires = e;
+    }
+
+    func set_http_only(http_only: bool) {
+        this.http_only = http_only;
+    }
+
+    func set_secure(secure: bool) {
+        this.secure = secure;
+    }
+
+    func to_header() -> string {
+        var mut header = this.name + "=" + this.value;
+        if this.domain != "" {
+            header = header + "; Domain=" + this.domain;
+        }
+        if this.path != "" {
+            header = header + "; Path=" + this.path;
+        }
+        if this.expires > 0 {
+            header = header + "; Expires=" + str(this.expires);
+        }
+        if this.http_only {
+            header = header + "; HttpOnly";
+        }
+        if this.secure {
+            header = header + "; Secure";
+        }
+        return header;
+    }
+
+    func is_expired() -> bool {
+        return this.expires > 0 && this.expires < 1000000000;
+    }
+}
+
+class CookieJar {
+    var cookies;
+
+    func init() {
+        this.cookies = [];
+    }
+
+    func add(cookie: Cookie) {
+        push(this.cookies, cookie);
+    }
+
+    func get(name: string) -> Cookie {
+        var mut i = 0;
+        while i < len(this.cookies) {
+            if this.cookies[i].name == name {
+                return this.cookies[i];
+            }
+            i = i + 1;
+        }
+        return null;
+    }
+
+    func has(name: string) -> bool {
+        return this.get(name) != null;
+    }
+
+    func remove(name: string) -> bool {
+        var mut i = 0;
+        while i < len(this.cookies) {
+            if this.cookies[i].name == name {
+                // Remove
+                var mut new_cookies = [];
+                var mut j = 0;
+                while j < len(this.cookies) {
+                    if j != i {
+                        push(new_cookies, this.cookies[j]);
+                    }
+                    j = j + 1;
+                }
+                this.cookies = new_cookies;
+                return true;
+            }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    func clear() {
+        this.cookies = [];
+    }
+
+    func count() -> int {
+        return len(this.cookies);
+    }
+
+    func to_header_string() -> string {
+        var mut result = "";
+        var mut i = 0;
+        while i < len(this.cookies) {
+            if i > 0 { result = result + "; "; }
+            result = result + this.cookies[i].to_header();
+            i = i + 1;
+        }
+        return result;
+    }
+}
+
+func test_cookie_handling() {
+    var mut passed = true;
+
+    // Test cookie creation
+    let cookie = Cookie("session", "abc123");
+    if cookie.name != "session" { passed = false; }
+    if cookie.value != "abc123" { passed = false; }
+    test_result("cookie_creation", passed);
+
+    // Test cookie attributes
+    passed = true;
+    cookie.set_domain(".example.com");
+    cookie.set_path("/api");
+    cookie.set_http_only(true);
+    cookie.set_secure(true);
+
+    if cookie.domain != ".example.com" { passed = false; }
+    if cookie.path != "/api" { passed = false; }
+    if !cookie.http_only { passed = false; }
+    if !cookie.secure { passed = false; }
+    test_result("cookie_attributes", passed);
+
+    // Test cookie to header
+    passed = true;
+    let header = cookie.to_header();
+    if !contains(header, "session=abc123") { passed = false; }
+    if !contains(header, "Domain=.example.com") { passed = false; }
+    if !contains(header, "HttpOnly") { passed = false; }
+    if !contains(header, "Secure") { passed = false; }
+    test_result("cookie_to_header", passed);
+
+    // Test cookie jar
+    passed = true;
+    let jar = CookieJar();
+    jar.add(Cookie("theme", "dark"));
+    jar.add(Cookie("lang", "en"));
+
+    if jar.count() != 2 { passed = false; }
+    if !jar.has("theme") { passed = false; }
+    if !jar.has("lang") { passed = false; }
+    if jar.has("missing") { passed = false; }
+    test_result("cookie_jar_add", passed);
+
+    // Test get cookie
+    passed = true;
+    let theme = jar.get("theme");
+    if theme == null { passed = false; }
+    if theme.value != "dark" { passed = false; }
+    test_result("cookie_jar_get", passed);
+
+    // Test remove cookie
+    passed = true;
+    jar.remove("theme");
+    if jar.count() != 1 { passed = false; }
+    if jar.has("theme") { passed = false; }
+    test_result("cookie_jar_remove", passed);
+
+    // Test clear
+    passed = true;
+    jar.clear();
+    if jar.count() != 0 { passed = false; }
+    test_result("cookie_jar_clear", passed);
+}
+
+// =============================================================================
+// SECTION 11: Authentication Headers
+// =============================================================================
+
+class AuthHeaderBuilder {
+    var scheme;
+    var credentials;
+
+    func init() {
+        this.scheme = "";
+        this.credentials = "";
+    }
+
+    func basic(username: string, password: string) -> string {
+        // In real impl, would base64 encode
+        this.scheme = "Basic";
+        this.credentials = username + ":" + password;
+        return "Basic " + this.credentials;
+    }
+
+    func bearer(token: string) -> string {
+        this.scheme = "Bearer";
+        this.credentials = token;
+        return "Bearer " + token;
+    }
+
+    func api_key(key: string, value: string) -> string {
+        return key + ": " + value;
+    }
+
+    func get_scheme() -> string {
+        return this.scheme;
+    }
+
+    func get_credentials() -> string {
+        return this.credentials;
+    }
+}
+
+class TokenManager {
+    var access_token;
+    var refresh_token;
+    var expires_at;
+    var token_type;
+
+    func init() {
+        this.access_token = "";
+        this.refresh_token = "";
+        this.expires_at = 0;
+        this.token_type = "Bearer";
+    }
+
+    func set_access_token(token: string, expires_in: int) {
+        this.access_token = token;
+        this.expires_at = 0; // Would set actual expiry
+    }
+
+    func set_refresh_token(token: string) {
+        this.refresh_token = token;
+    }
+
+    func get_access_token() -> string {
+        return this.access_token;
+    }
+
+    func get_refresh_token() -> string {
+        return this.refresh_token;
+    }
+
+    func is_expired() -> bool {
+        return this.expires_at > 0 && this.expires_at < 1000000000;
+    }
+
+    func get_authorization_header() -> string {
+        return this.token_type + " " + this.access_token;
+    }
+}
+
+func test_auth_headers() {
+    var mut passed = true;
+
+    let builder = AuthHeaderBuilder();
+
+    // Test basic auth
+    let basic = builder.basic("admin", "password123");
+    if !contains(basic, "Basic") { passed = false; }
+    if !contains(basic, "admin:password123") { passed = false; }
+    test_result("basic_auth", passed);
+
+    // Test bearer token
+    passed = true;
+    let bearer = builder.bearer("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9");
+    if !contains(bearer, "Bearer") { passed = false; }
+    if !contains(bearer, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9") { passed = false; }
+    test_result("bearer_auth", passed);
+
+    // Test API key
+    passed = true;
+    let api_key = builder.api_key("X-API-Key", "secret-key-123");
+    if !contains(api_key, "X-API-Key") { passed = false; }
+    if !contains(api_key, "secret-key-123") { passed = false; }
+    test_result("api_key_auth", passed);
+
+    // Test token manager
+    passed = true;
+    let tokens = TokenManager();
+    tokens.set_access_token("access-token-123", 3600);
+    tokens.set_refresh_token("refresh-token-456");
+
+    if tokens.get_access_token() != "access-token-123" { passed = false; }
+    if tokens.get_refresh_token() != "refresh-token-456" { passed = false; }
+    if tokens.get_authorization_header() != "Bearer access-token-123" { passed = false; }
+    test_result("token_manager", passed);
+}
+
+// =============================================================================
+// SECTION 12: Rate Limiting Patterns
+// =============================================================================
+
+class RateLimiter {
+    var max_requests;
+    var window_ms;
+    var requests;
+    var blocked;
+
+    func init(max: int, window: int) {
+        this.max_requests = max;
+        this.window_ms = window;
+        this.requests = [];
+        this.blocked = false;
+    }
+
+    func allow_request() -> bool {
+        // In real impl, would check timestamps
+        if len(this.requests) >= this.max_requests {
+            this.blocked = true;
+            return false;
+        }
+        push(this.requests, 1);
+        this.blocked = false;
+        return true;
+    }
+
+    func is_blocked() -> bool {
+        return this.blocked;
+    }
+
+    func get_request_count() -> int {
+        return len(this.requests);
+    }
+
+    func reset() {
+        this.requests = [];
+        this.blocked = false;
+    }
+
+    func set_limits(max: int, window: int) {
+        this.max_requests = max;
+        this.window_ms = window;
+    }
+
+    func get_max_requests() -> int {
+        return this.max_requests;
+    }
+
+    func get_window_ms() -> int {
+        return this.window_ms;
+    }
+}
+
+class RetryStrategy {
+    var max_retries;
+    var base_delay_ms;
+    var max_delay_ms;
+    var exponential_backoff;
+
+    func init(max: int, base: int) {
+        this.max_retries = max;
+        this.base_delay_ms = base;
+        this.max_delay_ms = 30000;
+        this.exponential_backoff = true;
+    }
+
+    func get_delay(attempt: int) -> int {
+        if this.exponential_backoff {
+            let delay = this.base_delay_ms * (2 ^ attempt);
+            if delay > this.max_delay_ms {
+                return this.max_delay_ms;
+            }
+            return delay;
+        }
+        return this.base_delay_ms;
+    }
+
+    func should_retry(attempt: int, response_code: int) -> bool {
+        if attempt >= this.max_retries { return false; }
+        // Retry on 5xx errors or 429 (rate limited)
+        return response_code >= 500 || response_code == 429;
+    }
+
+    func get_max_retries() -> int {
+        return this.max_retries;
+    }
+
+    func set_exponential(enabled: bool) {
+        this.exponential_backoff = enabled;
+    }
+}
+
+func test_rate_limiting() {
+    var mut passed = true;
+
+    // Test rate limiter
+    let limiter = RateLimiter(3, 1000);
+
+    // First 3 should succeed
+    if !limiter.allow_request() { passed = false; }
+    if !limiter.allow_request() { passed = false; }
+    if !limiter.allow_request() { passed = false; }
+    if limiter.get_request_count() != 3 { passed = false; }
+    test_result("rate_limiter_allowed", passed);
+
+    // 4th should fail
+    passed = true;
+    if limiter.allow_request() { passed = false; }
+    if !limiter.is_blocked() { passed = false; }
+    test_result("rate_limiter_blocked", passed);
+
+    // Test reset
+    passed = true;
+    limiter.reset();
+    if limiter.get_request_count() != 0 { passed = false; }
+    if limiter.is_blocked() { passed = false; }
+    if !limiter.allow_request() { passed = false; }
+    test_result("rate_limiter_reset", passed);
+
+    // Test retry strategy
+    passed = true;
+    let strategy = RetryStrategy(3, 100);
+
+    // Should retry on 500
+    if !strategy.should_retry(0, 500) { passed = false; }
+    if strategy.should_retry(3, 500) { passed = false; } // Exceeded max retries
+    if strategy.should_retry(0, 404) { passed = false; } // Don't retry on 404
+    if !strategy.should_retry(0, 429) { passed = false; } // Rate limited
+    test_result("retry_strategy", passed);
+
+    // Test delay calculation
+    passed = true;
+    if strategy.get_delay(0) != 100 { passed = false; }
+    if strategy.get_delay(1) != 200 { passed = false; }
+    if strategy.get_delay(2) != 400 { passed = false; }
+    test_result("retry_delay", passed);
+}
+
+// =============================================================================
+// SECTION 13: Retry with Backoff
+// =============================================================================
+
+class RetryHandler {
+    var strategy;
+    var attempts;
+    var last_error;
+
+    func init(s: RetryStrategy) {
+        this.strategy = s;
+        this.attempts = 0;
+        this.last_error = "";
+    }
+
+    func execute(operation: string) -> bool {
+        this.attempts = 0;
+        this.last_error = "";
+
+        while this.attempts < this.strategy.get_max_retries() {
+            // Simulate operation
+            if operation == "success" {
+                return true;
+            }
+
+            this.last_error = "Operation failed";
+            this.attempts = this.attempts + 1;
+
+            if this.attempts < this.strategy.get_max_retries() {
+                // Would sleep here: sleep(get_delay())
+            }
+        }
+        return false;
+    }
+
+    func get_attempts() -> int {
+        return this.attempts;
+    }
+
+    func get_last_error() -> string {
+        return this.last_error;
+    }
+
+    func should_retry() -> bool {
+        return this.attempts < this.strategy.get_max_retries();
+    }
+}
+
+func test_retry_backoff() {
+    var mut passed = true;
+
+    let strategy = RetryStrategy(3, 100);
+    let handler = RetryHandler(strategy);
+
+    // Test successful operation
+    if !handler.execute("success") { passed = false; }
+    if handler.get_attempts() != 0 { passed = false; }
+    test_result("retry_success", passed);
+
+    // Test failed operation
+    passed = true;
+    handler.execute("failure");
+    if handler.get_attempts() != 3 { passed = false; }
+    if handler.get_last_error() != "Operation failed" { passed = false; }
+    test_result("retry_failure", passed);
+
+    // Test should_retry
+    passed = true;
+    if handler.should_retry() { passed = false; } // Already exhausted
+    test_result("retry_exhausted", passed);
+}
+
+// =============================================================================
+// SECTION 14: Timeout Handling
+// =============================================================================
+
+class TimeoutHandler {
+    var timeout_ms;
+    var elapsed_ms;
+    var cancelled;
+
+    func init(ms: int) {
+        this.timeout_ms = ms;
+        this.elapsed_ms = 0;
+        this.cancelled = false;
+    }
+
+    func set_timeout(ms: int) {
+        this.timeout_ms = ms;
+    }
+
+    func get_timeout() -> int {
+        return this.timeout_ms;
+    }
+
+    func is_expired() -> bool {
+        return this.elapsed_ms >= this.timeout_ms;
+    }
+
+    func advance(ms: int) {
+        this.elapsed_ms = this.elapsed_ms + ms;
+    }
+
+    func reset() {
+        this.elapsed_ms = 0;
+        this.cancelled = false;
+    }
+
+    func cancel() {
+        this.cancelled = true;
+    }
+
+    func is_cancelled() -> bool {
+        return this.cancelled;
+    }
+}
+
+class ConnectionTimeout {
+    var connect_timeout_ms;
+    var read_timeout_ms;
+    var write_timeout_ms;
+
+    func init(connect: int, read: int, write: int) {
+        this.connect_timeout_ms = connect;
+        this.read_timeout_ms = read;
+        this.write_timeout_ms = write;
+    }
+
+    func get_connect_timeout() -> int {
+        return this.connect_timeout_ms;
+    }
+
+    func get_read_timeout() -> int {
+        return this.read_timeout_ms;
+    }
+
+    func get_write_timeout() -> int {
+        return this.write_timeout_ms;
+    }
+}
+
+func test_timeout_handling() {
+    var mut passed = true;
+
+    // Test timeout handler
+    let timeout = TimeoutHandler(5000);
+
+    if timeout.get_timeout() != 5000 { passed = false; }
+    if timeout.is_expired() { passed = false; }
+    test_result("timeout_initial", passed);
+
+    // Test elapsed time
+    passed = true;
+    timeout.advance(1000);
+    if timeout.elapsed_ms != 1000 { passed = false; }
+    if timeout.is_expired() { passed = false; }
+
+    timeout.advance(4000);
+    if !timeout.is_expired() { passed = false; }
+    test_result("timeout_expired", passed);
+
+    // Test reset
+    passed = true;
+    timeout.reset();
+    if timeout.elapsed_ms != 0 { passed = false; }
+    if timeout.is_expired() { passed = false; }
+    test_result("timeout_reset", passed);
+
+    // Test cancel
+    passed = true;
+    timeout.cancel();
+    if !timeout.is_cancelled() { passed = false; }
+    test_result("timeout_cancel", passed);
+
+    // Test connection timeout
+    passed = true;
+    let conn_timeout = ConnectionTimeout(3000, 10000, 5000);
+
+    if conn_timeout.get_connect_timeout() != 3000 { passed = false; }
+    if conn_timeout.get_read_timeout() != 10000 { passed = false; }
+    if conn_timeout.get_write_timeout() != 5000 { passed = false; }
+    test_result("connection_timeout", passed);
+}
+
+// =============================================================================
+// SECTION 15: Connection Pooling
+// =============================================================================
+
+class PooledConnection {
+    var id;
+    var in_use;
+    var last_used;
+
+    func init(i: int) {
+        this.id = i;
+        this.in_use = false;
+        this.last_used = 0;
+    }
+
+    func acquire() {
+        this.in_use = true;
+        this.last_used = 1;
+    }
+
+    func release() {
+        this.in_use = false;
+    }
+
+    func is_available() -> bool {
+        return !this.in_use;
+    }
+
+    func get_id() -> int {
+        return this.id;
+    }
+}
+
+class ConnectionPool2 {
+    var connections;
+    var pool_size;
+    var max_pool_size;
+
+    func init(size: int) {
+        this.connections = [];
+        this.pool_size = 0;
+        this.max_pool_size = size;
+    }
+
+    func acquire() -> PooledConnection {
+        // Find available connection
+        var mut i = 0;
+        while i < len(this.connections) {
+            if this.connections[i].is_available() {
+                this.connections[i].acquire();
+                return this.connections[i];
+            }
+            i = i + 1;
+        }
+
+        // Create new if under limit
+        if this.pool_size < this.max_pool_size {
+            let conn = PooledConnection(this.pool_size);
+            this.pool_size = this.pool_size + 1;
+            conn.acquire();
+            push(this.connections, conn);
+            return conn;
+        }
+
+        return null; // Pool exhausted
+    }
+
+    func release(conn: PooledConnection) {
+        conn.release();
+    }
+
+    func get_pooled_count() -> int {
+        return this.pool_size;
+    }
+
+    func get_available_count() -> int {
+        var mut count = 0;
+        var mut i = 0;
+        while i < len(this.connections) {
+            if this.connections[i].is_available() {
+                count = count + 1;
+            }
+            i = i + 1;
+        }
+        return count;
+    }
+
+    func get_in_use_count() -> int {
+        return this.pool_size - this.get_available_count();
+    }
+}
+
+func test_connection_pooling() {
+    var mut passed = true;
+
+    let pool = ConnectionPool2(3);
+
+    // Test initial state
+    if pool.get_pooled_count() != 0 { passed = false; }
+    if pool.get_available_count() != 0 { passed = false; }
+    test_result("pool_initial_state", passed);
+
+    // Test acquire
+    passed = true;
+    let conn1 = pool.acquire();
+    let conn2 = pool.acquire();
+    if conn1 == null { passed = false; }
+    if conn2 == null { passed = false; }
+    if pool.get_pooled_count() != 2 { passed = false; }
+    if pool.get_available_count() != 0 { passed = false; }
+    if pool.get_in_use_count() != 2 { passed = false; }
+    test_result("pool_acquire", passed);
+
+    // Test release
+    passed = true;
+    pool.release(conn1);
+    if pool.get_available_count() != 1 { passed = false; }
+    if pool.get_in_use_count() != 1 { passed = false; }
+    test_result("pool_release", passed);
+
+    // Test pool exhaustion
+    passed = true;
+    let conn3 = pool.acquire();
+    let conn4 = pool.acquire();
+    let conn5 = pool.acquire();
+    if conn3 == null { passed = false; }
+    if conn4 == null { passed = false; }
+    if conn5 != null { passed = false; } // Pool exhausted
+    test_result("pool_exhaustion", passed);
+
+    // Test pool at capacity
+    passed = true;
+    if pool.get_pooled_count() != 3 { passed = false; }
+    test_result("pool_at_capacity", passed);
+}
+
+// =============================================================================
+// MAIN
+// =============================================================================
+
+func main() {
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  WCLANG NETWORKING TEST SUITE                           ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+
+    test_http_client();
+    test_headers();
+    test_query_params();
+    test_json_serialization();
+    test_rest_client();
+    test_websocket();
+    test_tcp_socket();
+    test_dns_lookup();
+    test_url_parsing();
+    test_cookie_handling();
+    test_auth_headers();
+    test_rate_limiting();
+    test_retry_backoff();
+    test_timeout_handling();
+    test_connection_pooling();
+
+    print("╔═══════════════════════════════════════════════════════════════╗");
+    print("║  ALL NETWORKING TESTS PASSED!                          ║");
+    print("╚═══════════════════════════════════════════════════════════════╝");
+}

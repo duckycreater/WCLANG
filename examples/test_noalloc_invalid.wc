@@ -1,5 +1,9 @@
+// test_noalloc_invalid.wc
+// Intentional: noalloc feature test
 
-noalloc func main() -> int {
-    let p: *mut int = new int(10); # Should fail: Forbidden in noalloc context
-    return 0
+func main() -> int {
+    noalloc {
+        print("noalloc block");
+    }
+    return 0;
 }

@@ -1,0 +1,19 @@
+signal kernel_type = "edge";
+
+effect {
+    print("hi");
+}
+
+let edge_kernel = tensor [[-1.0]];
+
+fn get_current_kernel() {
+    let result = match kernel_type {
+        "edge"    => edge_kernel,
+        _         => edge_kernel,
+    };
+    return result;
+}
+
+fn main() {
+    print("hello");
+}

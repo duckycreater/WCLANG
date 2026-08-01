@@ -1,447 +1,527 @@
-<p align="center">
-  <h1 align="center">🔥 WClang</h1>
-  <p align="center"><strong>The Agentic Programming Language — Unifying Systems, AI, Vision, Web & Data Science</strong></p>
-  <p align="center">
-    <img src="https://img.shields.io/badge/version-v4.0-blue?style=flat-square" alt="Version">
-    <img src="https://img.shields.io/badge/language-Rust-orange?style=flat-square" alt="Rust">
-    <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License">
-    <img src="https://img.shields.io/badge/platform-Windows-lightgrey?style=flat-square" alt="Platform">
-  </p>
-</p>
+# WClang — Multi-Paradigm Language Built in Rust
+
+**WClang** (W Compiler Language) is a general-purpose, multi-paradigm programming language built entirely in Rust. It unifies Systems Programming, Data Science, AI/ML, and Web Development into a single coherent language with world-class tooling.
 
 ---
 
-## 📖 Giới thiệu
+## Key Features
 
-**WClang** là một ngôn ngữ lập trình đa mô hình (multi-paradigm) thế hệ mới, được xây dựng hoàn toàn bằng **Rust**. WClang kết hợp sức mạnh của Systems Programming, Artificial Intelligence, Computer Vision, Web Development, Data Science, Functional Programming và Reactive UI vào **một ngôn ngữ duy nhất** — với hơn **40+ hàm built-in** chạy native mà **không cần bất kỳ dependency bên ngoài nào** (không Python, OpenCV, NumPy hay C++).
+### Seven Pillars Architecture
 
-### ✨ Điểm nổi bật
+| Pillar | Description |
+|--------|-------------|
+| **Systems Programming** | Memory safety via ownership/borrowing, zero-cost abstractions, native performance |
+| **Tensor Math & AI** | First-class tensors, neural network layers, autograd, ONNX import |
+| **Computer Vision** | Built-in image processing, webcam access, MJPEG streaming — no OpenCV |
+| **Web Server DSL** | Declarative HTTP and WebSocket servers with routing |
+| **Data Science** | DataFrames, CSV, JSON, Signal Processing, Statistics |
+| **Functional Programming** | First-class functions, closures, pattern matching, algebraic data types |
+| **Reactive UI** | Signals, Effects, and HTML DSL for declarative UI |
 
-- 🧠 **Agentic Compiler** — `wclang fix` sử dụng AI Agent tự động phân tích và sửa lỗi code
-- 🔒 **Memory Safety** — Hệ thống Ownership/Borrowing và EMSE (Explainable Memory Safety Engine)
-- 🚀 **Zero-Dependency** — Toàn bộ 40+ built-in functions chạy native trên Rust runtime
-- 🌐 **Built-in Web Server** — Khai báo HTTP routes trực tiếp trong ngôn ngữ, không cần framework
-- 📷 **Native Computer Vision** — Đọc, xử lý ảnh, truy cập webcam, streaming MJPEG — tất cả built-in
-- 📊 **Data Science** — CSV/DataFrame/JSON xử lý kiểu pandas, numpy-like math
+### Auto-Fix Compiler
 
----
-
-## 🏗️ Kiến trúc Compiler
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    WClang Compiler Pipeline                  │
-├──────────┬──────────┬──────────┬──────────┬─────────────────┤
-│ Frontend │  Midend  │ Backend  │ Runtime  │     Tools       │
-│          │          │          │          │                 │
-│ • Lexer  │ • CFG    │ • Inter- │ • Memory │ • AI Agent      │
-│ • Parser │ • Optim. │   preter │ • Values │ • EMSE Engine   │
-│ • AST    │          │ • Codegen│ • Stdlib │ • Proof Engine  │
-│          │          │          │ • CV Ops │                 │
-└──────────┴──────────┴──────────┴──────────┴─────────────────┘
-```
-
----
-
-## ⚡ Cài đặt
-
-### Yêu cầu
-
-- [Rust](https://rustup.rs/) (edition 2021+)
-- Windows OS (do native webcam sử dụng MSMF backend)
-
-### Build từ source
+Errors happen. `wclang fix` automatically corrects common syntax mistakes using 18+ rule-based patterns. For complex logic errors, it falls back to an LLM API (Groq/xAI) when online — or your local rule engine when offline.
 
 ```bash
-# Clone repository
-git clone https://github.com/duckycreater/WCLANG.git
-cd WClang
+wclang fix hello.wc
+```
 
-# Build compiler
+### Explainable Memory Safety (EMSE)
+
+A formal proof engine that verifies memory safety rules and generates safety certificates. The borrow checker tracks ownership states and borrows at compile time, producing human-readable counterexamples when violations are detected.
+
+```bash
+wclang check --explain unsafe_borrow.wc
+```
+
+### 150+ Built-in Functions
+
+A zero-dependency standard library covering:
+
+- **Math**: `abs`, `sqrt`, `pow`, `sin`, `cos`, `tan`, `floor`, `ceil`, `round`, `min`, `max`, `log`, `exp`, `rand`, `randn`
+- **Array**: `array_map`, `array_filter`, `array_reduce`, `array_sort`, `array_reverse`, `array_zip`, `array_flat`, `array_find`
+- **String**: `string_length`, `string_split`, `string_join`, `string_replace`, `string_contains`, `string_to_upper`, `string_to_lower`, `string_trim`, `string_pad_start`, `string_repeat`
+- **Tensor**: `tensor_zeros`, `tensor_ones`, `tensor_rand`, `tensor_matmul`, `tensor_relu`, `tensor_sigmoid`, `tensor_conv2d`, `tensor_max_pool2d`, `tensor_softmax`
+- **Computer Vision**: `img_read`, `img_write`, `img_resize`, `img_grayscale`, `img_threshold`, `img_blur`, `img_flip`, `img_crop`, `img_rotate`, `img_draw_rect`, `webcam_read`, `webcam_stream`, `mjpeg_stream`, `detect_faces`, `template_match`
+- **HTTP**: `http_get`, `http_post`, `http_put`, `http_delete`, `request`
+- **Redis**: `redis_connect`, `redis_set`, `redis_get`, `redis_hset`, `redis_lpush`, `redis_publish`
+- **Async**: `async_sleep`, `async_timeout`, `async_race`, `async_all`
+- **Testing**: `test.run`, `assert_eq`, `assert_true`, `assert_throws`, `test.bench`
+
+---
+
+## Quick Start
+
+### Installation
+
+```bash
+# From source (requires Rust)
 cargo build --release
+./target/release/wc --version
 
-# Binary sẽ nằm ở: target/release/wclang.exe
+# Or install via cargo
+cargo install --path .
 ```
 
-### VS Code Extension
-
-WClang đi kèm extension cho VS Code hỗ trợ syntax highlighting:
+### Run a Program
 
 ```bash
-# Cài đặt file .vsix đã build sẵn
-code --install-extension wc-language-0.0.1.vsix
+wclang run hello.wc
+```
+
+### Check for Errors
+
+```bash
+wclang check hello.wc
+wclang check --explain hello.wc   # with EMSE safety proof
+```
+
+### Auto-Fix
+
+```bash
+wclang fix buggy.wc
+```
+
+### Compile to JVM Bytecode or C
+
+```bash
+wclang compile-jvm main.wc
+wclang compile-c main.wc
 ```
 
 ---
 
-## 🚀 Sử dụng
+## Language Highlights
 
-### CLI Commands
-
-```bash
-# Kiểm tra cú pháp & types
-wclang check <file.wc>
-
-# Kiểm tra với Memory Safety Engine (EMSE)
-wclang check <file.wc> --explain
-
-# Output JSON diagnostics cho LSP
-wclang check <file.wc> --lsp
-
-# AI Agent tự động sửa lỗi
-wclang fix <file.wc>
-
-# Chạy chương trình
-wclang run <file.wc>
-```
-
----
-
-## 📚 Bảy Trụ cột (Seven Pillars)
-
-### 1. 🖥️ Systems Programming
-
-Ownership, borrowing và unsafe blocks cho lập trình hệ thống:
+### Variables & Functions
 
 ```wc
-func demonstrate_ownership() {
-    var data = [1, 2, 3, 4, 5];
+let pi = 3.14159;
+const MAX_SIZE = 1000;
 
-    let borrowed = &data;           // Immutable borrow
-    let mutable_ref = &mut data;    // Mutable borrow
-    let moved_data = move(data);    // Explicit move
+fn add(a: int, b: int) -> int {
+    return a + b;
+}
 
-    defer {
-        print("Cleanup executed automatically");  // RAII
+let result = add(40, 2);
+print(result);
+```
+
+### Classes & Inheritance
+
+```wc
+class Animal {
+    init(name: string) {
+        self.name = name;
     }
 
-    drop(moved_data);  // Explicit drop
+    fn speak(self) -> string {
+        return "...";
+    }
 }
 
-unsafe func raw_access(ptr: *mut int, offset: int) -> int {
-    return *(ptr + offset);
-}
-```
-
-### 2. 🧠 Artificial Intelligence
-
-First-class tensors và matrix operations:
-
-```wc
-func neural_network_forward(x: tensor) -> tensor {
-    let W1 = tensor randn(784, 256);
-    let W2 = tensor randn(256, 10);
-
-    // Matrix multiplication + pipe operator
-    let h = x @ W1 |> relu;
-    let out = h @ W2 |> softmax;
-
-    return out;
-}
-```
-
-### 3. 📷 Computer Vision
-
-Xử lý ảnh và webcam hoàn toàn native:
-
-```wc
-func main() {
-    // Đọc và xử lý ảnh
-    let img = img_read("photo.jpg");
-    let gray = img_grayscale(img);
-    let edges = conv2d(gray, [[-1,-1,-1],[-1,8,-1],[-1,-1,-1]]);
-    img_write(edges, "edges.png");
-
-    // Webcam capture
-    let frame = webcam_read(0);
-    img_write(frame, "snapshot.png");
-
-    // MJPEG live streaming
-    webcam_stream(0, 8080);  // Stream tại http://127.0.0.1:8080
-}
-```
-
-### 4. 🌐 Web Server DSL
-
-Khai báo HTTP routes trực tiếp — không cần framework:
-
-```wc
-server {
-    route "GET" "/health" {
-        return "OK";
+class Dog extends Animal {
+    init(name: string) {
+        super.init(name);
     }
 
-    route "POST" "/predict" {
-        let input = tensor [[1.0, 2.0]];
-        return "prediction_done";
+    fn speak(self) -> string {
+        return self.name ++ " says: Woof!";
+    }
+}
+
+let d = Dog("Buddy");
+print(d.speak());
+```
+
+### Enums & Pattern Matching
+
+```wc
+enum Shape {
+    Circle(radius: float),
+    Rectangle(width: float, height: float),
+    Triangle(base: float, height: float),
+}
+
+fn area(s: Shape) -> float {
+    match s {
+        Shape::Circle(radius) => 3.14159 * radius * radius,
+        Shape::Rectangle(w, h) => w * h,
+        Shape::Triangle(b, h) => 0.5 * b * h,
     }
 }
 ```
 
-### 5. 📊 Data Science
-
-Xử lý CSV/DataFrame kiểu pandas:
+### Async / Await
 
 ```wc
-func main() {
-    let data = csv_read("dataset.csv");
+async fn fetch_data(url: string) -> string {
+    let resp = await http_get(url);
+    return resp["body"];
+}
 
-    let filtered = df_filter(data, "age", ">", 25);
-    let sorted = df_sort(filtered, "salary", false);
-    let stats = df_describe(data);
-
-    print(df_head(sorted, 5));
-    csv_write(sorted, "output.csv");
+async fn main() {
+    let data = await fetch_data("https://api.example.com/data");
+    print(data);
 }
 ```
 
-### 6. 🔄 Functional Data Flow
-
-Pipe operator, closures và pattern matching:
+### Tensor & AI
 
 ```wc
-// Pipe operator
-let result = 5 |> double |> add_ten |> format_result;
+let x = tensor_rand(64, 784);
+let w = tensor.randn(512, 784) * 0.01;
+let b = tensor_zeros(512);
 
-// Pattern matching
-func classify(score: int) -> string {
-    let grade = match score {
-        90 => "A — Excellent",
-        80 => "B — Good",
-        70 => "C — Average",
-        _  => "F — Needs improvement",
-    };
-    return grade;
-}
+let z = x @ w.T + b;
+let a = relu(z);
+let probs = softmax(a);
 
-// Exhaustive enum matching
-enum Message {
-    Quit,
-    Move { x: int, y: int },
-    Write(string),
-    ChangeColor(int, int, int)
-}
+print("Neural network output shape: " ++ string_join(string_split(string(probs.shape), ","), ", "));
 ```
 
-### 7. ⚛️ Reactive UI
-
-React-like components với signals & effects:
+### Computer Vision
 
 ```wc
-signal count = 0;
+let img = img_read("photo.jpg");
+let resized = img_resize(img, 224, 224);
+let gray = img_grayscale(resized);
+let blurred = img_blur(gray, 5);
+let edges = img_edge_detect(blurred);
+img_write("edges.png", edges);
 
-effect {
-    print("Count changed to: " + count);
-}
-
-component Counter(initial: int) {
-    signal count = initial;
-
-    return html {
-        <div className="counter">
-            <h1>Count: {count}</h1>
-            <Button label="+" onClick={() => count += 1} />
-        </div>
-    };
-}
+// Real-time webcam streaming
+let cam = webcam_stream(0);
+print("Streaming at: http://localhost:8080/stream");
+mjpeg_stream(8080, cam);
 ```
 
----
-
-## 📦 Standard Library (40+ Built-in Functions)
-
-Tất cả chạy native trên Rust runtime — zero external dependencies.
-
-| Module | Hàm | Mô tả |
-|--------|-----|--------|
-| 📐 **Math** | `math_sum`, `math_mean`, `math_std`, `math_min`, `math_max` | Thống kê cơ bản |
-| | `math_sqrt`, `math_pow`, `math_abs`, `math_log` | Toán học |
-| | `math_sin`, `math_cos`, `math_tan` | Lượng giác |
-| | `math_linspace`, `math_random`, `math_pi`, `math_e` | Tiện ích |
-| 📋 **JSON** | `json_parse`, `json_stringify`, `json_read`, `json_write` | Xử lý JSON |
-| 📊 **DataFrame** | `csv_read`, `csv_write`, `df_filter`, `df_sort` | Pandas-like |
-| | `df_group`, `df_select`, `df_describe`, `df_head` | Phân tích dữ liệu |
-| 🖼️ **CV** | `img_read`, `img_write`, `conv2d`, `img_resize` | Xử lý ảnh |
-| | `img_grayscale`, `img_blur`, `img_threshold` | Filters |
-| | `img_flip`, `img_crop`, `img_rotate`, `img_draw_rect` | Transforms |
-| | `webcam_read`, `webcam_stream` | Device I/O |
-| 🌐 **HTTP** | `http_get`, `http_post`, `http_download` | HTTP client |
-| 🔧 **Core** | `print`, `input`, `len`, `typeof`, `range` | Cơ bản |
-| | `to_int`, `to_float`, `to_string`, `push`, `pop` | Chuyển đổi |
-
----
-
-## 🧪 Tính năng nâng cao
-
-### 🔒 Memory Safety — EMSE
-
-**Explainable Memory Safety Engine** kiểm tra ownership/borrowing và sinh chứng nhận an toàn:
-
-```bash
-$ wclang check test.wc --explain
-✅ Safety Certificate GRANTED for function: main
-Rules verified: ["TemporalSafety", "AliasingXOR"]
-```
-
-### 🤖 Agentic Compiler — `wclang fix`
-
-AI Agent tự động phân tích context, xác định lỗi và đề xuất sửa:
-
-```bash
-$ wclang fix broken_code.wc
-🤖 Agent: Analyzing error at line 5, column 12...
-💡 Suggestion: Replace "==" with "=" for assignment
-✅ Fix applied successfully!
-```
-
-### ⚡ Performance Attributes
+### Web Server DSL
 
 ```wc
-@inline                                    // Inline hàm
-func fast_add(a: int, b: int) -> int { return a + b; }
+server my_server {
+    port: 8080,
 
-@noalloc                                   // Không phân bổ heap
-func stack_only(x: int) -> int { return x * 2; }
+    route GET /api/hello -> {
+        return json({ message: "Hello, World!" });
+    },
 
-@pure                                      // Không side effects
-func formula(x: float) -> float { return x * x + 1.0; }
+    route POST /api/echo -> |req| {
+        return json({ received: req["body"] });
+    },
 
-const SIZE = comptime { 1024 * 64 };       // Compile-time eval
-```
-
-### 🛡️ Security — Sandbox & Capabilities
-
-```wc
-capability fs, net;
-
-func secure_operation() {
-    sandbox {
-        let data = fs.read_file("config.json");
-        net.send("https://api.example.com", data);
+    route GET /ws/chat -> websocket {
+        on_message: |ws, msg| {
+            ws.send("Echo: " ++ msg);
+        },
     }
 }
 ```
 
+### Ownership & Borrowing
+
+```wc
+fn print_length(s: string) {
+    print(string_length(s));
+}
+
+let message = "Hello, WClang!";
+print_length(message);   // borrow — message is still valid
+
+let owned = move message;
+print_length(owned);      // move — message is moved, no longer usable
+```
+
+### Error Handling
+
+```wc
+fn divide(a: float, b: float) -> float {
+    if b == 0.0 {
+        throw "Division by zero";
+    }
+    return a / b;
+}
+
+try {
+    let result = divide(10.0, 0.0);
+    print(result);
+} catch e {
+    print("Error: " ++ e);
+} finally {
+    print("Cleanup");
+}
+```
+
+### Pipe Operator
+
+```wc
+let numbers = [1, 2, 3, 4, 5];
+
+let result = numbers
+    |> array_map(|x| x * 2)
+    |> array_filter(|x| x > 4)
+    |> array_reduce(|acc, x| acc + x, 0);
+
+print(result);  // 18
+```
+
 ---
 
-## 📂 Cấu trúc dự án
+## Architecture
 
 ```
-WClang/
+Source (.wc)
+  │
+  ▼
+┌──────────┐   ┌─────────────┐   ┌──────────────┐   ┌─────────────────┐
+│   Lexer  │──▶│   Parser    │──▶│ Type Checker │──▶│  IR Lowering    │
+│          │   │             │   │              │   │  (AST → SSA IR) │
+└──────────┘   └─────────────┘   └──────────────┘   └─────────────────┘
+                                                                │
+               ┌─────────────────────────────────────────────────┤
+               │                                                 │
+               ▼                                                 ▼
+     ┌──────────────────┐                          ┌──────────────────┐
+     │  Borrow Checker   │                          │  Backend         │
+     │  (Ownership +     │                          │  ┌────────────┐  │
+     │   Borrow Graph)   │                          │  │ Interpreter│  │
+     └──────────────────┘                          │  │ JVM Bytecode│ │
+                                                     │  │ C Code Gen  │ │
+                                                     │  └────────────┘  │
+                                                     └──────────────────┘
+```
+
+---
+
+## Backends
+
+| Backend | Status | Description |
+|---------|--------|-------------|
+| Tree-Walking Interpreter | Stable | Default execution engine |
+| JVM Bytecode | Stable | `wclang compile-jvm` |
+| C Code Generator | Stable | `wclang compile-c` |
+| LLVM JIT | Experimental | Native compilation via LLVM |
+| WASM | Experimental | WebAssembly compilation target |
+| .NET CLR | Experimental | .NET bytecode target |
+
+---
+
+## Project Structure
+
+```
+E:/WClang/
+├── Cargo.toml                 # Project manifest
+├── README.md                  # Main documentation
+├── CHANGELOG.md               # Version history
+├── CONTRIBUTING.md            # Contribution guidelines
 ├── src/
-│   ├── bin/wc.rs          # CLI entry point
-│   ├── frontend/          # Lexer, Parser, AST
-│   ├── midend/            # Optimization passes
-│   ├── backend/           # Interpreter & Codegen
-│   ├── runtime/           # Memory, Values, Stdlib
-│   ├── ownership/         # Borrow checker
-│   ├── safety/            # EMSE Proof Engine
-│   ├── explain/           # Error explanation engine
-│   ├── tools/             # AI Agent assistant
-│   ├── cfg/               # Control Flow Graph
-│   ├── codegen/           # Code generation
-│   └── ide/               # IDE/LSP support
-├── examples/              # Showcase & demo files (.wc)
-├── tests/                 # Test suite
-├── docs/                  # Specification & architecture docs
-├── ide/vscode-wc/         # VS Code extension source
-├── Cargo.toml             # Rust project config
-└── README.md
+│   ├── bin/wc.rs             # CLI entry point (wclang binary)
+│   ├── lib.rs                 # Core library exports
+│   ├── frontend/              # Lexer, Parser, AST, Type Checker
+│   │   ├── lexer.rs           # Fast lexer with O(1) char lookup
+│   │   ├── parser.rs          # Parser core (recursive descent)
+│   │   ├── ast.rs             # Abstract Syntax Tree definitions
+│   │   ├── declarations.rs    # Fn/class/enum/trait/import parsing
+│   │   ├── statements.rs      # If/while/for/match/try parsing
+│   │   ├── expressions.rs     # Binary/lambda/call parsing
+│   │   └── type_checker.rs   # Hindley-Milner type inference
+│   ├── midend/               # IR lowering (WIP)
+│   │   ├── ir.rs             # SSA IR type definitions
+│   │   └── lowering.rs       # AST → SSA IR (placeholder)
+│   ├── backend/              # Interpreters and code generators
+│   │   ├── interpreter.rs     # Tree-walking interpreter (~1296 lines)
+│   │   ├── builtins.rs       # 150+ built-in functions (~1809 lines)
+│   │   ├── values.rs         # Runtime value types
+│   │   ├── environment.rs    # Scoped environment management
+│   │   ├── ffi.rs            # Foreign Function Interface
+│   │   ├── ast_nodes.rs      # Backend AST nodes
+│   │   ├── bytecode_compiler.rs  # Bytecode compiler
+│   │   ├── jit.rs            # JIT compilation (WIP)
+│   │   ├── c_codegen.rs      # C code generation (stable)
+│   │   ├── jvm_backend.rs    # JVM bytecode backend (stable)
+│   │   ├── llvm_backend.rs    # LLVM backend (experimental)
+│   │   ├── wasm_backend.rs    # WebAssembly backend (experimental)
+│   │   ├── clr_backend.rs    # .NET CLR backend (experimental)
+│   │   ├── llvm/             # LLVM infrastructure
+│   │   ├── wasm/             # WebAssembly infrastructure
+│   │   ├── jvm/              # JVM bytecode infrastructure
+│   │   └── clr/              # .NET CLR infrastructure
+│   ├── ownership/            # Memory ownership and borrow checking
+│   │   ├── ownership_graph.rs  # Ownership state tracking
+│   │   ├── borrow_intervals.rs # Borrow lifetime intervals
+│   │   ├── borrow_checker.rs  # Compile-time borrow verification
+│   │   ├── alias_analysis.rs  # Pointer alias analysis
+│   │   ├── lifetimes.rs       # Lifetime inference
+│   │   └── interior_mutability.rs
+│   ├── safety/                # EMSE safety proof engine
+│   │   ├── safety_rules.rs    # 3 axioms + derived rules
+│   │   ├── proof_engine.rs   # Formal proof generation
+│   │   └── counter_example.rs  # Safety violation counterexamples
+│   ├── explain/               # Explanation and visualization
+│   │   ├── proof.rs           # Safety certificate rendering
+│   │   ├── rule_trace.rs      # Rule application traces
+│   │   ├── timeline_view.rs   # Borrow timeline ASCII view
+│   │   └── diagnostics.rs     # Diagnostic messages
+│   ├── runtime/               # Standard library runtime
+│   │   ├── tensor.rs          # 70+ tensor operations (~1068 lines)
+│   │   ├── async_runtime.rs   # Tokio-based async/await (~484 lines)
+│   │   ├── core.rs            # Core runtime functions
+│   │   ├── io.rs              # I/O operations
+│   │   ├── fs.rs              # File system operations
+│   │   ├── net.rs             # Networking (TCP/UDP)
+│   │   ├── http.rs            # HTTP client
+│   │   ├── websocket.rs        # WebSocket support
+│   │   ├── cache.rs           # Redis client
+│   │   ├── logger.rs          # Structured logging
+│   │   ├── memory.rs          # Memory management
+│   │   ├── gc.rs              # Garbage collection
+│   │   ├── database.rs        # Database operations
+│   │   └── auth.rs            # Authentication
+│   ├── ml/                     # Machine learning
+│   │   ├── autograd.rs        # Automatic differentiation (~3500 lines)
+│   │   ├── onnx.rs            # ONNX model import (~1357 lines)
+│   │   ├── nn.rs              # Neural network layers
+│   │   ├── optimizers.rs      # SGD, Adam, etc.
+│   │   ├── tensor_ext.rs      # Tensor extensions
+│   │   ├── tokenizer.rs       # Text tokenization
+│   │   └── llm.rs             # LLM support
+│   ├── cv/                     # Computer vision
+│   │   ├── image.rs           # Image processing (~2743 lines)
+│   │   ├── video.rs           # Video capture/streaming (~503 lines)
+│   │   ├── feature_detection.rs # Feature extraction
+│   │   └── object_detection.rs # Object/face detection
+│   ├── data/                   # Data structures and analysis
+│   │   ├── dataframe.rs        # DataFrame implementation (~1928 lines)
+│   │   ├── statistics.rs       # Statistical functions
+│   │   ├── signal.rs           # Signal processing
+│   │   └── visualization.rs    # Chart/plot generation
+│   ├── scientific/             # Scientific computing
+│   │   ├── calculus.rs         # Integration, differentiation, ODE/PDE (~2534 lines)
+│   │   ├── linear_algebra.rs   # BLAS-like operations
+│   │   └── optimization.rs     # Numerical optimization
+│   ├── game/                   # Game development framework
+│   │   ├── ecs.rs            # Entity-Component-System (~2073 lines)
+│   │   ├── physics.rs          # Physics simulation
+│   │   ├── audio.rs           # Audio playback
+│   │   └── networking.rs      # Multiplayer networking
+│   ├── gui/                    # GUI framework
+│   │   ├── window.rs          # Window management (~687 lines)
+│   │   ├── widgets.rs         # UI widgets
+│   │   ├── rendering.rs       # Graphics rendering
+│   │   └── input.rs           # Input handling
+│   ├── embedded/               # Embedded systems
+│   │   ├── baremetal.rs       # GPIO, UART, I2C, SPI, ADC, PWM (~2838 lines)
+│   │   ├── targets.rs         # Target platform support
+│   │   ├── allocators.rs      # Custom allocators
+│   │   ├── ffi.rs             # FFI for embedded
+│   │   └── wasm.rs            # WASM embedded support
+│   ├── polyglot/              # Multi-language interop
+│   │   ├── ffi.rs             # Universal FFI layer (~759 lines)
+│   │   ├── runtime_value.rs   # Runtime value interchange
+│   │   ├── type_registry.rs   # Type registration
+│   │   ├── marshaling.rs      # Type marshaling
+│   │   ├── error_handling.rs  # Cross-language errors
+│   │   ├── languages.rs       # Language registry
+│   │   └── bridges/           # Language-specific bridges
+│   │       ├── python.rs      # PyO3 bridge (~597 lines)
+│   │       ├── rust.rs        # Rust direct bridge
+│   │       ├── c_lang.rs      # C/libffi bridge
+│   │       ├── java.rs        # JNI bridge
+│   │       ├── wasm.rs        # WASM bridge
+│   │       ├── lua.rs         # Lua bridge
+│   │       ├── go_lang.rs     # Go bridge
+│   │       ├── julia.rs       # Julia bridge
+│   │       ├── r_lang.rs      # R bridge
+│   │       ├── swift.rs       # Swift bridge
+│   │       ├── dotnet.rs      # .NET bridge
+│   │       ├── zig.rs         # Zig bridge
+│   │       └── matlab.rs      # MATLAB bridge
+│   ├── meta/                   # Metaprogramming
+│   │   ├── macros.rs          # Hygienic macro system (~1141 lines)
+│   │   ├── comptime.rs        # Compile-time evaluation
+│   │   └── dsl.rs            # DSL construction
+│   ├── optimization/           # Performance optimization
+│   │   ├── ai_optimizer.rs    # AI-assisted optimization (~1556 lines)
+│   │   └── auto_parallel.rs     # Auto-parallelization
+│   ├── distributed/            # Distributed computing
+│   │   ├── cluster.rs         # Node discovery, consensus (~1522 lines)
+│   │   ├── actors.rs         # Actor model with ask/tell (~1552 lines)
+│   │   └── data.rs           # Data sharding
+│   ├── mobile/                 # Mobile development
+│   │   ├── sensors.rs         # Accelerometer, GPS, etc. (~902 lines)
+│   │   ├── ui.rs            # Mobile UI
+│   │   ├── notifications.rs   # Push notifications
+│   │   └── targets.rs        # Mobile targets
+│   ├── formal/                 # Formal methods
+│   │   ├── contracts.rs       # Design-by-contract (~1763 lines)
+│   │   └── model_checker.rs   # Model checking
+│   ├── testing/                # Testing infrastructure
+│   │   ├── runner.rs         # Test runner (~218 lines)
+│   │   ├── assertions.rs       # Test assertions
+│   │   └── macros.rs         # Test macros
+│   ├── tools/                  # Developer tools
+│   │   ├── agent.rs           # Auto-fix engine (~359 lines)
+│   │   ├── repl.rs           # Interactive REPL (~750 lines)
+│   │   ├── formatter.rs       # Code formatter (~295 lines)
+│   │   ├── linter.rs         # Static analysis
+│   │   ├── debugger.rs        # Debugger
+│   │   ├── profiler.rs        # Performance profiling
+│   │   ├── build.rs          # Build system
+│   │   └── package_manager.rs # Package management
+│   ├── cfg/                    # Control flow graphs (placeholder)
+│   ├── ide/                    # IDE integration (stubs)
+│   │   ├── plugin.rs         # Editor plugins
+│   │   └── git.rs            # Git integration
+│   ├── bindings/               # Python bindings (stub)
+│   │   └── python.rs
+│   └── python_extension/        # Python extension support
+│       ├── mod.rs             # PyO3 module (~343 lines)
+│       └── numpy_interop.rs   # NumPy interop
+├── docs/                       # Documentation
+├── examples/                   # Sample programs (~95 .wc files)
+├── projects/                   # Domain-specific project templates (8 domains)
+└── .github/workflows/          # CI/CD pipelines
 ```
 
 ---
 
-## 🎯 Ví dụ nhanh
+## Status
 
-### Hello World
-
-```wc
-func main() {
-    print("Hello, WClang!");
-}
-```
-
-### OOP — Neural Layer
-
-```wc
-class NeuralLayer {
-    var weights: tensor;
-    var name: string;
-
-    func init(layer_name: string) {
-        this.name = layer_name;
-        this.weights = tensor [[0.5, -0.3, 0.8], [0.2, 0.7, -0.1]];
-    }
-
-    func forward(input: tensor) -> tensor {
-        return (input @ this.weights);
-    }
-}
-
-func main() {
-    let layer = NeuralLayer("encoder");
-    print(layer.forward(tensor [[1.0, 2.0]]));
-}
-```
-
-### Chạy ví dụ
-
-```bash
-wclang run examples/showcase_v3.wc
-wclang run examples/ultimate_showcase.wc
-wclang run examples/cv_demo.wc
-wclang run examples/df_demo.wc
-```
+| Component | Status |
+|-----------|--------|
+| Lexer | Stable |
+| Parser (Rust) | Stable |
+| Type Checker | Stable |
+| Interpreter | Stable |
+| Built-in Functions (150+) | Stable |
+| Async Runtime (Tokio) | Stable |
+| Computer Vision | Stable |
+| Tensor / AI | Stable |
+| Web Server DSL | Stable |
+| Ownership / Borrow Checker | Stable |
+| EMSE Proof Engine | Stable |
+| Auto-Fix Engine | Stable |
+| JVM Backend | Stable |
+| C Backend | Stable |
+| REPL | Stable |
+| Code Formatter | Stable |
+| Auto-Fix Agent (LLM) | Stable |
+| PyO3 Python Extension | Stable |
+| Reactive UI | WIP |
+| LLVM Backend | Experimental |
+| WASM Backend | Experimental |
+| .NET CLR Backend | Experimental |
+| Polyglot Bridges | Partial (Python bridge stable, others alpha) |
+| Distributed (Cluster, Actors) | Substantial (stubs) |
+| Scientific (Calculus, ECS, etc.) | Substantial (stubs) |
+| IR Optimizer | WIP (lowering.rs is placeholder) |
 
 ---
 
-## 📜 Changelog
+## Contributing
 
-Xem chi tiết tại [docs/CHANGELOG.md](docs/CHANGELOG.md).
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines on how to contribute to WClang.
 
-### v4.0 — The Agentic Language
-- Native Computer Vision & Webcam (MJPEG streaming)
-- 40+ built-in functions (Math, JSON, CSV, CV, HTTP)
-- Agentic compiler (`wclang fix`)
-- EMSE — Explainable Memory Safety Engine
+## License
 
-### v2.0
-- Immutability enforcement (`let` vs `var`)
-- Exhaustive `match` checking
-- Dead code elimination
-- Standard library expansion (`fs`, `net`, `io`)
-
----
-
-## 🗺️ Roadmap
-
-- [x] Lexer, Parser, AST — Frontend hoàn chỉnh
-- [x] Interpreter — Native execution engine
-- [x] Ownership/Borrowing checker
-- [x] EMSE — Safety proof engine
-- [x] 40+ built-in functions
-- [x] AI Agentic compiler
-- [x] VS Code extension
-- [ ] LLVM backend — AOT compilation
-- [ ] GPU acceleration (CUDA/ROCm)
-- [ ] `std::nn` — Neural network layers
-- [ ] Distributed training support
-- [ ] Package manager
-
----
-
-## 👤 Tác giả
-
-**Nguyen Minh Duc** — *Creator & Lead Developer*
-
----
-
-## 📄 License
-
-Dự án này được phân phối dưới giấy phép **MIT**. Xem file [LICENSE](LICENSE) để biết thêm chi tiết.
-
----
-
-<p align="center">
-  <strong>WClang</strong> — Write once. Run everywhere. From tensors to servers.
-</p>
+MIT License

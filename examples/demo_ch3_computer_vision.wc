@@ -1,0 +1,124 @@
+// ============================================================
+// WCLANG - CHUONG 3: TINH NANG NOI BAT
+// Phan: 3.2 - Computer Vision (Thi giac may tinh)
+// ============================================================
+//
+// Computer Vision tich hop san, KHONG CAN OpenCV!
+//
+// Cong thuc toan hoc:
+//
+// Grayscale (Luminance):
+//   Y = 0.299R + 0.587G + 0.114B
+//   (He so phan anh do nhay cua mat nguoi voi cac kenh mau)
+//
+// Gaussian Blur:
+//   G(x,y) = 1/(2pi.sigma^2) . exp(-(x^2+y^2)/(2.sigma^2))
+//
+// Sobel Edge Detection:
+//   Gx = [-1,0,1; -2,0,2; -1,0,1]
+//   Gy = [-1,-2,-1; 0,0,0; 1,2,1]
+//   G = sqrt(Gx^2 + Gy^2)
+//
+// ============================================================
+
+func main() {
+    print("========================================");
+    print(" CHUONG 3: COMPUTER VISION            ");
+    print("========================================");
+    print("");
+
+    print("Computer Vision tich hop san, KHONG CAN OpenCV!");
+    print("");
+
+    print("--- [1] Hinh anh so (Digital Image) ---");
+    print("");
+    print("  Hinh anh duoc bieu dien bang ma tran 2D (grayscale)");
+    print("  Hoac ma tran 3D (RGB) voi 3 kenh mau.");
+    print("  Moi phan tu = 1 pixel (0-255).");
+    print("");
+
+    print("--- [2] Grayscale - Chuyen thanh anh xam ---");
+    print("");
+    print("  Cong thuc luminance:");
+    print("    Y = 0.299R + 0.587G + 0.114B");
+    print("");
+    print("  Vi du: R=255, G=128, B=64");
+    let r = 255.0;
+    let g = 128.0;
+    let b = 64.0;
+    let y = 0.299 * r + 0.587 * g + 0.114 * b;
+    print("    Y = 0.299*" + to_string(r) + " + 0.587*" + to_string(g) + " + 0.114*" + to_string(b));
+    print("    Y = " + to_string(y));
+    print("");
+
+    print("--- [3] Gaussian Blur - Lam mo ---");
+    print("");
+    print("  Cong thuc Gaussian kernel:");
+    print("    G(x,y) = 1/(2pi.s^2) . exp(-(x^2+y^2)/(2.s^2))");
+    print("");
+    print("  Kernel 3x3 (sigma=1):");
+    print("    [[0.075, 0.124, 0.075],");
+    print("     [0.124, 0.204, 0.124],");
+    print("     [0.075, 0.124, 0.075]]");
+    print("");
+
+    print("--- [4] Sobel Edge Detection - Phat hien duong bien ---");
+    print("");
+    print("  Sobel Operator:");
+    print("    Gx = [-1, 0, 1]");
+    print("         [-2, 0, 2]");
+    print("         [-1, 0, 1]");
+    print("");
+    print("    Gy = [-1, -2, -1]");
+    print("         [ 0,  0,  0]");
+    print("         [ 1,  2,  1]");
+    print("");
+    print("    G = sqrt(Gx^2 + Gy^2)");
+    print("");
+
+    print("--- [5] Threshold - Phan tach nhi phan ---");
+    print("");
+    print("  if pixel > T:  pixel = 255");
+    print("  else:          pixel = 0");
+    print("");
+    let pixel = 150.0;
+    let t = 128.0;
+    let thresh = pixel;
+    if thresh > t {
+        thresh = 255.0;
+    } else {
+        thresh = 0.0;
+    }
+    print("  Vi du: pixel=" + to_string(pixel) + ", T=" + to_string(t));
+    print("  Ket qua: " + to_string(thresh));
+    print("");
+
+    print("--- [6] Image Operations tren Mang ---");
+    print("");
+    // Su dung mang de mo phong hinh anh 3x3
+    let img = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
+    // Flip ngang (horizontal flip)
+    let flipped = [3.0, 2.0, 1.0, 6.0, 5.0, 4.0, 9.0, 8.0, 7.0];
+    print("  Original: [1,2,3,4,5,6,7,8,9] (3x3)");
+    print("  Flipped:  [3,2,1,6,5,4,9,8,7] (3x3)");
+    print("");
+
+    print("--- [7] Bang tom tat phep xu ly anh ---");
+    print("");
+    print("  +------------------+------------------------+");
+    print("  | Ham             | Cong thuc/Mo ta        |");
+    print("  +------------------+------------------------+");
+    print("  | Grayscale       | Y=0.299R+0.587G+0.114B|");
+    print("  | Gaussian Blur   | Gaussian kernel         |");
+    print("  | Threshold       | if>T then 255 else 0   |");
+    print("  | Flip            | Lat ngang/doc           |");
+    print("  | Rotate          | Xoay 90/180/270 do     |");
+    print("  | Crop            | Cat vung goc xy wh      |");
+    print("  | Sobel Edge      | Gradient magnitude       |");
+    print("  +------------------+------------------------+");
+    print("");
+
+    print("========================================");
+    print("        COMPUTER VISION - HOAN TAT          ");
+    print("========================================");
+}

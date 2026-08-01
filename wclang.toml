@@ -1,0 +1,256 @@
+[package]
+name = "wclang-polyglot"
+version = "0.5.0"
+edition = "2024"
+
+[project]
+name = "WClang"
+full_name = "WClang Universal Programming Language"
+description = "The world's most powerful polyglot programming language - 8 languages in one"
+authors = ["WClang Team"]
+
+# =============================================================================
+# Polyglot Language Configuration
+# =============================================================================
+
+[languages]
+[languages.rust]
+enabled = true
+path = "src/"
+description = "Core compiler, type checker, ownership, safety"
+compiler = "rustc"
+edition = "2021"
+
+[languages.c]
+enabled = true
+path = "src_c/"
+description = "Memory allocators, GC primitives, FFI trampolines, signal handlers"
+compiler = "gcc"
+standard = "c11"
+flags = ["-O3", "-march=native", "-ffast-math", "-flto"]
+
+[languages.cpp]
+enabled = true
+path = "src_cpp/"
+description = "VM, JIT compiler, generational GC, LLVM codegen"
+compiler = "g++"
+standard = "cpp20"
+flags = ["-O3", "-march=native", "-ffast-math", "-flto", "-fno-exceptions"]
+
+[languages.zig]
+enabled = true
+path = "src_zig/"
+description = "Build system, cross-compilation, comptime stdlib"
+compiler = "zig"
+version = ">=0.12"
+
+[languages.go]
+enabled = true
+path = "src_go/"
+description = "HTTP server, WebSocket, distributed cluster, ORM, actors"
+compiler = "go"
+version = ">=1.21"
+buildmode = "c-archive"
+
+[languages.python]
+enabled = true
+path = "src_python/"
+description = "PyTorch, ONNX, HuggingFace, LLM inference, advanced DataFrame"
+interpreter = "python3"
+version = ">=3.10"
+
+[languages.julia]
+enabled = true
+path = "src_julia/"
+description = "FFT, calculus, optimization, linear algebra, statistics"
+interpreter = "julia"
+version = ">=1.10"
+
+[languages.typescript]
+enabled = true
+path = "src_typescript/"
+description = "LSP server, VS Code extension, DAP debugger"
+compiler = "tsc"
+version = ">=5.0"
+
+# =============================================================================
+# Build Targets
+# =============================================================================
+
+[targets]
+[targets.native]
+languages = ["rust", "c", "cpp", "zig", "go", "python", "julia", "typescript"]
+triple = null
+opt-level = 3
+
+[targets.wasm32-wasi]
+languages = ["rust", "c", "cpp", "typescript"]
+triple = "wasm32-wasi"
+opt-level = 2
+
+[targets.wasm64-wasi]
+languages = ["rust", "c", "cpp", "typescript"]
+triple = "wasm64-wasi"
+opt-level = 2
+
+[targets.x86_64-unknown-linux-gnu]
+languages = ["rust", "c", "cpp", "zig", "go", "typescript"]
+triple = "x86_64-unknown-linux-gnu"
+
+[targets.aarch64-unknown-linux-gnu]
+languages = ["rust", "c", "cpp", "zig", "go", "typescript"]
+triple = "aarch64-unknown-linux-gnu"
+
+[targets.riscv64-unknown-linux-gnu]
+languages = ["rust", "c", "cpp", "zig"]
+triple = "riscv64-unknown-linux-gnu"
+
+# =============================================================================
+# Compiler Options
+# =============================================================================
+
+[compiler]
+incremental = true
+parallel = true
+link_time_optimization = true
+strip = false
+
+[compiler.optimization]
+level = 3
+loop_vectorize = true
+slp_vectorize = true
+inline_threshold = 250
+
+[compiler.lto]
+enabled = true
+mode = "thin"
+threads = 0
+
+[compiler.pgo]
+enabled = false
+profile_path = ".pgo"
+
+# =============================================================================
+# Standard Library Modules
+# =============================================================================
+
+[stdlib]
+[stdlib.core]
+path = "src/"
+enabled = true
+description = "Core language features"
+
+[stdlib.c]
+path = "src_c/"
+enabled = true
+description = "C runtime: memory, GC, FFI"
+
+[stdlib.cpp]
+path = "src_cpp/"
+enabled = true
+description = "C++ VM, JIT, GC"
+
+[stdlib.net]
+languages = ["go", "rust"]
+enabled = true
+description = "Networking: HTTP, WebSocket, Redis, Database ORM"
+
+[stdlib.ai]
+languages = ["python", "rust"]
+enabled = true
+description = "AI/ML: PyTorch, ONNX, LLMs"
+
+[stdlib.science]
+languages = ["julia", "rust"]
+enabled = true
+description = "Scientific: FFT, calculus, optimization"
+
+[stdlib.tools]
+languages = ["typescript", "rust"]
+enabled = true
+description = "Tooling: LSP, debugger, profiler"
+
+# =============================================================================
+# FFI / Polyglot Configuration
+# =============================================================================
+
+[ffi]
+[ffi.c]
+header = "src_c/include/wclang_runtime.h"
+lib = "build/libwclang_c.a"
+
+[ffi.cpp]
+header_dir = "src_cpp/"
+lib = "build/libwclang_cpp.a"
+
+[ffi.go]
+lib = "build/go/libwclang_go.a"
+cgo = true
+
+[ffi.python]
+module = "wclang_python"
+bindings = "src_python/wclang_py.pyi"
+
+[ffi.julia]
+module = "WClang"
+bindings = "src_julia/src/WClang.jl"
+
+[ffi.typescript]
+types = "src_typescript/dist/wclang.d.ts"
+
+# =============================================================================
+# Package Registry
+# =============================================================================
+
+[registry]
+local = "packages/"
+remote = "https://registry.wclang.io"
+auth_token = null
+
+# =============================================================================
+# Development
+# =============================================================================
+
+[dev]
+[dev.format]
+style = "rustfmt"
+indent = 4
+width = 100
+
+[dev.lint]
+enabled = true
+level = "warn"
+rules = ["clippy::all", "rustc::lint"]
+
+[dev.test]
+framework = "builtin"
+coverage = true
+parallel = true
+
+[dev.repl]
+enabled = true
+colors = true
+history_size = 1000
+
+# =============================================================================
+# IDE Integration
+# =============================================================================
+
+[ide]
+[ide.lsp]
+enabled = true
+path = "src_typescript/dist/lsp/server.js"
+port = 9009
+
+[ide.debugger]
+enabled = true
+adapter = "src_typescript/dist/debugger/adapter.js"
+port = 9010
+
+[ide.formatter]
+enabled = true
+command = "wclang fmt"
+
+[vscode]
+extension_path = "ide/vscode-wclang/"
+package_json = "ide/vscode-wclang/package.json"

@@ -1,0 +1,7 @@
+func calculate_total(prices: Array<Int>, tax_rate: Float) -> Float {
+    var sum: Float = 0.0;
+    for p in prices {
+        sum = sum + Float(p);
+    }
+    return sum * (1 + tax_rate);
+}

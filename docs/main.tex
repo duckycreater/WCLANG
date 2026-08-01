@@ -1,0 +1,1147 @@
+% ============================================================
+% BÁO CÁO KỸ THUẬT HỆ THỐNG WCLANG - BẢN SẠCH LỖI BIÊN DỊCH
+% Cấu hình chuyên biệt: Biên dịch bằng XeLaTeX
+% ============================================================
+\documentclass[12pt,a4paper]{report}
+
+% ------------------------------------------------------------
+% Cấu hình ngôn ngữ & Font chữ
+% ------------------------------------------------------------
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\usepackage{fontspec}
+\usepackage{microtype}
+
+\setmainfont{Times New Roman}[Ligatures=TeX]
+\setsansfont{Arial}[Ligatures=TeX]
+\setmonofont{Consolas}[Scale=0.9, Ligatures=TeX]
+
+% ------------------------------------------------------------
+% Cấu hình Toán học
+% ------------------------------------------------------------
+\usepackage{amsmath, amssymb, amsthm}
+
+% ------------------------------------------------------------
+% Cấu hình lề (Geometry)
+% ------------------------------------------------------------
+\usepackage{geometry}
+\geometry{
+    top=2.5cm,
+    bottom=2.5cm,
+    left=3cm,
+    right=2cm
+}
+
+% ------------------------------------------------------------
+% Màu sắc & Bảng biểu
+% ------------------------------------------------------------
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage{longtable}
+\usepackage{array}
+
+% Định nghĩa hệ thống bảng màu phân cấp
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.98,0.98,0.99}
+\definecolor{darkblue}{rgb}{0.0,0.15,0.45}
+\definecolor{lightblue}{rgb}{0.9,0.95,1.0}
+\definecolor{rule}{rgb}{0.2,0.4,0.7}
+\definecolor{navy}{rgb}{0.0,0.0,0.55}
+\definecolor{accent}{rgb}{0.6,0.1,0.1}
+\definecolor{success}{rgb}{0.05,0.45,0.05}
+\definecolor{warn}{rgb}{0.7,0.5,0.0}
+\definecolor{boxbg}{rgb}{0.95,0.97,1.0}
+
+\definecolor{mainblue}{HTML}{1A365D}
+\definecolor{accentblue}{HTML}{2B6CB0}
+\definecolor{softblue}{HTML}{EBF8FF}
+\definecolor{teal}{HTML}{319795}
+\definecolor{emerald}{HTML}{38A169}
+\definecolor{softemerald}{HTML}{F0FDF4}
+\definecolor{orange}{HTML}{DD6B20}
+\definecolor{softorange}{HTML}{FFFAF0}
+\definecolor{purple}{HTML}{805AD5}
+\definecolor{crimson}{HTML}{E53E3E}
+\definecolor{darkgray}{HTML}{2D3748}
+
+\rowcolors{2}{gray!5}{white} % Làm đẹp bảng biểu chung
+
+% ------------------------------------------------------------
+% Đồ họa & TikZ
+% ------------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, arrows.meta, positioning, fit, calc, shadows, trees, circuits.logic.US, circuits, babel}
+
+% Định nghĩa các TikZ Styles
+\tikzstyle{block} = [rectangle, draw=mainblue!80, fill=boxbg, text width=5em, text centered, rounded corners=6pt, minimum height=2.5em, font=\small\ttfamily, drop shadow, line width=1pt]
+\tikzstyle{arrow} = [thick,->,>=stealth, color=darkgray, line width=1.2pt]
+\tikzstyle{io} = [trapezium, trapezium left angle=70, trapezium right angle=110, minimum height=2em, font=\small\ttfamily, draw=teal, fill=softemerald, line width=1pt, drop shadow]
+\tikzstyle{decision} = [diamond, aspect=2, draw=orange, fill=softorange, minimum height=2em, font=\small, drop shadow, line width=1pt]
+\tikzstyle{stage} = [rectangle, rounded corners=6pt, draw, minimum height=2.5em, font=\small\bfseries, drop shadow, line width=1pt]
+    
+\tikzstyle{stage1} = [stage, draw=blue!50, fill=blue!10]
+\tikzstyle{stage2} = [stage, draw=green!50, fill=green!10]
+\tikzstyle{stage3} = [stage, draw=red!40, fill=red!10]
+\tikzstyle{stage4} = [stage, draw=orange!50, fill=orange!15]
+\tikzstyle{stage5} = [stage, draw=purple!50, fill=purple!10]
+\tikzstyle{stage6} = [stage, draw=teal!50, fill=teal!10]
+\tikzstyle{pass} = [->, thick, color=success, >=stealth, line width=1.2pt]
+\tikzstyle{fail} = [->, thick, color=accent, >=stealth, line width=1.2pt]
+\tikzstyle{note} = [rectangle, draw=yellow!60, fill=yellow!15, font=\footnotesize\itshape, inner sep=6pt, rounded corners=4pt]
+
+% ------------------------------------------------------------
+% Định dạng, UI & UI nâng cao
+% ------------------------------------------------------------
+\usepackage{caption}
+\captionsetup{labelfont={bf,color=mainblue}, textfont=it, margin=10pt}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{multicol}
+\usepackage[noend]{algpseudocode}
+
+% --- KHẮC PHỤC TRIỆT ĐỂ LỖI KHOẢNG CÁCH KO ĐỀU ---
+\raggedbottom % Ngăn LaTeX tự động kéo giãn dòng/đoạn để làm đều lề dưới
+\usepackage{setspace} % Gói chuyên dụng để quản lý giãn dòng
+\setstretch{1.3} % Khuyên dùng thay vì \linespread để không làm vỡ các block toán/danh sách
+\setlength{\parindent}{1cm} % Thụt lề đầu đoạn
+\setlength{\parskip}{6pt plus 2pt minus 2pt} % Cấp khoảng co giãn mềm dẻo cho khoảng cách đoạn
+
+% Tối ưu khoảng cách trong danh sách (Đã sửa lỗi tightlist)
+\setlist[enumerate,itemize]{topsep=2pt, itemsep=2pt, parsep=0pt}
+
+% ------------------------------------------------------------
+% Định dạng mã nguồn (Modern Code Listing Style)
+% ------------------------------------------------------------
+\lstdefinestyle{wclang}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen}\itshape,
+    keywordstyle=\color{mainblue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{orange}\ttfamily,
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    frameround=tttt,
+    rulecolor=\color{gray!30},
+    numbers=left,
+    numbersep=10pt,
+    tabsize=4,
+    xleftmargin=1.5em,
+    framexleftmargin=1em,
+    keepspaces=true,
+    showstringspaces=false,
+    morekeywords={func, let, var, if, else, for, while, return, struct, class, async, spawn, import, as, in, match, defer, try, catch, throw, pub, use, mod, type, trait, enum, loop, break, continue, mut, ref, static, const, true, false, null},
+}
+\lstset{style=wclang}
+
+% ------------------------------------------------------------
+% Tiêu đề và Chân trang (Header/Footer)
+% ------------------------------------------------------------
+\setlength{\headheight}{25pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\bfseries\color{mainblue} Báo cáo Kỹ thuật Hệ thống WClang}
+\fancyhead[R]{\small\itshape\color{darkgray} \leftmark}
+\fancyfoot[C]{\small\color{darkgray}\thepage}
+\renewcommand{\headrulewidth}{0.8pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{mainblue}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+% ------------------------------------------------------------
+% Định dạng tiêu đề phân mục khoa học (Titlesec)
+% ------------------------------------------------------------
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\titleformat{\chapter}[display]
+  {\normalfont\Huge\bfseries\color{mainblue}}
+  {\chaptertitlename\ \thechapter}{10pt}{\Huge}[\vspace{1ex}\color{mainblue}\titlerule]
+  
+\titleformat{\section}[hang]
+  {\normalfont\Large\bfseries\color{accentblue}}
+  {\thesection\quad}{0pt}{}
+  
+\titleformat{\subsection}[hang]
+  {\normalfont\large\bfseries\color{darkgray}}
+  {\thesubsection\quad}{0pt}{}
+
+% ------------------------------------------------------------
+% Môi trường Định lý / Định nghĩa (Tcolorbox)
+% ------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{nguyenTac}{Nguyên lý}[chapter]
+\newtheorem{viDu}{Ví dụ}[chapter]
+\theoremstyle{definition}
+\newtheorem{dinhNghia}{Định nghĩa}[chapter]
+\newtheorem{thuatToan}{Thuật toán}[chapter]
+
+\tcolorboxenvironment{nguyenTac}{
+  enhanced, colback=softblue, colframe=mainblue, boxrule=1.5pt, arc=6pt, drop fuzzy shadow, left=8pt, right=8pt, top=8pt, bottom=8pt
+}
+\tcolorboxenvironment{dinhNghia}{
+  enhanced, colback=softemerald, colframe=emerald, boxrule=1.5pt, arc=6pt, drop fuzzy shadow, left=8pt, right=8pt, top=8pt, bottom=8pt
+}
+\tcolorboxenvironment{thuatToan}{
+  enhanced, colback=softorange, colframe=orange, boxrule=1.5pt, arc=6pt, drop fuzzy shadow, left=8pt, right=8pt, top=8pt, bottom=8pt
+}
+\tcolorboxenvironment{viDu}{
+  enhanced, colback=gray!5, colframe=gray!40, boxrule=1pt, arc=4pt, left=8pt, right=8pt, top=8pt, bottom=8pt
+}
+
+% ------------------------------------------------------------
+% Cấu hình Đường dẫn liên kết (Hyperref)
+% ------------------------------------------------------------
+\hypersetup{
+    colorlinks=true,
+    linkcolor=mainblue,
+    urlcolor=accentblue,
+    citecolor=emerald,
+    pdftitle={WClang - Báo cáo kỹ thuật chi tiết},
+    pdfauthor={Nguyễn Minh Đức},
+    pdfpagemode=UseNone,
+}
+
+% ============================================================
+% NỘI DUNG TÀI LIỆU CHÍNH
+% ============================================================
+\begin{document}
+
+% ------------------------------------------------------------
+% TRANG BÌA
+% ------------------------------------------------------------
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{center}
+        \vspace*{1cm}
+
+        \begin{tikzpicture}[remember picture,overlay]
+            \fill[mainblue] (current page.north west) rectangle ([yshift=-2cm]current page.north east);
+            \fill[accentblue] ([yshift=-2cm]current page.north west) rectangle ([yshift=-2.3cm]current page.north east);
+        \end{tikzpicture}
+
+        \vspace{3cm}
+
+        {\Huge\bfseries\color{mainblue} BÁO CÁO KỸ THUẬT CHI TIẾT\\[0.5cm] HỆ THỐNG NGÔN NGỮ WCLANG\\}
+
+        \vspace{2cm}
+
+        \begin{tcolorbox}[enhanced, colback=softblue, colframe=mainblue, boxrule=1.5pt, arc=8pt, drop fuzzy shadow, width=0.85\textwidth, center]
+            \centering
+            \large\color{darkgray}
+            \vspace{0.3cm}
+            \textbf{WClang: Ngôn ngữ lập trình đa hệ hình (Multi-paradigm)}\\[0.4cm]
+            Cơ chế quản lý an toàn bộ nhớ tĩnh (Static Memory Safety)\\[0.4cm]
+            Tích hợp Động cơ chứng minh định lý tự động (Automated Proof Engine)
+            \vspace{0.3cm}
+        \end{tcolorbox}
+
+        \vspace{2.5cm}
+
+        \color{mainblue}\vrule width 0.7\textwidth height 1.5pt
+        \vspace{0.8cm}
+
+        {\large\color{darkgray}
+        \renewcommand{\arraystretch}{1.5}
+        \begin{tabular}{rl}
+            \textbf{Nghiên cứu \& Phát triển:} & Nguyễn Minh Đức \\
+            \textbf{Bản quyền phân phối:} & MIT License \\
+            \textbf{Phiên bản tài liệu:} & v0.5.0 \\
+            \textbf{Cập nhật lần cuối:} & Tháng 5, 2026 \\
+        \end{tabular}
+        }
+
+        \vspace{0.8cm}
+        \color{mainblue}\vrule width 0.7\textwidth height 1.5pt
+
+        \vfill
+        \begin{tcolorbox}[enhanced, colback=gray!5, colframe=gray!20, boxrule=0pt, arc=4pt, width=0.9\textwidth, center]
+            \centering\small\color{codegray}
+            Tài liệu đặc tả kiến trúc: \texttt{docs/SPECIFICATION.md}
+        \end{tcolorbox}
+    \end{center}
+\end{titlepage}
+
+% ------------------------------------------------------------
+% MỤC LỤC
+% ------------------------------------------------------------
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+% ============================================================
+% CHƯƠNG 1: TỔNG QUAN HỆ THỐNG
+% ============================================================
+\chapter{TỔNG QUAN HỆ THỐNG}
+
+\section{Định nghĩa và Trọng tâm của WClang}
+
+WClang là một ngôn ngữ lập trình đa hệ hình (multi-paradigm) được phát triển dựa trên nền tảng Rust.
+Đặc điểm đột phá của kiến trúc WClang là khả năng hội tụ \textbf{7 miền tính toán chuyên biệt} vào một hệ sinh thái ngôn ngữ đồng nhất.
+Cách tiếp cận này giúp tối ưu hóa hiệu suất vi mô (micro-performance), đồng thời giảm thiểu đáng kể độ trễ giao tiếp và sự phụ thuộc vào các thư viện ngoại vi (third-party dependencies).
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.9\linewidth}{!}{%
+    \begin{tikzpicture}[
+        scale=0.9,
+        every node/.style={font=\small, align=center},
+        center node/.style={circle, draw=mainblue, fill=softblue, drop shadow, minimum size=2.8cm, font=\bfseries\Large, text=mainblue, line width=1.5pt},
+        leaf node/.style={rectangle, rounded corners=6pt, text=darkgray, font=\bfseries, minimum height=1cm, minimum width=2.5cm, line width=1.2pt, inner sep=8pt},
+        custom arrow/.style={-{Latex[length=8pt, width=5pt]}, line width=1.5pt}
+    ]
+        \node[center node] (wc) at (0,0) {WClang};
+        \foreach \angle/\col/\txt [count=\i] in {
+            90/mainblue/{Lập trình hệ thống},
+            38.57/accentblue/{Tensor \& AI},
+            -12.86/teal/{Thị giác máy tính},
+            -64.29/emerald/{Web Server DSL},
+            -115.71/orange/{Khoa học dữ liệu},
+            -167.14/purple/{Lập trình hàm},
+            141.43/crimson/{Giao diện phản ứng}
+        } {
+            \node[leaf node, draw=\col, fill=\col!10, text width=2.6cm, text centered] (n\i) at (\angle:5.5) {\txt};
+            \draw[custom arrow, color=\col] (wc) -- (n\i);
+        }
+    \end{tikzpicture}%
+    }
+    \caption{Kiến trúc hệ sinh thái 7 miền tính toán cốt lõi của WClang}
+    \label{fig:wclang_ecosystem}
+\end{figure}
+
+\textbf{Đặc tả kỹ thuật của các phân hệ cốt lõi:}
+\begin{enumerate}
+    \item \textbf{Lập trình hệ thống (Systems Programming):} Áp dụng mô hình quản lý bộ nhớ triệt để tại thời điểm biên dịch (compile-time), hoàn toàn loại bỏ độ trễ thời gian thực thực thi (runtime overhead) do bộ thu gom rác (Garbage Collector) gây ra.
+    \item \textbf{Tính toán Tensor \& AI:} Nhúng trực tiếp cơ chế đạo hàm tự động (Autograd) vào trình biên dịch, cho phép triển khai mạng nơ-ron (Dense, Conv2D, BatchNorm) với cú pháp bản địa, không qua lớp bọc (wrapper).
+    \item \textbf{Thị giác máy tính (Computer Vision):} Hỗ trợ nguyên bản các thuật toán xử lý tín hiệu hình ảnh và trích xuất đặc trưng (feature extraction) trực tiếp trên nhân (core engine), loại trừ sự cồng kềnh của các framework truyền thống như OpenCV.
+    \item \textbf{DSL cho Web Server (Domain-Specific Language):} Tối ưu hóa cú pháp cho các mô hình truyền tải dữ liệu đa giao thức (HTTP, WebSocket, REST Architecture).
+    \item \textbf{Khoa học dữ liệu (Data Science):} Cung cấp cấu trúc dữ liệu Dataframe nguyên bản, tối ưu xử lý tín hiệu số (Digital Signal Processing) và biến đổi chuỗi thời gian bằng phần cứng.
+    \item \textbf{Lập trình hàm (Functional Programming):} Tích hợp các khái niệm học thuật bậc cao: Hàm hạng nhất (First-class functions), phép tính Lambda (Lambda calculus), đối sánh mẫu (Pattern matching) và đánh giá lười (Lazy evaluation).
+    \item \textbf{Giao diện phản ứng (Reactive UI):} Ứng dụng mô hình luồng dữ liệu trực quan (Data-flow) trong kiểm soát trạng thái tương tác của người dùng.
+\end{enumerate}
+
+\section{Bài toán thực tiễn và Giải pháp}
+
+Trong kỷ nguyên phát triển phần mềm hiện đại, việc xây dựng các hệ thống quy mô lớn thường đòi hỏi sự kết hợp (polyglot) của nhiều ngôn ngữ lập trình nhằm đáp ứng các yêu cầu kiến trúc khác nhau:
+
+\begin{table}[htbp]
+    \centering
+    \caption{Bản đồ phân mảnh công nghệ và các điểm nghẽn hệ thống}
+    \label{tab:bottlenecks}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{llp{0.5\textwidth}}
+        \toprule
+        \textbf{Miền ứng dụng} & \textbf{Ngôn ngữ thống trị} & \textbf{Nút thắt kỹ thuật (Bottlenecks)} \\
+        \midrule
+        AI / Machine Learning & Python, C++ & Phụ thuộc framework nặng, độ trễ giao tiếp FFI cao \\
+        Lõi hệ thống \& Driver & C, C++ & Rủi ro vi phạm an toàn bộ nhớ trầm trọng \\
+        Web Frontend & JavaScript & Thiếu định kiểu tĩnh an toàn, khó bảo trì ở quy mô lớn \\
+        Backend Enterprise & Java, C\# & Ngốn tài nguyên khởi tạo (Cold start) do máy ảo (VM) \\
+        Phân tích dữ liệu & R, MATLAB & Rào cản sinh thái đóng, hiệu năng đa luồng kém \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Sự phân mảnh kiến trúc này tất yếu dẫn đến các hệ lụy mang tính hệ thống:
+\begin{itemize}
+    \item \textbf{Chi phí đường cong học tập (Learning Curve):} Kỹ sư phải liên tục ngữ cảnh hóa (context switch) giữa các cú pháp và công cụ rời rạc.
+    \item \textbf{Gia tăng độ phức tạp bảo trì:} Ranh giới đa ngôn ngữ tạo ra các "hộp đen" (black boxes) khiến việc tái cấu trúc mã (refactoring) trở nên rủi ro.
+    \item \textbf{Lỗ hổng bộ nhớ và tương tranh:} Mã C/C++ kế thừa dễ gây ra các lỗi như tràn bộ đệm (buffer overflow), con trỏ hoang (use-after-free) hoặc tương tranh dữ liệu (data race).
+    \item \textbf{Nút thắt thắt cổ chai (Overhead):} Quá trình tuần tự hóa/giải tuần tự hóa (serialization) dữ liệu qua Giao diện Hàm Ngoại (FFI) tiêu tốn lượng lớn chu kỳ CPU.
+\end{itemize}
+
+\textbf{Giải pháp của WClang:} Đề xuất một cấu trúc \textbf{ngôn ngữ nguyên khối (monolithic language design)} đạt được tính an toàn bộ nhớ hoàn chỉnh về mặt hình thức mà vẫn giữ vững hiệu suất cận kim loại (close-to-metal).
+
+\section{Triết lý và Mục tiêu thiết kế}
+
+Kiến trúc của trình biên dịch WClang được định hình vững chắc bởi 5 nguyên lý thiết kế tối hậu:
+
+\begin{table}[htbp]
+    \centering
+    \caption{Năm nguyên lý nền tảng của hệ thống WClang}
+    \label{tab:principles}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{lp{0.65\textwidth}}
+        \toprule
+        \textbf{Nguyên lý Nền tảng} & \textbf{Đặc tả Kỹ thuật} \\
+        \midrule
+        \textbf{An toàn bộ nhớ Tĩnh xác định} & Áp dụng cơ chế Borrow Checker để nội suy và chặn đứng 100\% các vi phạm bộ nhớ ngay tại pha biên dịch.
+\\
+        \textbf{Đa hệ hình Hội tụ} & Cung cấp sự hòa hợp tự nhiên giữa Lập trình Hướng đối tượng, Hàm, Khái quát hóa (Generics) và Thủ tục.
+\\
+        \textbf{Trừu tượng phi chi phí (Zero-cost)} & Đảm bảo các cấu trúc bậc cao (như \texttt{async}, \texttt{generics}) sau khi biên dịch không sinh thêm mã máy dư thừa so với thao tác thủ công.
+\\
+        \textbf{Tương thích Ngoại vi Xuyên suốt} & Giao tiếp trực tiếp (zero-friction interop) với C/Rust và 11 ngôn ngữ khác mà không qua lớp truyền thông trung gian nặng nề.
+\\
+        \textbf{Hệ sinh thái Công cụ Tích hợp} & Toolchain nguyên bản bao gồm đầy đủ REPL, Linter, Profiler và LLM Agent hỗ trợ sửa lỗi.
+\\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ============================================================
+% CHƯƠNG 2: KIẾN TRÚC TRÌNH BIÊN DỊCH
+% ============================================================
+\chapter{KIẾN TRÚC TRÌNH BIÊN DỊCH}
+
+\section{Tổng quan đường ống (Pipeline) biên dịch}
+
+Trình biên dịch WClang vận hành trên một đường ống (pipeline) gồm \textbf{5 giai đoạn phân tích tuần tự}, chia sẻ triết lý thiết kế front-end với các hạ tầng công nghiệp như LLVM và Rustc \cite{dragon}.
+Đầu ra (Output) của mỗi giai đoạn đóng vai trò là Biểu diễn Trung gian (Intermediate Representation - IR) cho bộ phân tích kế tiếp.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \definecolor{brandblue}{RGB}{36, 64, 122}
+    \definecolor{softblue}{RGB}{240, 246, 255}
+    \definecolor{brandpurple}{RGB}{98, 60, 180}
+    \definecolor{softpurple}{RGB}{245, 238, 255}
+    \definecolor{brandteal}{RGB}{38, 140, 130}
+    \definecolor{softteal}{RGB}{232, 247, 245}
+    \definecolor{brandorange}{RGB}{210, 100, 40}
+    \definecolor{softorange}{RGB}{255, 246, 235}
+    \definecolor{brandemerald}{RGB}{40, 120, 85}
+    \definecolor{softemerald}{RGB}{235, 248, 242}
+    
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\sffamily\small,
+        base/.style={rectangle, draw, minimum height=1.2cm, text width=3.2cm, align=center, rounded corners=8pt, line width=1.1pt, drop shadow},
+        data/.style={base, draw=brandemerald, fill=softemerald, font=\bfseries},
+        frontend/.style={base, draw=brandblue, fill=softblue, font=\bfseries},
+        middleend/.style={base, draw=brandpurple, fill=softpurple, font=\bfseries},
+        verification/.style={base, draw=brandteal, fill=softteal, font=\bfseries, text width=3.4cm},
+        backend/.style={base, draw=brandorange, fill=softorange, font=\bfseries},
+        backend-dev/.style={base, draw=gray!40, fill=gray!5, dashed},
+        groupbox/.style={rectangle, dashed, rounded corners=12pt, inner sep=10pt, line width=1.1pt},
+        arrow/.style={->, line width=1.4pt, color=darkgray},
+        dashedarrow/.style={->, dashed, line width=1.2pt, color=darkgray}
+    ]
+        % --- TRỤC HOÀNH CHÍNH (Y = 0) ---
+        \node[data] (source) at (0, 0) {\textbf{Tệp nguồn (.wc)}};
+        \node[frontend] (lexer) at (3.8, 0) {\textbf{1. Lexer}\\ \footnotesize Phân tích từ vựng};
+        \node[frontend] (parser) at (7.6, 0) {\textbf{2. Parser}\\ \footnotesize Phân tích cú pháp};
+        \node[middleend] (typecheck) at (11.4, 0) {\textbf{3. Type Checker}\\ \footnotesize Kiểm tra kiểu};
+        \node[middleend] (borrow) at (15.2, 0) {\textbf{4. Borrow Checker}\\ \footnotesize Quyền sở hữu};
+        
+        % --- CƠ CHẾ KIỂM ĐỊNH (Đẩy cao lên hẳn Y = 2.5 để tạo khoảng thoáng) ---
+        \node[verification] (emse) at (15.2, 2.5) {\textbf{EMSE Engine}\\ \footnotesize Chứng minh logic};
+        
+        % --- PHÂN NHÁNH BACKENDS (X = 19.4) ---
+        \node[backend-dev] (wasm) at (19.4, 2.25) {\textbf{WebAssembly}};
+        \node[backend] (jvm) at (19.4, 0.75) {\textbf{JVM Bytecode}};
+        \node[backend] (cgen) at (19.4, -0.75) {\textbf{C Code Generator}};
+        \node[backend-dev] (llvm) at (19.4, -2.25) {\textbf{LLVM JIT}};
+        
+        % --- ĐÍCH ĐẾN CUỐI CÙNG (X = 23.4) ---
+        \node[data] (output) at (23.4, 0) {\textbf{Executable Output}};
+        
+        % --- CÁC HỘP PHÂN VÙNG (GROUP BOXES) ---
+        \node[groupbox, draw=brandblue!60, fit=(lexer)(parser)] (box-frontend) {};
+        \node[groupbox, draw=brandpurple!60, fit=(typecheck)(borrow)] (box-middleend) {};
+        \node[groupbox, draw=brandteal!60, fit=(emse)] (box-verification) {};
+        \node[groupbox, draw=brandorange!60, fit=(wasm)(llvm)] (box-backends) {};
+        
+        % --- NHÃN TIÊU ĐỀ CỐ ĐỊNH TUYỆT ĐỐI (Chống đè chữ) ---
+        \node[font=\bfseries, text=brandblue, anchor=south] at (box-frontend.north) {Frontend};
+        \node[font=\bfseries, text=brandpurple, anchor=north] at (box-middleend.south) {Middle-end};
+        \node[font=\bfseries, text=brandteal, anchor=south] at (box-verification.north) {Formal Verification};
+        \node[font=\bfseries, text=brandorange, anchor=south] at (box-backends.north) {Backends};
+        
+        % --- HỆ THỐNG MŨI TÊN ĐIỀU HƯỚNG ---
+        % Tuyến tính ngang trục chính
+        \draw[arrow] (source) -- (lexer);
+        \draw[arrow] (lexer) -- (parser);
+        \draw[arrow] (parser) -- (typecheck);
+        \draw[arrow] (typecheck) -- (borrow);
+        
+        % Đường Verify đi thẳng đứng lên EMSE (Chữ 'Verify' đặt bên trái mũi tên)
+        \draw[dashedarrow] (borrow.north) -- (emse.south) node[midway, left=4pt] {\footnotesize Verify};
+        
+        % Rẽ nhánh sang các Backend
+        \draw[dashedarrow] (borrow.east) -- (wasm.west);
+        \draw[arrow] (borrow.east) -- (jvm.west);
+        \draw[arrow] (borrow.east) -- (cgen.west);
+        \draw[dashedarrow] (borrow.east) -- (llvm.west);
+        
+        % Hội tụ từ các Backend về Output mục tiêu
+        \draw[dashedarrow] (wasm.east) -- (output.west);
+        \draw[arrow] (jvm.east) -- (output.west);
+        \draw[arrow] (cgen.east) -- (output.west);
+        \draw[dashedarrow] (llvm.east) -- (output.west);
+
+    \end{tikzpicture}%
+    }
+    \caption{WClang Compiler Pipeline Architecture (Horizontal Layout)}
+    \label{fig:wclang_pipeline_horizontal}
+\end{figure}
+
+\textbf{Đặc tả chức năng của từng Giai đoạn phân tích:}
+\begin{enumerate}
+    \item \textbf{Lexical Analysis (Lexer):} Tuyến đầu tiên tiếp nhận luồng byte, tiến hành số hóa văn bản thô thành một chuỗi các Token mang ngữ nghĩa hình thức \cite{dragon}.
+    \item \textbf{Syntax Analysis (Parser):} Ứng dụng văn văn phạm phi ngữ cảnh (Context-Free Grammar) để dựng cây Cú pháp Trừu tượng (Abstract Syntax Tree - AST), thiết lập mối quan hệ cấu trúc không gian của mã lệnh \cite{dragon}.
+    \item \textbf{Semantic \& Type Checking:} Hệ thống suy luận kiểu tĩnh (Static Type Inference), phát hiện sự không nhất quán dữ liệu và xây dựng bảng ký hiệu (Symbol Table) toàn cục \cite{tapl}.
+    \item \textbf{Lifetime \& Borrow Checking:} Động cơ phân tích quyền sở hữu, ứng dụng đồ thị có hướng để phát hiện và ngăn chặn 100\% các điều kiện tranh chấp biến tĩnh.
+    \item \textbf{Formal Verification (EMSE):} Khối phân tích phiếm hàm hình thức, cung cấp tính đúng đắn dựa trên toán học rời rạc thay vì kiểm thử ngẫu nhiên \cite{tapl}.
+    \item \textbf{Backend Code Generation:} Pha hạ tầng cuối, ánh xạ AST an toàn thành tập lệnh (Instruction Set) bản địa chuyên biệt cho phần cứng \cite{dragon}.
+\end{enumerate}
+
+\section{Pha 1: Lexer --- Phân tích Từ vựng}
+
+\subsection{Vai trò của Bộ phân tích Từ vựng}
+
+Lexer cấu thành giao diện vật lý tương tác với mã nguồn.
+Nhiệm vụ của hệ thống là thanh lọc khoảng trắng vô nghĩa, chú thích, và biến đổi luồng ký tự UTF-8 (vốn thiếu cấu trúc) thành dãy định dạng dữ liệu rời rạc có cấu trúc (Token) \cite{dragon}.
+
+\begin{dinhNghia}[Cấu trúc Token]
+    Token là vi đơn vị (atomic unit) đại diện cho một thành tố ngôn ngữ hợp lệ.
+Nó đóng gói thông tin về chủng loại (TokenType), tọa độ văn bản để định tuyến lỗi (line/column), hình thái chuỗi gốc (lexeme) và dữ liệu nguyên thủy (literal) nếu cần thiết \cite{dragon}.
+\end{dinhNghia}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Khai quát đặc trưng miền dữ liệu của Lexer}
+    \label{tab:lexer_io}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{llp{0.35\textwidth}}
+        \toprule
+        \textbf{Đầu vào (Input)} & \textbf{Đầu ra (Output)} & \textbf{Không gian Phân loại} \\
+        \midrule
+        Luồng ký tự UTF-8 tuyến tính & Mảng cấu trúc đối tượng Token & Hệ thống 58 biến thể Token \\
+\bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Thiết kế Khối Dữ liệu Token}
+
+\begin{lstlisting}[style=wclang]
+struct Token {
+    token_type: TokenType,  // Ma dinh danh phan lop (Enum)
+    lexeme: String,        // Chuoi ky hieu trich xuat (vd: "class", "==")
+    line: usize,           // Toa do truc tung (phuc vu Traceback)
+    column: usize,         // Toa do truc hoanh (phuc vu Traceback)
+    literal: Literal       // Khoi gia tri dinh luong tai trong
+}
+\end{lstlisting}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Phân lớp hệ thống từ vựng ngữ nghĩa của ngôn ngữ WClang}
+    \label{tab:token_classification}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{lp{0.6\textwidth}}
+        \toprule
+        \textbf{Phân lớp Ngữ nghĩa} & \textbf{Từ vựng mẫu tiêu biểu} \\
+        \midrule
+        Từ khóa Điều khiển (Keywords) & \texttt{let}, \texttt{var}, \texttt{func}, \texttt{class}, \texttt{struct}, \texttt{if}, \texttt{async}... \\
+        Toán tử Đại số \& Logic & \texttt{+}, \texttt{-}, \texttt{*}, \texttt{/}, \texttt{==}, \texttt{!=}, \texttt{\&\&}, \texttt{||}, \texttt{@} \\
+        Ký hiệu Phân giới (Delimiters) & \texttt{(}, \texttt{)}, \texttt{\{}, \texttt{\}}, \texttt{[}, \texttt{]}, \texttt{;}, \texttt{,} \\
+        Hằng số Nguyên thủy (Literals) & Số nguyên, Dấu phẩy động, Chuỗi Unicode, Boolean, Null \\
+        Cú pháp Chuyên biệt (DSL) & \texttt{@} (pipe), \texttt{|>}, \texttt{->}, \texttt{=>}, \texttt{::}, \texttt{...} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Hỗ trợ Cấu trúc Nguyên thủy (Literals)}
+
+Động cơ Lexer của WClang cung cấp hỗ trợ phần cứng chuyên sâu cho đa dạng các kiểu dữ liệu vô hướng:
+\begin{multicols}{2}
+    \begin{itemize}
+        \item \textbf{Số nguyên đa độ phân giải}: \texttt{i8} tới \texttt{i128}, \texttt{u8} tới \texttt{u128}
+        \item \textbf{Dấu phẩy động IEEE 754}: \texttt{f32}, \texttt{f64}
+        \item \textbf{Chuỗi ký tự đa ngôn ngữ}: Đánh giá escape sequence (\texttt{\textbackslash n})
+        \item \textbf{Đại lượng Boolean hình thức}: \texttt{true}, \texttt{false}
+        \item \textbf{Ký tự (Char)}: Kích thước 4-byte chứa 1 Unicode Scalar
+        \item \textbf{Mảng nội tuyến tĩnh}: Cú pháp \texttt{[1, 2, 3]}
+        \item \textbf{Bản đồ băm (Hash map)}: Ánh xạ khóa-giá trị \texttt{"key": value}
+        \item \textbf{Con trỏ vô hiệu}: \texttt{null} (thông qua Option T)
+    \end{itemize}
+\end{multicols}
+
+\subsection{Cơ chế Tối ưu hóa Thuật toán Lexer}
+
+Được viết bằng Rust, động cơ phân tích từ vựng áp dụng 3 kỹ thuật tối ưu hóa phần cứng nhằm vượt ngưỡng thông lượng hàng chục MB/giây \cite{dragon}:
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.9\linewidth}{!}{%
+    \begin{tikzpicture}[node distance=1cm and 1.2cm, font=\small]
+        \node[stage1, text width=4.5cm, align=center] (step1) {\textbf{Chiến lược 1: LUT O(1)}\\[1mm] \small Vùng byte $\in [0, 255] \rightarrow$ Phân lớp\\Bỏ qua rẽ nhánh (Branchless)};
+        \node[stage3, right=of step1, text width=4.5cm, align=center] (step2) {\textbf{Chiến lược 2: Word-size}\\[1mm] \small \texttt{u16::from\_bytes($c_1, c_2$)}\\So sánh nguyên khối toán tử kép};
+        \node[stage4, below=of step1, text width=4.5cm, align=center] (step3) {\textbf{Chiến lược 3: Perfect Hashing}\\[1mm] \small FNV(lexeme) $\rightarrow$ Keyword\\Tránh chu kỳ duyệt lặp};
+        \node[io, below=of step2, text width=4.5cm, align=center] (output) {\textbf{Kết quả đầu ra:}\\[1mm] Vector Token lưu trữ ngữ cảnh};
+        
+        \draw[arrow] (step1) -- (step2);
+        \draw[arrow] (step1) -- (step3);
+        \draw[arrow] (step2) -- (output);
+        \draw[arrow] (step3) -- (output);
+    \end{tikzpicture}%
+    }
+    \caption{Kiến trúc đường ống vi mô (Micro-pipeline) của Lexer}
+    \label{fig:lexer_micro_pipeline}
+\end{figure}
+
+\textbf{Phân tích độ phức tạp Thuật toán:}
+\begin{enumerate}
+    \item \textbf{Ánh xạ phi rẽ nhánh (Branchless Look-Up Table - LUT):} Việc xác định thuộc tính ký tự (chữ cái, chữ số, khoảng trắng) được thực hiện bằng cách tra cứu mảng 256 bytes tĩnh. Điều này ngăn chặn hiện tượng CPU Branch Misprediction, giữ cho bộ đệm tập lệnh luôn sạch \cite{dragon}.
+    \item \textbf{Đọc khối bộ nhớ (Word-sized dispatch):} Khi dự đoán một toán tử hai ký tự (như \texttt{!=}), hệ thống nạp thẳng 2 byte liên tiếp vào thanh ghi số nguyên 16-bit để thực hiện một phép kiểm tra duy nhất thay vì 2 phép toán \texttt{char} \cite{dragon}.
+    \item \textbf{Tra cứu Băm FNV (Fowler-Noll-Vo):} Xác định từ khóa (Keywords) bằng hàm băm hiệu năng cao thay vì tìm kiếm nhị phân thông thường trên chuỗi \cite{dragon}.
+\end{enumerate}
+
+\textbf{Minh chứng trực quan của luồng Token:} Đối với biểu thức \texttt{let x = 42;}:
+
+\begin{table}[htbp]
+    \centering
+    \caption{Chuỗi Token sinh ra từ biểu thức mẫu của bộ phân tích từ vựng}
+    \label{tab:token_stream_example}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{ccccc}
+        \toprule
+        \textbf{Token} & \textbf{Định dạng Hệ thống} & \textbf{Lexeme Gốc} & \textbf{Tọa độ Dòng} & \textbf{Dữ liệu Literal} \\
+        \midrule
+        LET & Keyword & "let" & 1 & --- \\
+        IDENT & Identifier & "x" & 1 & --- \\
+        EQUAL & Operator & "=" & 1 & --- \\
+        INT & Literal & "42" & 1 & 42 (kiểu \texttt{i64}) \\
+        SEMICOLON & Delimiter & ";" & 1 & --- \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Pha 2: Parser --- Cấu trúc hóa Cú pháp}
+
+\subsection{Kiến trúc của Bộ phân tích Cú pháp}
+
+Giai đoạn Phân tích Cú pháp (Parsing) gánh vác trách nhiệm tổ chức mảng Token một chiều thành một mô hình phân cấp không gian.
+Hệ thống sẽ phát hiện và ném ra các "Lỗi cú pháp" (Syntax Errors) nếu trật tự của luồng thẻ từ vi phạm Văn phạm (Grammar) quy định của WClang \cite{dragon}.
+
+\begin{dinhNghia}[Cây Cú pháp Trừu tượng - AST]
+    Cây Cú pháp Trừu tượng (Abstract Syntax Tree) là cấu trúc đồ thị hữu hướng, phi chu trình.
+Mỗi nút trong (internal node) ánh xạ tới một toán tử hoặc lệnh điều khiển (như Vòng lặp, Rẽ nhánh), trong khi các nút lá (leaf nodes) lưu trữ toán hạng (giá trị hoặc biến) \cite{dragon}.
+\end{dinhNghia}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Khái quát dữ liệu đặc trưng pha xử lý của Parser}
+    \label{tab:parser_io}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{llp{0.35\textwidth}}
+        \toprule
+        \textbf{Đầu vào} & \textbf{Đầu ra} & \textbf{Phức tạp Không gian} \\
+        \midrule
+        Vector Token (Từ Lexer) & Đối tượng AST trên Heap & $>$ 75 Nút biến thể (Variants) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Mô hình Recursive Descent Parsing}
+
+WClang tích hợp thuật toán \textbf{Đệ quy từ trên xuống (Top-Down Recursive Descent Parsing)} \cite{dragon}.
+Đây là phương pháp phổ biến trong các ngôn ngữ thương mại bởi tính trực quan, thông báo lỗi sinh động và khả năng phục hồi lỗi (Error Recovery) cực tốt \cite{dragon}.
+
+\subsection{Cơ chế Điều hướng và Kiểm soát Ngữ cảnh}
+
+Hệ thống cung cấp một tập giao diện API nội bộ để luân chuyển trạng thái an toàn qua từng token:
+
+\begin{lstlisting}[style=wclang]
+struct Parser {
+    tokens: Vec<Token>,      // Bo dem Token toan cuc
+    pos: usize,             // Con tro dinh vi (Cursor) hien hanh
+    errors: Vec<ParseError>  // Co che phuc hoi su co (Panic mode recovery)
+}
+\end{lstlisting}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các hàm API cốt lõi điều hướng ngữ cảnh trong Parser}
+    \label{tab:parser_api}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{lp{0.65\textwidth}}
+        \toprule
+        \textbf{Hàm API Cốt lõi} & \textbf{Đặc tả Hành vi} \\
+        \midrule
+        \texttt{peek()} & Soi trước (lookahead k=1) giá trị token kế tiếp nhằm đưa ra quyết định rẽ nhánh đệ quy mà không làm thay đổi trạng thái con trỏ \cite{dragon}.
+\\
+        \texttt{advance()} & Thu nạp (consume) token hiện hành và tịnh tiến con trỏ lên vị trí $n+1$ \cite{dragon}.
+\\
+        \texttt{check(TokenType)} & Đánh giá logic boolean xem token hiện tại có khớp với kiểu dự kiến hay không \cite{dragon}.
+\\
+        \texttt{match\_token(Type)} & Kiểm tra và tự động \texttt{advance()} nếu sự kiện khớp diễn ra \cite{dragon}.
+\\
+        \texttt{consume(Type)} & Thiết lập mỏ neo cứng về văn văn phạm. Bắt buộc phải có thẻ loại này, nếu thiếu sẽ báo lỗi cú pháp ngay lập tức \cite{dragon}.
+\\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Mô phỏng chu trình phân tích của một Định nghĩa Hàm:}
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.95\linewidth}{!}{%
+    \begin{tikzpicture}[node distance=0.5cm and 1.2cm, font=\small]
+        \node[stage1, text width=9.5cm, align=left] (step1) {\textbf{Giai đoạn 1: Khớp tín hiệu khởi tạo}\\Yêu cầu token \texttt{func}, kích hoạt quy trình phân tích hàm.};
+        \node[stage2, below=of step1, text width=9.5cm, align=left] (step2) {\textbf{Giai đoạn 2: Trích xuất Định danh (Symbol)}\\Ghi nhận tên hàm và khai báo vào bảng Symbol Table sơ khởi.};
+        \node[stage3, below=of step2, text width=9.5cm, align=left] (step3) {\textbf{Giai đoạn 3: Ràng buộc Tham số}\\Xử lý vòng lặp cấp phát tham số giữa vùng mỏ neo \texttt{(} và \texttt{)}.};
+        \node[stage4, below=of step3, text width=9.5cm, align=left] (step4) {\textbf{Giai đoạn 4: Xác thực Chữ ký Kiểu (Signature)}\\Phân tích token sau toán tử mũi tên \texttt{->} để định kiểu giá trị trả về.};
+        \node[stage5, below=of step4, text width=9.5cm, align=left] (step5) {\textbf{Giai đoạn 5: Đệ quy Phân tích Khối (Block)}\\Nhánh rẽ \texttt{parse\_block()} tiếp quản toàn bộ nội dung trong \texttt{\{\}}.};
+        \node[stage6, below=of step5, text width=9.5cm, align=left] (step6) {\textbf{Giai đoạn 6: Hoàn thiện Nút (Node Construction)}\\Tạo đối tượng \texttt{FnDecl} chứa toàn bộ cấu trúc vừa phân tách.};
+        
+        \draw[arrow] (step1) -- (step2);
+        \draw[arrow] (step2) -- (step3);
+        \draw[arrow] (step3) -- (step4);
+        \draw[arrow] (step4) -- (step5);
+        \draw[arrow] (step5) -- (step6);
+    \end{tikzpicture}%
+    }
+    \caption{Quy trình logic thiết lập Node cấu trúc cho Hàm}
+    \label{fig:function_parsing_flow}
+\end{figure}
+
+\begin{minipage}{\linewidth}
+\textbf{Mã nguồn đầu vào (WClang):}
+\begin{lstlisting}[style=wclang]
+func tinh_tong(a: Int, b: Int) -> Int {
+    let ket_qua = a + b;
+    return ket_qua;
+}
+\end{lstlisting}
+\end{minipage}
+
+\bigskip
+\textbf{Kiến trúc Cây Trừu tượng (Output):}
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.85\linewidth}{!}{%
+    \begin{tikzpicture}[scale=0.9, every node/.style={draw, font=\small, rounded corners=4pt, line width=1pt, drop shadow}, font=\small]
+        \node[fill=darkblue!20, draw=mainblue, font=\bfseries] (root) {Nút Khai Báo Hàm: tinh\_tong};
+        \node[fill=blue!10, draw=blue!60, below left=1.5cm and 1cm of root] (params) {Danh sách Tham số};
+        \node[fill=blue!10, draw=blue!60, below=0.6cm of params] (p1) {a : Int};
+        \node[fill=blue!10, draw=blue!60, right=0.5cm of p1] (p2) {b : Int};
+        
+        \draw[arrow] (root) -- (params);
+        \draw[arrow] (params) -- (p1);
+        \draw[arrow] (params) -- (p2);
+        
+        \node[fill=green!10, draw=green!60, below right=1.5cm and 1cm of root] (body) {Thân hàm (Block)};
+        \node[fill=red!10, draw=red!50, below=0.6cm of body] (let_node) {Khai báo \texttt{let}};
+        \node[fill=orange!15, draw=orange!60, below=0.6cm of let_node] (ret_node) {Lệnh \texttt{return}};
+        
+        \draw[arrow] (root) -- (body);
+        \draw[arrow] (body) -- (let_node);
+        \draw[arrow] (body) -- (ret_node);
+    \end{tikzpicture}%
+    }
+    \caption{Cấu trúc sơ đồ cây AST phân tách từ khối hàm tính toán trong bộ nhớ}
+    \label{fig:ast_tree_example}
+\end{figure}
+
+\begin{thuatToan}[Thuật toán Phân giải Toán tử Precedence Climbing]
+    Nhằm triệt tiêu sự nhập nhằng trong văn văn phạm của biểu thức (ví dụ: $1 + 2 \times 3$), WClang ứng dụng giải thuật leo thang độ ưu tiên tĩnh \cite{dragon}:
+    \begin{enumerate}
+        \item Khởi tạo bộ gom với tham số Binding Power hiện tại.
+        \item Chừng nào mức ưu tiên của toán tử kề phải (Right-Hand Side) vẫn $\ge$ mức hiện tại, hàm sẽ tiếp tục gọi đệ quy chính nó để "nuốt" trọn biểu thức con đó xuống nhánh sâu hơn (đảm bảo thực thi trước) \cite{dragon}.
+    \end{enumerate}
+\end{thuatToan}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Mức độ ưu tiên và luật kết hợp của các nhóm toán tử trong WClang}
+    \label{tab:operator_precedence}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{crcl}
+        \toprule
+        \textbf{Mức ưu tiên (Priority)} & \textbf{Nhóm Toán tử} & \textbf{Ký hiệu} & \textbf{Mã nguồn mẫu} \\
+        \midrule
+        0 & Logic Hợp (Or) & \texttt{||} & \texttt{a || b} \\
+        1 & Logic Giao (And) & \texttt{\&\&} & \texttt{a \&\& b} \\
+        2 & So sánh Đẳng thức & \texttt{== !=} & \texttt{a == b} \\
+        3 & So sánh Quan hệ & \texttt{< > <= >=} & \texttt{a < b} \\
+        4 & Cộng trừ (Term) & \texttt{+ -} & \texttt{a + b} \\
+        5 & Nhân chia (Factor) & \texttt{* / \%} & \texttt{a * b} \\
+        6 & Tiền tố Đơn (Unary) & \texttt{- !} & \texttt{-a, !b} \\
+        7 & Truy xuất/Gọi hàm & \texttt{() []} & \texttt{f(a), a[0]} \\
+        8 & Giá trị Nguyên tử & literals, identifiers & \texttt{42, biến\_số} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Tác động về mặt Hình thái Cây:} Thông qua Precedence Climbing, biểu thức hình thái sẽ được phân tách chính xác tuyệt đối mà không cần sử dụng ngoặc thủ công.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.9\linewidth}{!}{%
+    \begin{tikzpicture}[node distance=1cm and 1.2cm, font=\small, box/.style={draw=mainblue, fill=softblue, font=\small\ttfamily\bfseries, rounded corners=4pt, line width=1pt, drop shadow, minimum size=0.8cm}]
+        \node[box] (mul) {*} ;
+        \node[box, below left=of mul] (add) {+};
+        \node[box, below right=of mul] (c) {3};
+        \node[box, below left=of add] (a) {10};
+        \node[box, below right=of add] (b) {20};
+        
+        \draw[arrow] (mul) -- (add);
+        \draw[arrow] (mul) -- (c);
+        \draw[arrow] (add) -- (a);
+        \draw[arrow] (add) -- (b);
+        
+        \node[box, right=2.0cm of mul, draw=emerald, fill=softemerald] (mul2) {+};
+        \node[box, below left=of mul2, draw=emerald, fill=softemerald] (a2) {10};
+        \node[box, below right=of mul2, draw=emerald, fill=softemerald] (add2) {*};
+        \node[box, below left=of add2, draw=emerald, fill=softemerald] (b2) {20};
+        \node[box, below right=of add2, draw=emerald, fill=softemerald] (c2) {3};
+        
+        \draw[arrow] (mul2) -- (a2);
+        \draw[arrow] (mul2) -- (add2);
+        \draw[arrow] (add2) -- (b2);
+        \draw[arrow] (add2) -- (c2);
+    \end{tikzpicture}%
+    }
+    \caption{Đối chiếu cấu trúc AST dưới tác động phân giải ưu tiên toán tử}
+    \label{fig:precedence_ast_comparison}
+\end{figure}
+
+\section{Pha 3: Type Checker --- Kiểm duyệt Ngữ nghĩa và Định kiểu}
+
+\subsection{Cơ chế hoạt động của Type Checker}
+
+Nếu Parser đảm bảo chương trình "có vẻ đúng", thì hệ thống kiểm tra kiểu (Type Checker) hoạt động như một cơ chế xác minh tính đúng đắn về mặt "ngữ nghĩa" \cite{tapl}.
+Bằng cách lặp qua đồ thị AST, Type Checker sẽ kiểm định tính tương thích bộ nhớ, gắn nhãn (annotate) kiểu cấu trúc cho từng nút, đồng thời thiết lập Bảng Ký hiệu (Symbol Table) truy vết \cite{tapl}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Mô hình chuyển đổi dữ liệu qua bộ kiểm tra kiểu}
+    \label{tab:type_checker_io}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{llp{0.3\textwidth}}
+        \toprule
+        \textbf{Biểu diễn Đầu vào} & \textbf{Biểu diễn Đầu ra} & \textbf{Độ sâu Hình thái} \\
+        \midrule
+        Đồ thị Cú pháp AST Thô & Đồ thị AST Tường minh Kiểu & 24 đa hình bộ nhớ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Dự án kiến trúc một hệ thống \textbf{Kiểm tra Kiểu Song hướng (Bidirectional Type Checking)}, tổng hòa sức mạnh của phương pháp suy luận quy nạp (từ dưới lên) và diễn dịch (từ trên xuống) \cite{tapl}:
+
+\begin{thuatToan}[Hệ thống Suy luận kiểu Hindley-Milner (HM)]
+    Thuật toán HM cho phép WClang nội suy tự động các kiểu dữ liệu phức tạp mà không bắt buộc người dùng khai báo tường minh \cite{ml}:
+    \begin{enumerate}
+        \item \textbf{Cấp phát Tham số (Type Variables):} Gắn các ẩn số logic định kiểu (ví dụ: $\alpha, \beta$) vào những vị trí lập trình viên khai báo ẩn danh \cite{ml}.
+        \item \textbf{Khởi tạo Ràng buộc (Constraint Generation):} Xây dựng hệ phương trình tính toán. Ví dụ, thao tác \texttt{+} tạo ràng buộc $\alpha = \beta = \text{Int}$ \cite{ml}.
+        \item \textbf{Thuật toán Hợp nhất (Unification):} Giải hệ phương trình ràng buộc thông qua sự hợp nhất logic. Từ chối biên dịch nếu mâu thuẫn hệ \cite{ml}.
+        \item \textbf{Kiểm định Đệ quy (Occurs-Check):} Ngăn ngừa cấu trúc đệ quy vô hạn \cite{ml}.
+    \end{enumerate}
+\end{thuatToan}
+
+\textbf{Kịch bản Kiểm định trong Bộ máy:}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kịch bản kiểm định và luồng suy luận nội bộ của Type Checker}
+    \label{tab:type_scenarios}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{lp{0.6\textwidth}}
+        \toprule
+        \textbf{Mã nguồn Khai báo} & \textbf{Luồng Phân tích Toán học Nội bộ} \\
+        \midrule
+        \texttt{let x = [1, 2, 3]} & Phát hiện mảng số nguyên đồng nhất $\Rightarrow$ \texttt{x: Array<Int, 3>} \cite{ml} \\
+        \texttt{let y = x[0]} & Trích xuất phần tử vô hướng $\Rightarrow$ \texttt{y: Int} \cite{ml} \\
+        \texttt{let z = id(42)} & Hợp nhất Generics $\alpha = \text{Int}$ $\Rightarrow$ \texttt{id<Int>(42) trả về kiểu Int} \cite{ml} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Đại số của quá trình Hợp nhất (Unification) được hình thức hóa như sau:
+\begin{equation}
+    \frac{\alpha \equiv \beta \quad \Gamma \vdash e : \alpha}{\Gamma \vdash e : \beta}
+\end{equation}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.5cm and 1.8cm, 
+        font=\small,
+        % Định nghĩa style chung để mã nguồn gọn gàng, dễ bảo trì
+        block/.style={
+            rectangle, 
+            draw=blue!60!black, 
+            fill=blue!5, 
+            thick, 
+            text width=4.5cm, 
+            align=center, 
+            rounded corners=4pt, 
+            minimum height=1.6cm
+        },
+        arrow/.style={
+            ->, 
+            >=stealth, 
+            thick, 
+            color=gray!80!black
+        }
+    ]
+        % --- CÁC KHỐI XỬ LÝ (NODES) ---
+        \node[block] (s1) {
+            \textbf{Pha 1: Số hóa Xung nhịp}\\
+            \vspace{1mm}\footnotesize Chia mã nguồn thành tập lệnh vi mô rời rạc $\text{step}_i$
+        };
+        
+        \node[block, right=of s1] (s2) {
+            \textbf{Pha 2: Quét Tín hiệu}\\
+            \vspace{1mm}\footnotesize Ghi nhận sự kiện Tạo mới (\textit{Alive}), Phân tách (\textit{Moved}) vào đồ thị
+        };
+        
+        \node[block, below=of s1, yshift=-0.5cm] (s3) {
+            \textbf{Pha 3: Kiểm soát Vòng đời}\\
+            \vspace{1mm}\footnotesize Thẩm định thời gian sống tĩnh của tham chiếu
+        };
+        
+        \node[block, right=of s3] (s4) {
+            \textbf{Pha 4: Kiểm tra Độc quyền}\\
+            \vspace{1mm}\footnotesize Xác thực tiên đề loại trừ lẫn nhau giữa Đọc/Ghi
+        };
+        
+        % --- ĐƯỜNG NỐI (ARROWS) ---
+        \draw[arrow] (s1) -- (s2);
+        
+        % Điều hướng đường nối từ Pha 2 xuống Pha 3 theo dạng zigzag mượt mà từ Đáy -> Đỉnh
+        \draw[arrow] (s2.south) -- ++(0,-0.4) -| (s3.north); 
+        
+        \draw[arrow] (s3) -- (s4);
+        
+    \end{tikzpicture}
+    \caption{Luồng Giao thức Phân tích Borrow thông qua cấu trúc đồ thị phẳng}
+    \label{fig:borrow_flow}
+\end{figure}
+
+\section{Pha 4: Borrow Checker --- Quản lý Vùng nhớ Tuyệt đối}
+
+\subsection{Cơ sở Lý luận của Borrow Checker}
+
+Borrow Checker là cơ chế phân tích tĩnh cốt lõi thiết lập nên sự an toàn vẹn toàn của ngôn ngữ \cite{rust}.
+Hệ thống này chứng minh tính hợp lệ toán học của mọi truy xuất bộ nhớ, loại bỏ 100\% lỗi vòng đời biến từ trước khi khởi chạy, qua đó triệt tiêu Overhead sinh ra do các giải pháp Dynamic Garbage Collection truyền thống.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các thành phần đầu vào và đầu ra của khối Borrow Checker}
+    \label{tab:borrow_io}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{llp{0.3\textwidth}}
+        \toprule
+        \textbf{Tín hiệu Đầu vào} & \textbf{Sản phẩm Đầu ra} & \textbf{Khối lượng Phân tích} \\
+        \midrule
+        Đồ thị AST chuẩn Kiểu & Đồ thị Quản trị Sở hữu \& Báo cáo & Đánh giá ma trận vòng đời 4 lỗi \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Borrow Checker vận hành dưới sự chỉ đạo của 3 Tiên đề:
+\begin{nguyenTac}[Quy tắc Vòng đời độc bản]
+    Thời gian sống (Lifetime) của bất kỳ con trỏ tham chiếu nào ($\text{lifetime}_r$) cũng phải là một tập con nghiêm ngặt của thời gian sống chủ thể sở hữu (Owner) mà nó mượn \cite{rust}.
+\end{nguyenTac}
+
+\subsection{Cấu trúc Quản trị Trạng thái trong Đồ thị}
+
+\begin{lstlisting}[style=wclang]
+struct OwnershipGraph {
+    nodes: HashMap<String, OwnerNode>, // Diem neo bo nho goc
+    borrows: Vec<Borrow>,             // Canh do thi (Vay muon)
+    current_scope: ScopeId             // Vung Lexical Scope tinh
+}
+
+struct Borrow {
+    borrower: String,   // Dinh danh tro (Vi du: ptr_ref)
+    owner: String,      // Vung nho nguon bi khoa
+    kind: BorrowKind,   // Read-Only (Shared) | Read-Write (Exclusive)
+    start_step: usize,  // Tick bat dau phan tich
+    end_step: usize,    // Tick dao han vong doi
+    mutable: bool       // Meta co hieu
+}
+\end{lstlisting}
+
+\subsection{Luồng Giao thức Phân tích Borrow (4 Giai đoạn)}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.5cm and 1.8cm, 
+        font=\small,
+        % Định nghĩa style chung để mã nguồn gọn gàng, dễ bảo trì
+        block/.style={
+            rectangle, 
+            draw=blue!60!black, 
+            fill=blue!5, 
+            thick, 
+            text width=4.5cm, 
+            align=center, 
+            rounded corners=4pt, 
+            minimum height=1.6cm
+        },
+        arrow/.style={
+            ->, 
+            >=stealth, 
+            thick, 
+            color=gray!80!black
+        }
+    ]
+        % --- CÁC KHỐI XỬ LÝ (NODES) ---
+        \node[block] (s1) {
+            \textbf{Pha 1: Số hóa Xung nhịp}\\
+            \vspace{1mm}\footnotesize Chia mã nguồn thành tập lệnh vi mô rời rạc $\text{step}_i$
+        };
+        
+        \node[block, right=of s1] (s2) {
+            \textbf{Pha 2: Quét Tín hiệu}\\
+            \vspace{1mm}\footnotesize Ghi nhận sự kiện Tạo mới (\textit{Alive}), Phân tách (\textit{Moved}) vào đồ thị
+        };
+        
+        \node[block, below=of s1, yshift=-0.5cm] (s3) {
+            \textbf{Pha 3: Kiểm soát Vòng đời}\\
+            \vspace{1mm}\footnotesize Thẩm định thời gian sống tĩnh của tham chiếu
+        };
+        
+        \node[block, right=of s3] (s4) {
+            \textbf{Pha 4: Kiểm tra Độc quyền}\\
+            \vspace{1mm}\footnotesize Xác thực tiên đề loại trừ lẫn nhau giữa Đọc/Ghi
+        };
+        
+        % --- ĐƯỜNG NỐI (ARROWS) ---
+        \draw[arrow] (s1) -- (s2);
+        
+        % Điều hướng đường nối từ Pha 2 xuống Pha 3 theo dạng zigzag mượt mà từ Đáy -> Đỉnh
+        \draw[arrow] (s2.south) -- ++(0,-0.4) -| (s3.north); 
+        
+        \draw[arrow] (s3) -- (s4);
+        
+    \end{tikzpicture}
+    \caption{Luồng Giao thức Phân tích Borrow thông qua cấu trúc đồ thị phẳng}
+    \label{fig:borrow_flow}
+\end{figure}
+
+\subsection{Các lớp lỗi Lỗ hổng Bộ nhớ Trực diện}
+
+\begin{table}[htbp]
+\centering
+\caption{Các phân nhóm lỗi lỗ hổng bộ nhớ được kiểm soát tĩnh}
+\label{tab:memory_vulnerabilities}
+\renewcommand{\arraystretch}{1.4} % Tăng khoảng cách dòng để dễ đọc
+\begin{tabular}{lp{0.42\textwidth}p{0.33\textwidth}} 
+\toprule
+\textbf{Mã Phân nhóm Lỗi} & \textbf{Đặc tả Sai phạm (Vật lý)} & \textbf{Ngữ cảnh Ví dụ} \\ 
+\midrule
+\texttt{UseAfterMove} & Tái truy cập (use) không gian nhớ đã bị thanh lý quyền kiểm soát. & \texttt{let v2 = v; print!(v);} \cite{rust} \\ 
+\texttt{ConflictingBorrow} & Phá vỡ tính độc lập, thiết lập luồng ghi song song với luồng đọc. & \texttt{let r1 = \&x; let r2 = \&mut x;} \cite{rust} \\ 
+\texttt{MoveWhileBorrowed} & Nhượng quyền sở hữu chính khi vẫn còn con trỏ cấp dưới bám rễ. & \texttt{let r = \&x; let y = x;} \cite{rust} \\ 
+\texttt{DoubleMutable} & Phát sinh song song hai kênh ghi đè cùng lúc trên một khối địa chỉ cụ thể. & \texttt{let r1 = \&mut x; let r2 = \&mut x;} \cite{rust} \\ 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Trực quan hóa Đồ thị Xung đột Bộ nhớ (Memory Conflict Graph):}
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.95\linewidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\sffamily\small,
+        node distance=1.8cm and 2.0cm,
+        box/.style={rectangle, draw=mainblue, fill=softblue, minimum height=1.2cm, text width=3.2cm, align=center, rounded corners=6pt, line width=1.1pt, drop shadow},
+        errorbox/.style={rectangle, draw=crimson, fill=softorange!50, minimum height=1.2cm, text width=3.5cm, align=center, rounded corners=6pt, line width=1.3pt, drop shadow},
+        arrow/.style={->, line width=1.3pt, color=darkgray},
+        conflict/.style={<->, line width=1.5pt, color=crimson, dashed}
+    ]
+        \node[box] (owner) {\textbf{Owner: x}\\ \footnotesize Trạng thái: Bị khóa bộ nhớ};
+        \node[box, above right=of owner] (r1) {\textbf{r1 = \&x}\\ \footnotesize Shared Borrow (Đọc)};
+        \node[errorbox, below right=of owner] (r2) {\textbf{r2 = \&mut x}\\ \footnotesize Mutable Borrow (Ghi)};
+        \node[circle, draw=teal, fill=softemerald, minimum size=1.6cm, left=of owner, font=\bfseries] (heap) {Heap Vùng nhớ};
+        
+        \draw[arrow] (owner) -- (heap) node[midway, above] {\footnotesize Quy chiếu};
+        \draw[arrow] (r1) -- (owner) node[midway, above left] {\footnotesize Mượn đọc};
+        \draw[arrow] (r2) -- (owner) node[midway, below left] {\footnotesize Mượn ghi};
+        \draw[conflict] (r1) -- (r2) node[midway, right=0.3cm, text width=3.5cm, align=left] {\textbf{\color{crimson}Xung đột hệ thống!}\\ \footnotesize Vi phạm luật Aliasing XOR Mutability tĩnh};
+    \end{tikzpicture}%
+    }
+    \caption{Đồ thị xung đột và kiểm soát quyền sở hữu (Borrow Conflict Graph)}
+    \label{fig:borrow_conflict_graph}
+\end{figure}
+
+\section{Style Backend --- Hệ thống Sinh Mã nền tảng (Code Gen)}
+
+Kiến trúc sinh mã của WClang được thiết kế theo cấu trúc module Plug-and-Play, cho phép dịch AST nội bộ tĩnh sang tập lệnh (ISA) hoặc mã máy ảo tùy thuộc vào mục tiêu biên dịch \cite{dragon}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các kiến trúc đích hỗ trợ sinh mã và trạng thái triển khai}
+    \label{tab:backend_targets}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{lp{0.55\textwidth}l}
+        \toprule
+        \textbf{Kiến trúc Đích (Target)} & \textbf{Luận điểm Tối ưu hóa} & \textbf{Trạng thái} \\
+        \midrule
+        \textbf{Hệ Thông dịch (Interpreter)} & Đọc trực tiếp AST qua môi trường REPL tốc độ cao. & Khả dụng \\
+        \textbf{JVM Bytecode (.class)} & Chuyển đổi mã thành đặc tả máy ảo JVM tiêu chuẩn. & Khả dụng \\
+        \textbf{C Code Generator} & Chuyển ngữ sang C ANSI, lợi dụng bộ cờ tối ưu GCC. & Khả dụng \\
+        \textbf{LLVM JIT} & Cấu trúc mã hóa cấp thấp LLVM IR sinh mã máy nguyên bản. & Nghiên cứu \\
+        \textbf{WebAssembly (WASM)} & Đích nhắm biên dịch tối ưu cho môi trường trình duyệt. & Nghiên cứu \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Toán học chứng minh quyền Độc quyền biến số (Exclusivity Axiom) được quy định chặt chẽ:
+\begin{equation*}
+    \forall p, v : \text{ExclusiveBorrow}(p, v) \rightarrow \neg \exists q \neq p : \text{SharedBorrow}(q, v)
+\end{equation*}
+
+
+
+Qua đó, hệ thống chứng minh rành mạch bằng logic vị từ quyết định của Compiler, phục vụ cho công tác kiểm toán bảo mật bằng công cụ của bên thứ ba \cite{rust}.
+
+\section{Động cơ Tự động hóa Sửa lỗi (LLM Auto-Fix)}
+
+Nhằm giảm tải áp lực cho lập trình viên, WClang đi kèm module vá lỗi tự động tiên tiến thông qua kết nối API với các mô hình ngôn ngữ lớn (Groq/xAI).
+Thay vì chỉ in ra lỗi bằng văn bản, trình biên dịch có khả năng nội suy ngữ cảnh của AST lỗi, tự động điều chỉnh logic vay mượn và gửi đề xuất vá lỗi hoàn chỉnh.
+
+\section{Giao tiếp Đa ngôn ngữ Phi rào cản (Polyglot FFI)}
+
+WClang giải quyết vấn nạn "phân mảnh ngôn ngữ" bằng bộ phận Giao diện Hàm Ngoại (Foreign Function Interface - FFI) hỗ trợ truy xuất độ trễ tiệm cận không sang 13 hệ sinh thái phần mềm khác nhau, giúp sử dụng mã nguồn C cũ hoặc các thư viện toán học chuyên sâu của Rust mượt mà.
+
+\section{Kết luận}
+
+Hệ thống ngôn ngữ WClang mang lại một hướng tiếp cận toàn diện, giải quyết triệt để bài toán phân mảnh đa miền và an toàn bộ nhớ trong lĩnh vực kiến trúc phần mềm máy tính.
+Nhờ sự dung hòa thành công cơ chế quản lý vòng đời tĩnh (Static Borrow Checking) và các chứng minh toán học (Formal Proofs), hệ thống không chỉ đạt chuẩn bảo mật tuyệt đối mà còn cung cấp môi trường tính toán nguyên bản cho Trí tuệ Nhân tạo và Thị giác Máy tính.
+Song hành với đó, WClang vẫn đang tiếp tục nghiên cứu, khắc phục độ trễ sinh mã so với C gốc thông qua dự án nhúng sâu bộ tối ưu hóa LLVM JIT Optimizer.
+
+\bigskip
+\begin{center}
+    \begin{tcolorbox}[enhanced, colback=softblue, colframe=mainblue, boxrule=1pt, arc=6pt, width=0.85\textwidth]
+        \centering
+        \renewcommand{\arraystretch}{1.3}
+        \begin{tabular}{ll}
+            \textbf{Tài liệu kỹ thuật chuyên sâu:} & \texttt{docs/SPECIFICATION.md} \\
+            \textbf{Hình thức cung cấp:} & Giấy phép MIT \\
+        \end{tabular}
+    \end{tcolorbox}
+\end{center}
+
+\bigskip
+\begin{thebibliography}{99}
+    \addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+    \bibitem{rust} The Rust Team. \textit{The Rust Programming Language}. rust-lang.org, 2024.
+    \bibitem{dragon} Aho, A., Lam, M., Sethi, R., Ullman, J. \textit{Compilers: Principles, Techniques, and Tools} (2nd Edition). Addison-Wesley, 2006.
+    \bibitem{tapl} Pierce, B. C. \textit{Types and Programming Languages}. MIT Press, 2002.
+    \bibitem{ml} Milner, R. \textit{A Theory of Type Polymorphism in Programming}. Journal of Computer and System Sciences, 1978.
+    \bibitem{sobel} Sobel, I. \textit{An Isotropic 3x3 Image Gradient Operator}. 1968.
+    \bibitem{canny} Canny, J. \textit{A Computational Approach to Edge Detection}. IEEE Transactions on Pattern Analysis and Machine Intelligence, 1986.
+    \bibitem{tokio} Tokio Contributors. \textit{Tokio Runtime Infrastructure}. tokio.rs, 2025.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,16 @@
+enum Color {
+    Red,
+    Green,
+    Blue,
+    Custom(int, int, int)
+}
+
+enum Shape {
+    Circle(float),
+    Rectangle(float, float),
+    Triangle(float, float)
+}
+
+func main() {
+    print("OK");
+}

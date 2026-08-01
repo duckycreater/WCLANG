@@ -8,18 +8,47 @@ Cargo.lock
 *.swp
 *.swo
 
-# Python
+# Secrets — never commit local .env
+.env
+.env.*
+!.env.example
+
+# Python (legacy — all Python files have been removed)
 __pycache__/
 *.pyc
 *.pyo
+*.py
 .pytest_cache/
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Temp files
+# Temp/debug output files
 *.tmp
-lexer_out.txt
-build_err.txt
-stderr.txt
+*.log
+*.o
+
+# Debug/test output files at root
+/out*.txt
+/stderr*.txt
+/stdout*.txt
+/build_err*.txt
+/build_errors.txt
+/build_full_errors.txt
+/cv_out.txt
+/df_out.txt
+/diag.txt
+/full_test*.txt
+/invalid_out.txt
+/valid_out.txt
+/lexer_out.txt
+/showcase_output.txt
+/test_out.txt
+/test_bc.txt
+/test_err.txt
+/input.txt
+/output.txt
+/wclang.json
+/report.tex
+/wclang-cache/

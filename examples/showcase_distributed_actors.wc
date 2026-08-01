@@ -1,0 +1,92 @@
+// ============================================================================
+// WClang Showcase Example 06: Distributed actor computation
+// Multi-node computation using the cluster runtime.
+// Demonstrates: distributed actors, message passing, serialization.
+// ============================================================================
+
+import std.cluster as cluster
+import std.actor as actor
+import std.serial as serial
+
+// Worker actor that processes batches of numbers.
+actor Worker {
+    let id: int
+
+    fn new(id: int) -> Self {
+        return Worker { id: id }
+    }
+
+    fn receive(self, msg: WorkerMsg) -> Result<WorkerMsg, String> {
+        match msg {
+            ComputeBatch { numbers } => {
+                let mut sum = 0.0
+                for n in numbers {
+                    sum = sum + float(n) * float(n)
+                }
+                return Ok(WorkerMsg::Result { worker_id: self.id, sum: sum })
+            }
+            Shutdown => {
+                return Err("shutting down")
+            }
+        }
+    }
+}
+
+enum WorkerMsg {
+    ComputeBatch { numbers: Vec<int> }
+    Result { worker_id: int, sum: float }
+    Shutdown
+}
+
+fn main() -> int {
+    print("=== WClang Distributed Actor Demo ===\n\n")
+
+    // Connect to cluster (or run locally).
+    let node = cluster.Node::connect(["localhost:7000", "localhost:7001", "localhost:7002"])
+    if !node.is_ok() {
+        print("Running in single-node mode.\n")
+    }
+
+    // Spawn 4 worker actors.
+    let workers: Vec<actor.Ref<Worker>> = []
+    for i in 0..4 {
+        workers.push(node.spawn(Worker::new(i)))
+    }
+
+    // Distribute 10,000 numbers across workers.
+    const TOTAL = 10000
+    let chunk_size = TOTAL / 4
+    let mut sums: Vec<float> = []
+    let mut handles: Vec<async.Handle> = []
+
+    for i in 0..4 {
+        let start = i * chunk_size
+        let end = start + chunk_size
+        let numbers: Vec<int> = []
+        for j in start..end {
+            numbers.push(j)
+        }
+        handles.push(workers[i].send(WorkerMsg::ComputeBatch { numbers: numbers }))
+    }
+
+    // Collect results.
+    for h in handles {
+        match h.await() {
+            Ok(WorkerMsg::Result { worker_id, sum }) => {
+                print("Worker {worker_id}: sum of squares = {sum}\n")
+                sums.push(sum)
+            }
+            _ => {}
+        }
+    }
+
+    let total: float = sums.iter().sum()
+    print("\nTotal: {total}\n")
+
+    // Cleanup.
+    for w in workers {
+        w.send(WorkerMsg::Shutdown)
+    }
+
+    return 0
+}

@@ -1,127 +1,190 @@
-use inkwell::{context::Context, module::Module, builder::Builder, values::BasicValueEnum};
+// src/backend/llvm/runtime.rs
+//! LLVM Runtime Support
+//! 
+//! This module provides runtime support functions that get linked
+//! with compiled WClang programs.
 
-pub struct RuntimeDecls<'ctx, 'm> {
-    context: &'ctx Context,
-    module: &'m Module<'ctx>,
+/// Runtime function signatures
+#[derive(Debug, Clone)]
+pub struct RuntimeFunc {
+    pub name: String,
+    pub signature: String,
+    pub description: String,
 }
 
-impl<'ctx, 'm> RuntimeDecls<'ctx, 'm> {
-    pub fn new(context: &'ctx Context, module: &'m Module<'ctx>) -> Self {
-        Self { context, module }
+/// WClang runtime library
+pub struct WClangRuntime {
+    functions: Vec<RuntimeFunc>,
+}
+
+impl WClangRuntime {
+    /// Create a new runtime
+    pub fn new() -> Self {
+        WClangRuntime {
+            functions: Self::get_builtin_funcs(),
+        }
     }
 
-    pub fn declare_all(&self) {
-        let i8ptr = self.context.i8_type().ptr_type(0.into());
-        let i64t = self.context.i64_type();
-        let f64t = self.context.f64_type();
-        let boolt = self.context.bool_type();
-
-        // declare wc_print
-        let ft = self.context.void_type().fn_type(&[i8ptr.into()], false);
-        self.module.add_function("wc_print", ft, None);
-
-        // declare wc_strdup
-        let ft2 = i8ptr.fn_type(&[i8ptr.into()], false);
-        self.module.add_function("wc_strdup", ft2, None);
-
-        // Arrays
-        let f_an = i8ptr.fn_type(&[i64t.into()], false);
-        self.module.add_function("wc_array_new", f_an, None);
-        let f_ai = i8ptr.fn_type(&[i8ptr.into(), i64t.into()], false);
-        self.module.add_function("wc_array_index", f_ai, None);
-        let f_ap = self.context.void_type().fn_type(&[i8ptr.into(), i8ptr.into()], false);
-        self.module.add_function("wc_array_push", f_ap, None);
-
-        // Maps
-        let f_mn = i8ptr.fn_type(&[], false);
-        self.module.add_function("wc_map_new", f_mn, None);
-        let f_mp = self.context.void_type().fn_type(&[i8ptr.into(), i8ptr.into(), i8ptr.into()], false);
-        self.module.add_function("wc_map_put", f_mp, None);
-        let f_mg = i8ptr.fn_type(&[i8ptr.into(), i8ptr.into()], false);
-        self.module.add_function("wc_map_get", f_mg, None);
-
-        // Exceptions
-        let f_tb = self.context.void_type().fn_type(&[], false);
-        self.module.add_function("wc_try_begin", f_tb, None);
-        let f_te = self.context.void_type().fn_type(&[], false);
-        self.module.add_function("wc_try_end", f_te, None);
-        let f_th = self.context.void_type().fn_type(&[i8ptr.into()], false);
-        self.module.add_function("wc_throw", f_th, None);
-
-        // Try state
-        let f_ths = self.context.bool_type().fn_type(&[], false);
-        self.module.add_function("wc_try_has_err", f_ths, None);
-        let f_tge = i8ptr.fn_type(&[], false);
-        self.module.add_function("wc_try_get_err", f_tge, None);
-
-        // Typed arrays (i64)
-        let f_i64_an = i8ptr.fn_type(&[i64t.into()], false);
-        self.module.add_function("wc_i64_array_new", f_i64_an, None);
-        let f_i64_ap = self.context.void_type().fn_type(&[i8ptr.into(), i64t.into()], false);
-        self.module.add_function("wc_i64_array_push", f_i64_ap, None);
-        let f_i64_ai = i64t.fn_type(&[i8ptr.into(), i64t.into()], false);
-        self.module.add_function("wc_i64_array_index", f_i64_ai, None);
-
-        // String indexing
-        let f_si = self.context.i8_type().fn_type(&[i8ptr.into(), i64t.into()], false);
-        self.module.add_function("wc_string_index", f_si, None);
-
-        // Float arrays
-        let f_f64_an = i8ptr.fn_type(&[i64t.into()], false);
-        self.module.add_function("wc_f64_array_new", f_f64_an, None);
-        let f_f64_ap = self.context.void_type().fn_type(&[i8ptr.into(), f64t.into()], false);
-        self.module.add_function("wc_f64_array_push", f_f64_ap, None);
-        let f_f64_ai = f64t.fn_type(&[i8ptr.into(), i64t.into()], false);
-        self.module.add_function("wc_f64_array_index", f_f64_ai, None);
-
-        // Bool arrays
-        let f_b_an = i8ptr.fn_type(&[i64t.into()], false);
-        self.module.add_function("wc_bool_array_new", f_b_an, None);
-        let f_b_ap = self.context.void_type().fn_type(&[i8ptr.into(), boolt.into()], false);
-        self.module.add_function("wc_bool_array_push", f_b_ap, None);
-        let f_b_ai = boolt.fn_type(&[i8ptr.into(), i64t.into()], false);
-        self.module.add_function("wc_bool_array_index", f_b_ai, None);
-
-        // String arrays
-        let f_s_an = i8ptr.fn_type(&[i64t.into()], false);
-        self.module.add_function("wc_string_array_new", f_s_an, None);
-        let f_s_ap = self.context.void_type().fn_type(&[i8ptr.into(), i8ptr.into()], false);
-        self.module.add_function("wc_string_array_push", f_s_ap, None);
-        let f_s_ai = i8ptr.fn_type(&[i8ptr.into(), i64t.into()], false);
-        self.module.add_function("wc_string_array_index", f_s_ai, None);
-
-        // Conversions
-        let f_tostr = i8ptr.fn_type(&[i8ptr.into()], false);
-        self.module.add_function("wc_to_string", f_tostr, None);
-
-        let f_i64_to_str = i8ptr.fn_type(&[i64t.into()], false);
-        self.module.add_function("wc_i64_to_string", f_i64_to_str, None);
-        let f_f64_to_str = i8ptr.fn_type(&[f64t.into()], false);
-        self.module.add_function("wc_f64_to_string", f_f64_to_str, None);
-        let f_bool_to_str = i8ptr.fn_type(&[boolt.into()], false);
-        self.module.add_function("wc_bool_to_string", f_bool_to_str, None);
+    /// Get all builtin runtime functions
+    fn get_builtin_funcs() -> Vec<RuntimeFunc> {
+        vec![
+            RuntimeFunc {
+                name: "wclang_print_i32".to_string(),
+                signature: "void @wclang_print_i32(i32)".to_string(),
+                description: "Print i32 value".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_print_f64".to_string(),
+                signature: "void @wclang_print_f64(double)".to_string(),
+                description: "Print f64 value".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_print_string".to_string(),
+                signature: "void @wclang_print_string(i8*)".to_string(),
+                description: "Print string".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_alloc".to_string(),
+                signature: "i8* @wclang_alloc(i64)".to_string(),
+                description: "Allocate memory".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_free".to_string(),
+                signature: "void @wclang_free(i8*)".to_string(),
+                description: "Free memory".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_panic".to_string(),
+                signature: "void @wclang_panic(i8*)".to_string(),
+                description: "Panic with message".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_array_length".to_string(),
+                signature: "i64 @wclang_array_length(i8*)".to_string(),
+                description: "Get array length".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_string_concat".to_string(),
+                signature: "i8* @wclang_string_concat(i8*, i8*)".to_string(),
+                description: "Concatenate strings".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_tensor_create".to_string(),
+                signature: "i8* @wclang_tensor_create(i64, i64, i64)".to_string(),
+                description: "Create tensor".to_string(),
+            },
+            RuntimeFunc {
+                name: "wclang_tensor_mul".to_string(),
+                signature: "i8* @wclang_tensor_mul(i8*, i8*)".to_string(),
+                description: "Tensor multiplication".to_string(),
+            },
+        ]
     }
 
-    pub fn string_const(
-        &self,
-        builder: &Builder<'ctx>,
-        text: &str,
-    ) -> BasicValueEnum<'ctx> {
-        let gv = self.module.add_global(
-            self.context.i8_type().array_type((text.len() + 1) as u32),
-            None,
-            "str",
-        );
-        gv.set_initializer(&self.context.i8_type().const_array(
-            &text.bytes().map(|b| self.context.i8_type().const_int(b as u64, false)).collect::<Vec<_>>()
-        ));
+    /// Generate runtime function implementations
+    pub fn generate_ir(&self) -> String {
+        let mut ir = String::new();
+        ir.push_str("; WClang Runtime Library\n");
+        ir.push_str("; This code is linked with compiled WClang programs\n\n");
 
-        let ptr = builder.build_pointer_cast(
-            gv.as_pointer_value(),
-            self.context.i8_type().ptr_type(0.into()),
-            "strptr",
-        );
+        for func in &self.functions {
+            ir.push_str(&format!("; {}\n", func.description));
+            ir.push_str(&format!("declare {}\n\n", func.signature));
+        }
 
-        ptr.into()
+        ir
+    }
+
+    /// Get runtime function by name
+    pub fn get_function(&self, name: &str) -> Option<&RuntimeFunc> {
+        self.functions.iter().find(|f| f.name == name)
+    }
+
+    /// List all available runtime functions
+    pub fn list_functions(&self) -> Vec<&RuntimeFunc> {
+        self.functions.iter().collect()
+    }
+}
+
+impl Default for WClangRuntime {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Initialize runtime globals
+pub fn init_runtime_globals() -> String {
+    r#"
+@wclang_panic_msg = private constant [23 x i8] c"Runtime panic: %s\00"
+@.str = private constant [4 x i8] c"%d\0A\00"
+@.strf = private constant [4 x i8] c"%f\0A\00"
+"#.to_string()
+}
+
+/// Runtime error codes
+#[derive(Debug, Clone, Copy)]
+pub enum RuntimeError {
+    OutOfMemory,
+    ArrayIndexOutOfBounds,
+    DivisionByZero,
+    NullPointer,
+    TypeMismatch,
+    StackOverflow,
+}
+
+impl RuntimeError {
+    pub fn code(&self) -> i32 {
+        match self {
+            RuntimeError::OutOfMemory => 1,
+            RuntimeError::ArrayIndexOutOfBounds => 2,
+            RuntimeError::DivisionByZero => 3,
+            RuntimeError::NullPointer => 4,
+            RuntimeError::TypeMismatch => 5,
+            RuntimeError::StackOverflow => 6,
+        }
+    }
+
+    pub fn message(&self) -> &'static str {
+        match self {
+            RuntimeError::OutOfMemory => "out of memory",
+            RuntimeError::ArrayIndexOutOfBounds => "array index out of bounds",
+            RuntimeError::DivisionByZero => "division by zero",
+            RuntimeError::NullPointer => "null pointer",
+            RuntimeError::TypeMismatch => "type mismatch",
+            RuntimeError::StackOverflow => "stack overflow",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_runtime_creation() {
+        let runtime = WClangRuntime::new();
+        assert!(!runtime.functions.is_empty());
+    }
+
+    #[test]
+    fn test_get_function() {
+        let runtime = WClangRuntime::new();
+        let func = runtime.get_function("wclang_print_i32");
+        assert!(func.is_some());
+        assert_eq!(func.unwrap().name, "wclang_print_i32");
+    }
+
+    #[test]
+    fn test_runtime_error() {
+        assert_eq!(RuntimeError::OutOfMemory.code(), 1);
+        assert_eq!(RuntimeError::DivisionByZero.message(), "division by zero");
+    }
+
+    #[test]
+    fn test_generate_ir() {
+        let runtime = WClangRuntime::new();
+        let ir = runtime.generate_ir();
+        assert!(ir.contains("declare"));
+        assert!(ir.contains("wclang_print"));
     }
 }

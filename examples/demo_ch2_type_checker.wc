@@ -1,0 +1,65 @@
+// Demo: Type Checker - Kiem tra kieu va suy luan
+// Hien thi 4 buoc Hindley-Milner
+
+print("=== DEMO: TYPE CHECKER - Kiem tra kieu ===");
+print("");
+
+// 1. Khong can khai bao kieu - compiler tu suy ra
+let x = 10;           // x: Int
+let y = 3.14;         // y: Float
+let name = "WClang";  // name: String
+let active = true;    // active: Bool
+
+print("1. Suy luan kieu tu dong:");
+print("   let x = 10;        -> x: Int");
+print("   let y = 3.14;      -> y: Float");
+print("   let name = \"WClang\" -> name: String");
+print("   let active = true; -> active: Bool");
+print("");
+
+// 2. Generic / Polymorphic
+func identity(x) { x }
+print("2. Ham Generic identity(x):");
+print("   -> Compiler suy ra: forall alpha: alpha -> alpha");
+let n = identity(42);       // identity<Int>(42): Int
+let s = identity("hello");  // identity<String>(42): String
+print("   identity(42) -> Int");
+print("   identity(\"hello\") -> String");
+print("");
+
+// 3. Unification
+func max(a, b) {
+    if a > b { a } else { b }
+}
+print("3. Ham max(a, b):");
+print("   Tham so: a: T, b: T -> T");
+print("   Moi rang buoc: T ~ Int | Float");
+print("");
+
+// 4. Occurs check
+print("4. Kiem tra de quy (Occurs-check):");
+print("   Vi du: type Tree = (Int, Tree) -- Hop le");
+print("   Vi du: type X = X              -- Khong hop le!");
+print("");
+
+// 5. 24 bien the WCType
+print("5. 24 bien the WCType:");
+print("   [Co ban]     Int, Float, Bool, Char, String, Unit");
+print("   [Tham chieu] Ref(&T), MutRef(&mut)");
+print("   [Generic]    Vec<T>, Option<T>, Result<T,E>");
+print("   [Phuc hop]   Tuple, Fn, Array, Slice");
+print("   [Dac biet]   Tensor, Async, DynTrait");
+
+// 6. Pattern matching voi kieu
+let value = 42;
+let desc = match value {
+    42 => "Nam muoi hai",
+    _   => "Khac"
+};
+print("");
+print("6. Pattern matching: value: Int | String = 42");
+print("   match value { 42 => \"Nam muoi hai\", _ => \"Khac\" }");
+print("   Result: " + desc);
+
+print("");
+print("=== Hoan thanh! ===");

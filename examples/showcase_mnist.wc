@@ -1,0 +1,117 @@
+// ============================================================================
+// WClang Showcase Example 01: MNIST from scratch
+// Train a small MLP on synthetic MNIST-like data using autograd.
+// Demonstrates: tensor ops, autograd, neural network, training loop.
+// ============================================================================
+
+// Imports
+import std.tensor as tensor
+import std.autograd as autograd
+import std.ml as ml
+
+// Hyperparameters
+const LEARNING_RATE = 0.01
+const EPOCHS = 10
+const BATCH_SIZE = 32
+const HIDDEN_DIM = 128
+
+// Generate synthetic MNIST-like data (10 classes, 784 features per image).
+fn make_synthetic_data(n_samples: int, n_classes: int, features: int) -> (tensor.Tensor, tensor.Tensor) {
+    let mut x = tensor.zeros([n_samples, features])
+    let mut y = tensor.zeros([n_samples, n_classes])
+
+    for i in 0..n_samples {
+        let class = i % n_classes
+        y[i][class] = 1.0  // one-hot label
+        for j in 0..features {
+            // Synthesize a per-class pattern.
+            x[i][j] = sin(float(class) * 0.1 + float(j) * 0.01) + rand_norm()
+        }
+    }
+    return (x, y)
+}
+
+// Two-layer MLP forward pass.
+fn mlp_forward(model: ml.Model, x: tensor.Tensor) -> tensor.Tensor {
+    let mut h = x
+    for layer in model.layers {
+        h = layer.forward(h)
+    }
+    return h
+}
+
+// Cross-entropy loss.
+fn cross_entropy(logits: tensor.Tensor, target: tensor.Tensor) -> float {
+    let probs = tensor.softmax(logits)
+    let eps = 1e-9
+    let mut loss = 0.0
+    let n = target.shape[0]
+    for i in 0..n {
+        for c in 0..target.shape[1] {
+            let p = max(probs[i][c], eps)
+            loss = loss - target[i][c] * log(p)
+        }
+    }
+    return loss / float(n)
+}
+
+// Compute accuracy.
+fn accuracy(predictions: tensor.Tensor, labels: tensor.Tensor) -> float {
+    let n = predictions.shape[0]
+    let mut correct = 0
+    for i in 0..n {
+        let pred_class = argmax(predictions[i])
+        let true_class = argmax(labels[i])
+        if pred_class == true_class {
+            correct = correct + 1
+        }
+    }
+    return float(correct) / float(n)
+}
+
+fn main() -> int {
+    print("Training MLP on synthetic MNIST-like data...\n")
+
+    let (x_train, y_train) = make_synthetic_data(1000, 10, 784)
+    let (x_test, y_test)   = make_synthetic_data(200, 10, 784)
+
+    // Build model: 784 -> 128 -> 10
+    let mut model = ml.Model::new("mnist_mlp")
+    model.add(ml.Dense(input_dim=784, output_dim=HIDDEN_DIM, activation="relu"))
+    model.add(ml.Dense(input_dim=HIDDEN_DIM, output_dim=10, activation="softmax"))
+
+    print("Model architecture:\n")
+    print("  Input:    784\n")
+    print("  Hidden:   {HIDDEN_DIM}\n")
+    print("  Output:   10\n\n")
+
+    // Training loop
+    for epoch in 0..EPOCHS {
+        let mut total_loss = 0.0
+        let n_batches = x_train.shape[0] / BATCH_SIZE
+
+        for batch in 0..n_batches {
+            let xb = x_train.slice(batch * BATCH_SIZE, BATCH_SIZE)
+            let yb = y_train.slice(batch * BATCH_SIZE, BATCH_SIZE)
+
+            let logits = mlp_forward(model, xb)
+            let loss = cross_entropy(logits, yb)
+            total_loss = total_loss + loss
+
+            // Backward + step
+            let grads = autograd.backward(loss)
+            model.update(grads, LEARNING_RATE)
+        }
+
+        // Eval
+        let test_logits = mlp_forward(model, x_test)
+        let test_acc = accuracy(test_logits, y_test)
+        let avg_loss = total_loss / float(n_batches)
+        print("Epoch {epoch + 1}/{EPOCHS} - loss: {avg_loss:.4f} - test_acc: {test_acc:.4f}\n")
+    }
+
+    let final_logits = mlp_forward(model, x_test)
+    let final_acc = accuracy(final_logits, y_test)
+    print("\nFinal test accuracy: {final_acc:.4f}\n")
+    return 0
+}

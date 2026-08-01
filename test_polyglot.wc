@@ -1,0 +1,27 @@
+// test_polyglot.wc - Python + WClang demo
+
+import python "math"
+import python "random"
+import python "datetime"
+
+// WClang code
+let x = 42
+let name = "WClang"
+
+// Python code
+print("=== Python Math ===")
+print("  sin(pi/2) =", python::math.sin(3.14159 / 2))
+print("  sqrt(16) =", python::math.sqrt(16))
+print("  log(e) =", python::math.log(2.71828))
+
+print("\n=== WClang Variables ===")
+print("  x =", x)
+print("  name =", name)
+
+print("\n=== Python Random ===")
+print("  random [1,100] =", python::random.randint(1, 100))
+
+print("\n=== Mixed ===")
+let n = python::math.sqrt(2)
+print("  sqrt(2) from Python:", n)
+print("  WClang type:", n)

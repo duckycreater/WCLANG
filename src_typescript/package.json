@@ -1,0 +1,227 @@
+{
+  "name": "wclang-typescript",
+  "version": "0.5.0",
+  "description": "WClang TypeScript Layer - LSP, VS Code extension, DAP debugger",
+  "main": "dist/index.js",
+  "types": "dist/wclang.d.ts",
+  "bin": {
+    "wclang-lsp": "dist/lsp/server.js",
+    "wclang-dap": "dist/debugger/adapter.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:lsp": "tsc -p tsconfig.lsp.json",
+    "build:debugger": "tsc -p tsconfig.debugger.json",
+    "watch": "tsc -w",
+    "lint": "eslint src --ext .ts",
+    "test": "jest",
+    "prepublish": "npm run build"
+  },
+  "keywords": [
+    "wclang",
+    "language-server",
+    "lsp",
+    "debug-adapter",
+    "dap",
+    "vscode",
+    "ide"
+  ],
+  "author": "WClang Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "vscode": ">=1.80.0"
+  },
+  "dependencies": {
+    "vscode-languageserver": "^9.0.0",
+    "vscode-languageserver-textdocument": "^1.0.11",
+    "vscode-languageserver-protocol": "^3.18.0",
+    "vscode-debugadapter": "^1.64.0",
+    "vscode-debugprotocol": "^1.64.0",
+    "vscode-uri": "^3.0.8",
+    "minimatch": "^9.0.3",
+    "vsce": "^2.15.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.54.0",
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.11",
+    "typescript": "^5.3.2"
+  },
+  "extensionDependencies": [],
+  "categories": [
+    "Programming Languages",
+    "Debuggers",
+    "Formatters",
+    "Linters"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "wclang",
+        "aliases": ["WClang", "wclang"],
+        "extensions": [".wc", ".wclang"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "wclang",
+        "scopeName": "source.wclang",
+        "path": "./syntaxes/wclang.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "WClang",
+      "properties": {
+        "wclang.lsp.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable the WClang Language Server"
+        },
+        "wclang.lsp.trace": {
+          "type": "string",
+          "enum": ["off", "messages", "verbose"],
+          "default": "off",
+          "description": "Traces the communication between VS Code and the language server"
+        },
+        "wclang.format.style": {
+          "type": "string",
+          "enum": ["rustfmt", "prettier"],
+          "default": "rustfmt",
+          "description": "Code formatting style"
+        },
+        "wclang.format.indentSize": {
+          "type": "number",
+          "default": 4,
+          "description": "Indentation size"
+        },
+        "wclang.analysis.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable semantic analysis"
+        },
+        "wclang.debugger.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable the WClang debugger"
+        },
+        "wclang.packageManager": {
+          "type": "string",
+          "enum": ["wcp", "npm", "cargo"],
+          "default": "wcp",
+          "description": "Package manager to use"
+        }
+      }
+    },
+    "debuggers": [
+      {
+        "type": "wclang",
+        "label": "WClang Debugger",
+        "languages": ["wclang"],
+        "configurationAttributes": {
+          "launch": {
+            "required": ["program"],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to the WClang program to debug"
+              },
+              "args": {
+                "type": "array",
+                "description": "Command line arguments"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory"
+              },
+              "env": {
+                "type": "object",
+                "description": "Environment variables"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": true,
+                "description": "Stop on entry"
+              }
+            }
+          },
+          "attach": {
+            "required": ["port"],
+            "properties": {
+              "port": {
+                "type": "number",
+                "default": 9010,
+                "description": "Debug port"
+              },
+              "host": {
+                "type": "string",
+                "default": "localhost",
+                "description": "Debug host"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "wclang.run",
+        "title": "Run WClang Program",
+        "category": "WClang"
+      },
+      {
+        "command": "wclang.debug",
+        "title": "Debug WClang Program",
+        "category": "WClang"
+      },
+      {
+        "command": "wclang.format",
+        "title": "Format Document",
+        "category": "WClang"
+      },
+      {
+        "command": "wclang.lint",
+        "title": "Run Linter",
+        "category": "WClang"
+      },
+      {
+        "command": "wclang.restartServer",
+        "title": "Restart Language Server",
+        "category": "WClang"
+      },
+      {
+        "command": "wclang.showOutput",
+        "title": "Show WClang Output",
+        "category": "WClang"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "wclang.run",
+        "key": "F5",
+        "when": "editorTextFocus && editorLangId == 'wclang'"
+      },
+      {
+        "command": "wclang.debug",
+        "key": "Ctrl+Shift+F5",
+        "when": "editorTextFocus && editorLangId == 'wclang'"
+      },
+      {
+        "command": "wclang.format",
+        "key": "Shift+Alt+F",
+        "when": "editorTextFocus && editorLangId == 'wclang'"
+      }
+    ]
+  },
+  "files": [
+    "dist/",
+    "syntaxes/",
+    "language-configuration.json"
+  ]
+}

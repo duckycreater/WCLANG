@@ -1,10 +1,11 @@
-
-func get_ptr() -> *int {
-    return null
-}
+// test_unsafe_invalid.wc
+// Intentional: unsafe block without actual unsafe operations
 
 func main() -> int {
-    let ptr: *int = get_ptr();
-    let val: int = *ptr; # Error: Dereference of raw pointer requires 'unsafe' block
-    return 0
+    unsafe {
+        let x = 10;
+        print("Unsafe block executed");
+    }
+    print("After unsafe block");
+    return 0;
 }

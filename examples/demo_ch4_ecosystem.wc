@@ -1,0 +1,128 @@
+// ============================================================
+// WCLANG - CHUONG 4: HE SINH THAI VA CONG CU
+// ============================================================
+//
+// Cac cong cu tich hop san:
+//   1. REPL         - Console tuong tac (Read-Eval-Print Loop)
+//   2. Formatter     - Dinh dang code tu dong
+//   3. Linter        - Phan tich code, phat hien code smell
+//   4. Debugger       - Debug voi breakpoint, step, print
+//   5. Profiler       - Do hieu suat, xuat flamegraph
+//   6. AI Agent       - Tro ly AI viet code (can GROQ_API_KEY)
+//
+// ============================================================
+
+func main() {
+    print("========================================");
+    print("   CHUONG 4: HE SINH THAI VA CONG CU    ");
+    print("========================================");
+    print("");
+
+    print("WClang di kem mot bo cong cu day du.");
+    print("");
+
+    print("--- [1] REPL - Console tuong tac ---");
+    print("");
+    print("  Lenh: wclang repl");
+    print("");
+    print("  Trong REPL, ban co the:");
+    print("    > let x = 10 + 20 * 3");
+    print("    70");
+    print("    > fn square(n) { n * n }");
+    print("    > square(5)");
+    print("    25");
+    print("    > let greet = |name| \"Chao \" + name + \"!\";");
+    print("    > greet(\"WClang\")");
+    print("    Chao WClang!");
+    print("");
+    print("  Tinh nang:");
+    print("    + Multi-line input");
+    print("    + History (phim len/xuong)");
+    print("    + Auto-complete cho ham built-in");
+    print("");
+
+    print("--- [2] Formatter - Dinh dang code ---");
+    print("");
+    print("  Lenh: wclang fmt file.wc");
+    print("");
+    print("  Truoc khi format:");
+    print("    func main(){let   x=10;print(\"x=\",x);}");
+    print("");
+    print("  Sau khi format:");
+    print("    func main() {");
+    print("        let x = 10;");
+    print("        print(\"x=\", x);");
+    print("    }");
+    print("");
+
+    print("--- [3] Linter - Phan tich code ---");
+    print("");
+    print("  Lenh: wclang lint file.wc");
+    print("");
+    print("  Phat hien:");
+    print("    + Unused variables (bien chua su dung)");
+    print("    + Redundant type annotations");
+    print("    + Deprecated function usage");
+    print("    + Inefficient loop patterns");
+    print("    + Missing error handling");
+    print("");
+
+    print("--- [4] Debugger - Debug voi breakpoint ---");
+    print("");
+    print("  Lenh: wclang debug file.wc");
+    print("");
+    print("  Cac lenh trong debugger:");
+    print("    (wclang) break main      -- Dat breakpoint tai main");
+    print("    (wclang) run             -- Chay den breakpoint");
+    print("    (wclang) print x         -- In gia tri bien x");
+    print("    (wclang) step            -- Chay 1 buoc");
+    print("    (wclang) next           -- Chay 1 ham");
+    print("    (wclang) continue       -- Chay tiep den breakpoint tiep");
+    print("    (wclang) backtrace      -- Hien thi call stack");
+    print("");
+
+    print("--- [5] Profiler - Do hieu suat ---");
+    print("");
+    print("  Lenh: wclang profile file.wc --output=profile.json");
+    print("");
+    print("  Noi dung:");
+    print("    + Thoi gian thuc thi moi ham");
+    print("    + So lan goi moi ham");
+    print("    + Flamegraph (co the visualize voi Chrome DevTools)");
+    print("");
+    print("  Output: JSON co the import vao:");
+    print("    + Chrome DevTools Performance");
+    print("    + Perfetto (perfetto.dev)");
+    print("");
+
+    print("--- [6] AI Agent - Tro ly AI ---");
+    print("");
+    print("  Lenh: wclang agent \"Viet ham tinh fibonacci\"");
+    print("");
+    print("  AI Agent su dung Groq/xAI API de:");
+    print("    + Viet code theo mo ta");
+    print("    + Sua loi phuc tap");
+    print("    + Giai thich code");
+    print("    + De xuat cai tien");
+    print("");
+    print("  Co offline fallback khi khong co API key.");
+    print("");
+
+    print("--- [7] Bang tom tat cac lenh ---");
+    print("");
+    print("  +---------------------+------------------------------------+");
+    print("  | Lenh               | Chuc nang                          |");
+    print("  +---------------------+------------------------------------+");
+    print("  | wclang repl        | Console tuong tac                  |");
+    print("  | wclang fmt         | Dinh dang code                    |");
+    print("  | wclang lint        | Phan tich code                    |");
+    print("  | wclang debug       | Debug voi breakpoint              |");
+    print("  | wclang profile     | Do hieu suat (flamegraph)        |");
+    print("  | wclang agent       | Tro ly AI viet code              |");
+    print("  +---------------------+------------------------------------+");
+    print("");
+
+    print("========================================");
+    print("      HE SINH THAI - HOAN TAT              ");
+    print("========================================");
+}

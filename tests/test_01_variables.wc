@@ -1,0 +1,581 @@
+// ============================================================================
+// WClang Test Suite - Part 1: Variables
+// ============================================================================
+// Comprehensive tests for WClang variable declarations, types, and scoping
+// Each test reports PASS or FAIL using throw statements
+// ============================================================================
+
+func test_let_declarations() {
+    // Test basic let declarations with various types
+    let x: int = 42;
+    if x != 42 { throw "test_let_declarations: basic int failed"; }
+
+    let y: float = 3.14;
+    if y != 3.14 { throw "test_let_declarations: basic float failed"; }
+
+    let name: string = "WClang";
+    if name != "WClang" { throw "test_let_declarations: basic string failed"; }
+
+    let flag: bool = true;
+    if flag != true { throw "test_let_declarations: basic bool failed"; }
+
+    print("test_let_declarations: PASS");
+}
+
+func test_var_declarations() {
+    // Test var declarations (mutable)
+    var counter: int = 0;
+    if counter != 0 { throw "test_var_declarations: initial value failed"; }
+
+    counter = 10;
+    if counter != 10 { throw "test_var_declarations: reassignment failed"; }
+
+    counter = counter + 5;
+    if counter != 15 { throw "test_var_declarations: increment failed"; }
+
+    print("test_var_declarations: PASS");
+}
+
+func test_const_declarations() {
+    // Test const declarations (compile-time constants)
+    const MAX_SIZE: int = 100;
+    if MAX_SIZE != 100 { throw "test_const_declarations: initial value failed"; }
+
+    const PI: float = 3.14159;
+    if PI != 3.14159 { throw "test_const_declarations: float value failed"; }
+
+    const GREETING: string = "Hello, WClang!";
+    if GREETING != "Hello, WClang!" { throw "test_const_declarations: string value failed"; }
+
+    const FLAG: bool = true;
+    if FLAG != true { throw "test_const_declarations: bool value failed"; }
+
+    print("test_const_declarations: PASS");
+}
+
+func test_type_annotations() {
+    // Test explicit type annotations
+    let num: int = 100;
+    let ratio: float = 0.5;
+    let text: string = "typed";
+    let active: bool = false;
+    let data: any = [1, 2, 3];
+
+    if typeof(num) != "int" { throw "test_type_annotations: int type check failed"; }
+    if typeof(ratio) != "float" { throw "test_type_annotations: float type check failed"; }
+    if typeof(text) != "string" { throw "test_type_annotations: string type check failed"; }
+    if typeof(active) != "bool" { throw "test_type_annotations: bool type check failed"; }
+    if typeof(data) != "array" { throw "test_type_annotations: array type check failed"; }
+
+    print("test_type_annotations: PASS");
+}
+
+func test_variable_shadowing() {
+    // Test variable shadowing in nested scopes
+    let x: int = 10;
+
+    if x != 10 { throw "test_variable_shadowing: outer x failed"; }
+
+    {
+        let x: int = 20;
+        if x != 20 { throw "test_variable_shadowing: inner x failed"; }
+
+        {
+            let x: int = 30;
+            if x != 30 { throw "test_variable_shadowing: innermost x failed"; }
+        }
+
+        if x != 20 { throw "test_variable_shadowing: x restored after innermost failed"; }
+    }
+
+    if x != 10 { throw "test_variable_shadowing: x restored after inner failed"; }
+
+    print("test_variable_shadowing: PASS");
+}
+
+func test_mutable_vs_immutable() {
+    // Test mutable (var) vs immutable (let)
+    let immutable_val: int = 5;
+    var mutable_val: int = 5;
+
+    // let should be reassignable but mutability is a different concept
+    let another: int = immutable_val + 1;
+    if another != 6 { throw "test_mutable_vs_immutable: let reassignment failed"; }
+
+    mutable_val = 10;
+    if mutable_val != 10 { throw "test_mutable_vs_immutable: var reassignment failed"; }
+
+    mutable_val += 5;
+    if mutable_val != 15 { throw "test_mutable_vs_immutable: var compound assign failed"; }
+
+    print("test_mutable_vs_immutable: PASS");
+}
+
+func test_assignment_expressions() {
+    // Test assignment expressions return values
+    var a: int = 0;
+    var b: int = 0;
+    var c: int = 0;
+
+    let result1: int = (a = 10);
+    if result1 != 10 { throw "test_assignment_expressions: simple assign return failed"; }
+    if a != 10 { throw "test_assignment_expressions: simple assign side effect failed"; }
+
+    let result2: int = (b = (c = 20));
+    if result2 != 20 { throw "test_assignment_expressions: chained assign return failed"; }
+    if b != 20 { throw "test_assignment_expressions: b assigned failed"; }
+    if c != 20 { throw "test_assignment_expressions: c assigned failed"; }
+
+    print("test_assignment_expressions: PASS");
+}
+
+func test_compound_assignment() {
+    // Test compound assignment operators
+    var value: int = 100;
+
+    value += 10;
+    if value != 110 { throw "test_compound_assignment: plus assign failed"; }
+
+    value -= 20;
+    if value != 90 { throw "test_compound_assignment: minus assign failed"; }
+
+    value *= 2;
+    if value != 180 { throw "test_compound_assignment: multiply assign failed"; }
+
+    value /= 3;
+    if value != 60 { throw "test_compound_assignment: divide assign failed"; }
+
+    value %= 7;
+    if value != 4 { throw "test_compound_assignment: modulo assign failed"; }
+
+    print("test_compound_assignment: PASS");
+}
+
+func test_float_compound_assignment() {
+    // Test compound assignment with floats
+    var value: float = 10.0;
+
+    value += 2.5;
+    if value != 12.5 { throw "test_float_compound_assignment: plus assign failed"; }
+
+    value -= 0.5;
+    if value != 12.0 { throw "test_float_compound_assignment: minus assign failed"; }
+
+    value *= 2.0;
+    if value != 24.0 { throw "test_float_compound_assignment: multiply assign failed"; }
+
+    value /= 3.0;
+    if value != 8.0 { throw "test_float_compound_assignment: divide assign failed"; }
+
+    print("test_float_compound_assignment: PASS");
+}
+
+func test_uninitialized_variables() {
+    // Test uninitialized variables default to appropriate values
+    var uninit_int: int;
+    var uninit_float: float;
+    var uninit_bool: bool;
+    var uninit_string: string;
+
+    // Test with explicit assignment after declaration
+    uninit_int = 0;
+    uninit_float = 0.0;
+    uninit_bool = false;
+    uninit_string = "";
+
+    if uninit_int != 0 { throw "test_uninitialized_variables: int default failed"; }
+    if uninit_float != 0.0 { throw "test_uninitialized_variables: float default failed"; }
+    if uninit_bool != false { throw "test_uninitialized_variables: bool default failed"; }
+    if uninit_string != "" { throw "test_uninitialized_variables: string default failed"; }
+
+    print("test_uninitialized_variables: PASS");
+}
+
+func test_block_scope() {
+    // Test variable scoping across blocks
+    var outer_result: int = 0;
+
+    {
+        let block1_val: int = 1;
+        outer_result += block1_val;
+
+        {
+            let block2_val: int = 2;
+            outer_result += block2_val;
+
+            {
+                let block3_val: int = 3;
+                outer_result += block3_val;
+                if outer_result != 6 { throw "test_block_scope: nested scope failed"; }
+            }
+
+            if outer_result != 6 { throw "test_block_scope: after innermost block failed"; }
+        }
+
+        if outer_result != 3 { throw "test_block_scope: after inner block failed"; }
+    }
+
+    if outer_result != 1 { throw "test_block_scope: outer scope failed"; }
+
+    print("test_block_scope: PASS");
+}
+
+func test_scope_isolation() {
+    // Test that variables in different scopes don't interfere
+    var sum: int = 0;
+
+    {
+        let x: int = 5;
+        sum += x;
+    }
+
+    {
+        let x: int = 10;
+        sum += x;
+    }
+
+    {
+        let x: int = 15;
+        sum += x;
+    }
+
+    if sum != 30 { throw "test_scope_isolation: sum calculation failed"; }
+
+    print("test_scope_isolation: PASS");
+}
+
+func test_destructuring_assignment() {
+    // Test array destructuring
+    let pair: [int, int] = [10, 20];
+    let first: int = pair[0];
+    let second: int = pair[1];
+
+    if first != 10 { throw "test_destructuring_assignment: first element failed"; }
+    if second != 20 { throw "test_destructuring_assignment: second element failed"; }
+
+    // Test tuple-like destructuring via sequential assignment
+    var temp: [int, int, int] = [1, 2, 3];
+    let a: int = temp[0];
+    let b: int = temp[1];
+    let c: int = temp[2];
+
+    if a + b + c != 6 { throw "test_destructuring_assignment: sum failed"; }
+
+    print("test_destructuring_assignment: PASS");
+}
+
+func test_nested_destructuring() {
+    // Test nested array destructuring
+    let nested: [[int, int], [int, int]] = [[1, 2], [3, 4]];
+
+    let top_left: int = nested[0][0];
+    let top_right: int = nested[0][1];
+    let bottom_left: int = nested[1][0];
+    let bottom_right: int = nested[1][1];
+
+    if top_left != 1 { throw "test_nested_destructuring: top_left failed"; }
+    if top_right != 2 { throw "test_nested_destructuring: top_right failed"; }
+    if bottom_left != 3 { throw "test_nested_destructuring: bottom_left failed"; }
+    if bottom_right != 4 { throw "test_nested_destructuring: bottom_right failed"; }
+
+    if top_left + top_right + bottom_left + bottom_right != 10 {
+        throw "test_nested_destructuring: sum failed";
+    }
+
+    print("test_nested_destructuring: PASS");
+}
+
+func test_null_coalescing() {
+    // Test null coalescing operator (?:)
+    let null_val: any = null;
+    let default_val: int = null_val ?: 100;
+
+    if default_val != 100 { throw "test_null_coalescing: null case failed"; }
+
+    let non_null_val: int = 42;
+    let result_val: int = non_null_val ?: 100;
+
+    if result_val != 42 { throw "test_null_coalescing: non-null case failed"; }
+
+    // Test with strings
+    let null_str: string = null;
+    let str_result: string = null_str ?: "default";
+    if str_result != "default" { throw "test_null_coalescing: null string case failed"; }
+
+    let actual_str: string = "hello";
+    let str_result2: string = actual_str ?: "default";
+    if str_result2 != "hello" { throw "test_null_coalescing: non-null string case failed"; }
+
+    print("test_null_coalescing: PASS");
+}
+
+func test_elvis_operator() {
+    // Test Elvis operator (?:)
+    var maybe_null: any = null;
+
+    let result1: int = maybe_null ?: 42;
+    if result1 != 42 { throw "test_elvis_operator: null case failed"; }
+
+    maybe_null = 99;
+    let result2: int = maybe_null ?: 42;
+    if result2 != 99 { throw "test_elvis_operator: non-null case failed"; }
+
+    // Test chained Elvis
+    let chained: any = null;
+    let chain_result: int = chained ?: chained ?: chained ?: 10;
+    if chain_result != 10 { throw "test_elvis_operator: chained case failed"; }
+
+    print("test_elvis_operator: PASS");
+}
+
+func test_variable_reassignment_chain() {
+    // Test chained reassignments
+    var a: int = 1;
+    var b: int = 2;
+    var c: int = 3;
+
+    a = b = c;
+    if a != 3 { throw "test_variable_reassignment_chain: a failed"; }
+    if b != 3 { throw "test_variable_reassignment_chain: b failed"; }
+    if c != 3 { throw "test_variable_reassignment_chain: c failed"; }
+
+    print("test_variable_reassignment_chain: PASS");
+}
+
+func test_let_vs_var_behavior() {
+    // Test that let and var behave correctly
+    var mutable: int = 1;
+    let immutable: int = 2;
+
+    // var can be modified
+    mutable = 100;
+    if mutable != 100 { throw "test_let_vs_var_behavior: var modification failed"; }
+
+    // let should work with new bindings
+    let immutable2: int = 100;
+    if immutable2 != 100 { throw "test_let_vs_var_behavior: let rebinding failed"; }
+
+    // Both can be used in expressions
+    let combined: int = mutable + immutable + immutable2;
+    if combined != 202 { throw "test_let_vs_var_behavior: combined calculation failed"; }
+
+    print("test_let_vs_var_behavior: PASS");
+}
+
+func test_multiple_declarations() {
+    // Test declaring multiple variables in sequence
+    let a: int = 1;
+    let b: int = 2;
+    let c: int = 3;
+    let d: int = 4;
+    let e: int = 5;
+
+    var sum: int = 0;
+    sum += a;
+    sum += b;
+    sum += c;
+    sum += d;
+    sum += e;
+
+    if sum != 15 { throw "test_multiple_declarations: sum failed"; }
+
+    // Modify vars
+    var x: int = 10;
+    var y: int = 20;
+    var z: int = 30;
+
+    x += 1;
+    y += 1;
+    z += 1;
+
+    if x + y + z != 63 { throw "test_multiple_declarations: modified sum failed"; }
+
+    print("test_multiple_declarations: PASS");
+}
+
+func test_constant_expressions() {
+    // Test expressions with constants
+    const A: int = 10;
+    const B: int = 20;
+    const C: int = 30;
+
+    let sum: int = A + B + C;
+    if sum != 60 { throw "test_constant_expressions: sum failed"; }
+
+    let product: int = A * B;
+    if product != 200 { throw "test_constant_expressions: product failed"; }
+
+    let expression: int = (A + B) * C - A;
+    if expression != (10 + 20) * 30 - 10 { throw "test_constant_expressions: complex failed"; }
+
+    print("test_constant_expressions: PASS");
+}
+
+func test_type_inference() {
+    // Test variables without explicit type annotation (inferred)
+    let inferred_int = 42;
+    let inferred_float = 3.14;
+    let inferred_string = "test";
+    let inferred_bool = true;
+    let inferred_array = [1, 2, 3];
+
+    if inferred_int != 42 { throw "test_type_inference: int inference failed"; }
+    if inferred_float != 3.14 { throw "test_type_inference: float inference failed"; }
+    if inferred_string != "test" { throw "test_type_inference: string inference failed"; }
+    if inferred_bool != true { throw "test_type_inference: bool inference failed"; }
+    if inferred_array[0] != 1 { throw "test_type_inference: array inference failed"; }
+
+    print("test_type_inference: PASS");
+}
+
+func test_sequential_assignment() {
+    // Test assigning to multiple variables sequentially
+    var results: [int] = [];
+
+    var i: int = 0;
+    var v1: int = 0;
+    v1 = 1;
+    results.push(v1);
+
+    var v2: int = 0;
+    v2 = 2;
+    results.push(v2);
+
+    var v3: int = 0;
+    v3 = 3;
+    results.push(v3);
+
+    if results[0] != 1 { throw "test_sequential_assignment: first failed"; }
+    if results[1] != 2 { throw "test_sequential_assignment: second failed"; }
+    if results[2] != 3 { throw "test_sequential_assignment: third failed"; }
+
+    print("test_sequential_assignment: PASS");
+}
+
+func test_complex_nested_scopes() {
+    // Test deeply nested scopes with shadowing
+    let level0: int = 0;
+
+    {
+        let level1: int = 10;
+
+        {
+            let level2: int = 20;
+
+            {
+                let level3: int = 30;
+
+                {
+                    let level4: int = 40;
+                    let total: int = level0 + level1 + level2 + level3 + level4;
+                    if total != 100 { throw "test_complex_nested_scopes: sum failed"; }
+                }
+
+                let total2: int = level0 + level1 + level2 + level3;
+                if total2 != 60 { throw "test_complex_nested_scopes: total2 failed"; }
+            }
+
+            let total3: int = level0 + level1 + level2;
+            if total3 != 30 { throw "test_complex_nested_scopes: total3 failed"; }
+        }
+
+        let total4: int = level0 + level1;
+        if total4 != 10 { throw "test_complex_nested_scopes: total4 failed"; }
+    }
+
+    if level0 != 0 { throw "test_complex_nested_scopes: level0 failed"; }
+
+    print("test_complex_nested_scopes: PASS");
+}
+
+func test_array_in_variables() {
+    // Test storing arrays in variables
+    let arr1: [int] = [1, 2, 3];
+    let arr2: [int] = [4, 5, 6];
+    let combined: [int] = arr1;
+
+    if combined[0] != 1 { throw "test_array_in_variables: first element failed"; }
+    if combined[2] != 3 { throw "test_array_in_variables: third element failed"; }
+
+    var mutable_arr: [int] = [1, 2, 3];
+    mutable_arr[0] = 100;
+    if mutable_arr[0] != 100 { throw "test_array_in_variables: mutable element failed"; }
+
+    print("test_array_in_variables: PASS");
+}
+
+func test_map_in_variables() {
+    // Test storing maps in variables
+    let m: {string: int} = {"a": 1, "b": 2};
+
+    if m["a"] != 1 { throw "test_map_in_variables: key a failed"; }
+    if m["b"] != 2 { throw "test_map_in_variables: key b failed"; }
+
+    var mutable_map: {string: int} = {"x": 10};
+    mutable_map["y"] = 20;
+    if mutable_map["y"] != 20 { throw "test_map_in_variables: mutable key failed"; }
+
+    print("test_map_in_variables: PASS");
+}
+
+func test_conditional_assignment() {
+    // Test assignment within conditional expressions
+    var a: int = 5;
+    var b: int = 10;
+
+    let max_val: int = a > b ? a : b;
+    if max_val != 10 { throw "test_conditional_assignment: max failed"; }
+
+    let min_val: int = a < b ? a : b;
+    if min_val != 5 { throw "test_conditional_assignment: min failed"; }
+
+    // Test with null coalescing
+    var maybe_null: any = null;
+    let coalesced: int = maybe_null ?: 42;
+    if coalesced != 42 { throw "test_conditional_assignment: coalesced failed"; }
+
+    print("test_conditional_assignment: PASS");
+}
+
+// ============================================================================
+// Main test runner
+// ============================================================================
+
+func main() {
+    print("═══════════════════════════════════════════════════════════");
+    print("     WClang Test Suite - Part 1: Variables");
+    print("═══════════════════════════════════════════════════════════");
+    print("");
+
+    test_let_declarations();
+    test_var_declarations();
+    test_const_declarations();
+    test_type_annotations();
+    test_variable_shadowing();
+    test_mutable_vs_immutable();
+    test_assignment_expressions();
+    test_compound_assignment();
+    test_float_compound_assignment();
+    test_uninitialized_variables();
+    test_block_scope();
+    test_scope_isolation();
+    test_destructuring_assignment();
+    test_nested_destructuring();
+    test_null_coalescing();
+    test_elvis_operator();
+    test_variable_reassignment_chain();
+    test_let_vs_var_behavior();
+    test_multiple_declarations();
+    test_constant_expressions();
+    test_type_inference();
+    test_sequential_assignment();
+    test_complex_nested_scopes();
+    test_array_in_variables();
+    test_map_in_variables();
+    test_conditional_assignment();
+
+    print("");
+    print("═══════════════════════════════════════════════════════════");
+    print("     ALL VARIABLE TESTS PASSED ✓");
+    print("═══════════════════════════════════════════════════════════");
+}

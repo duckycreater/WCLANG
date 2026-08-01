@@ -1,0 +1,86 @@
+// Demo: Borrow Checker - Quan ly bo nho tai compile-time
+// Hien thi 4 lop loi, 3 nguyen ly, 4 buoc phan tich
+
+print("=== DEMO: BORROW CHECKER - Quan ly bo nho ===");
+print("");
+
+// === 3 NGUYEN LY ===
+print("[NGUYEN LY 1] Ownership - Moi gia tri chi co 1 Owner");
+let owner = 42;
+print("   let owner = 42;  // Owner: owner");
+let moved = owner;  // Ownership chuyen sang moved
+print("   let moved = owner;  // Owner chuyen sang: moved");
+
+print("");
+print("[NGUYEN LY 2] Borrow - Doc/Ghi dong thoi");
+let data = [1, 2, 3, 4, 5];
+let r1 = &data;      // Immutable borrow - nhieu borrows OK
+let r2 = &data;      // Immutable borrow - OK
+print("   let r1 = &data;  // Immutable borrow - OK");
+print("   let r2 = &data;  // Immutable borrow - OK");
+print("   Doc: *r1 = " + to_string(*r1) + ", *r2 = " + to_string(*r2));
+
+print("");
+print("[NGUYEN LY 3] Lifetime - Borrow khong vuot qua Owner");
+func get_first(arr) -> Int {
+    return arr[0];  // Borrow ket thuc khi ham ket thuc
+}
+let arr = [10, 20, 30];
+let val = get_first(arr);
+print("   Borrow trong ham: con song trong pham vi ham");
+print("   Ket qua: " + to_string(val));
+
+print("");
+print("=== SO SANH: GC vs BORROW CHECKER ===");
+print("");
+print("   Garbage Collector (Python, Java, JS):");
+print("   - Phat hien loi LUC CHAY (runtime)");
+print("   - Ton CPU + RAM cho viec thu thap");
+print("   - Tra tre ngau nhien (stop-the-world)");
+print("");
+print("   Borrow Checker (WClang, Rust):");
+print("   - Phat hien loi TRUOC KHI CHAY (compile-time)");
+print("   - Khong ton them tai nguyen khi chay");
+print("   - 100% loi phat hien truoc, 0 loi runtime");
+
+print("");
+print("=== CAC LOP LOI PHAT HIEN ===");
+print("");
+
+// Vi du loi
+print("1. UseAfterMove:");
+print("   let x = 10;");
+print("   let y = x;      // x bi chuyen, khong con truy xuat duoc");
+print("   print(x);       // LOI: x da bi chuyen");
+
+print("");
+print("2. ConflictingBorrow:");
+print("   let data = [1,2,3];");
+print("   let r1 = &data;     // Immutable borrow");
+print("   let w = &mut data;  // LOI: Mut borrow cung luc");
+
+print("");
+print("3. MoveWhileBorrowed:");
+print("   let v = [1,2,3];");
+print("   let r = &v;");
+print("   let v2 = v;         // LOI: v di chuyen khi con borrow");
+
+print("");
+print("4. DoubleMutable:");
+print("   let arr = [1,2,3];");
+print("   let m1 = &mut arr;");
+print("   let m2 = &mut arr;  // LOI: 2 mutable borrow cung luc");
+
+print("");
+print("=== CONG THUC TOAN HOC ===");
+print("");
+print("Exclusivity Axiom:");
+print("  forall p, v: ExclusiveBorrow(p,v)");
+print("    -> not exists q != p: SharedBorrow(q,v)");
+print("");
+print("  Nghia: Mut borrow va shared borrow");
+print("  khong the cung ton tai tai bat ky thoi diem nao.");
+print("  Day la co so cho EMSE Proof Engine.");
+
+print("");
+print("=== Hoan thanh! ===");

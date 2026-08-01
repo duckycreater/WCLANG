@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../dist/debugger",
+    "rootDir": ".",
+    "composite": true,
+    "tsBuildInfoFile": "../.tsbuildinfo/debugger"
+  },
+  "include": [
+    "*.ts",
+    "**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

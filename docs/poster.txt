@@ -1,0 +1,171 @@
+================================================================================
+                              WCLANG — POSTER
+                    Một Ngôn Ngữ Lập Trình, Bảy Lĩnh Vực
+                    Nguyễn Minh Đức | v0.5.0 | MIT License
+================================================================================
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                              TỔNG QUAN                                    ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  WClang là ngôn ngữ lập trình đa paradigm, xây dựng hoàn toàn bằng       ║
+║  Rust. Gộp 7 lĩnh vực trong 1 ngôn ngữ duy nhất với memory safety        ║
+║  được bảo đảm 100% tại compile-time.                                      ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                              7 LĨNH VỰC                                   ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  [1] HỆ THỐNG           [2] TENSOR & AI          [3] COMPUTER VISION       ║
+║      Driver, Firmware        Neural Networks,           img_read/write,       ║
+║      Memory Safety           Autograd,                  resize, blur,          ║
+║      Compile-time            Optimizers,                edge_detection,        ║
+║                             ONNX                      webcam_stream,         ║
+║                                                        detect_faces         ║
+║                                                                              ║
+║  [4] WEB SERVER DSL      [5] DATA SCIENCE         [6] FUNCTIONAL          ║
+║      HTTP/WebSocket         CSV, DataFrame,            Pipe operator,        ║
+║      REST API               FFT, Statistics,            Pattern matching,     ║
+║      Declarative routes     ODE/PDE solver,             Closure,              ║
+║                             Linear algebra             Higher-order fn       ║
+║                                                                              ║
+║  [7] REACTIVE UI                                                           ║
+║      Signals, Effects,                                                   ║
+║      HTML DSL, WGPU rendering                                           ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                          PIPELINE BIÊN DỊCH                                ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║   source.wc  ──►  LEXER  ──►  PARSER  ──►  TYPE CHECKER  ──►  BORROW      ║
+║                         │           │              │                    │   ║
+║                     ~58 tokens   ~35 AST      Hindley-Milner         AST-walking  ║
+║                                   NodeTypes    24 WCType variants   OwnershipGraph ║
+║                                                                           │   ║
+║                                                    EMSE PROOF ENGINE ◄────┘   ║
+║                                                    Safety Certificate       ║
+║                                                                           │   ║
+║   OUTPUT:  ◄──  JVM    ◄──  C     ◄──  Interpreter ◄────────────────────┘   ║
+║            Bytecode   Code                         (default)                  ║
+║                 ◄──  LLVM JIT  ◄──  WASM  ◄──  .NET CLR  ◄──  ...        ║
+║                 (WIP)          (WIP)         (WIP)                            ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                       TÍNH NĂNG NỔI BẬT                                   ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  ▶ BORROW CHECKER            ▶ AUTO-FIX ENGINE        ▶ POLYGLOT          ║
+║    4 loại lỗi bộ nhớ         18+ quy tắc có sẵn       13 ngôn ngữ:        ║
+║    phát hiện tại              + LLM (Groq/xAI)         Python, Rust, C,     ║
+║    compile-time               cho lỗi phức tạp         Java, WASM, Lua,      ║
+║    UseAfterMove              Offline fallback          Go, Julia, R,         ║
+║    ConflictingBorrow         khi không có API          Swift, Zig, .NET,     ║
+║    MoveWhileBorrowed                                   MATLAB               ║
+║    DoubleMutableBorrow                                                          ║
+║                                                                              ║
+║  ▶ EMSE PROOF ENGINE         ▶ ASYNC RUNTIME          ▶ GENERICS           ║
+║    3 axioms toán học          Tokio-based              Trait bounds,         ║
+║    Safety Certificate         async/await,             where clauses,       ║
+║    Machine-verifiable         spawn, channel,          Higher-ranked,       ║
+║    Formal verification        select                   Occurs-check         ║
+║                                                                              ║
+║  ▶ TYPE SYSTEM                                                                ║
+║    Bidirectional checking                                                     ║
+║    Hindley-Milner inference                                                  ║
+║    Let-Polymorphism                                                          ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                           SỐ LIỆU DỰ ÁN                                   ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║   Người phát triển:   1 người              Ví dụ mẫu:       79 files     ║
+║   File Rust:         ~198 files            Hàm built-in:     150+         ║
+║   Dòng code Rust:    ~15,000+             Token Lexer:      58+          ║
+║   Module:            24 modules            Test cases:       127+         ║
+║   Backend:           6 backends           Ngôn ngữ bridge:  13           ║
+║   Cargo deps:        35+ crates           Phien ban spec:   v4.0         ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                          VÍ DỤ CODE                                        ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  // Computer Vision: resize + edge detection                                ║
+║  let img = img_read("photo.jpg");                                           ║
+║  let small = resize(img, 640, 480);                                         ║
+║  let edges = edge_detection(small);                                         ║
+║  img_write("out.png", edges);                                              ║
+║                                                                              ║
+║  // Tensor & AI: matrix multiplication                                      ║
+║  let a = tensor_rand([100, 100]);                                          ║
+║  let b = tensor_rand([100, 100]);                                          ║
+║  let c = a @ b;  // Matrix multiply                                        ║
+║                                                                              ║
+║  // Async HTTP request                                                     ║
+║  async fn fetch(url: String) -> String { ... }                              ║
+║  let result = spawn(fetch("https://...")).await;                           ║
+║                                                                              ║
+║  // Web Server DSL                                                         ║
+║  server.route("GET", "/api/hello", |req| {                                ║
+║      json({ "message": "hello" })                                          ║
+║  });                                                                       ║
+║                                                                              ║
+║  // Memory Safety: Borrow Checker phát hiện lỗi tại compile-time            ║
+║  let x = vec![1,2,3];                                                     ║
+║  let r1 = &x;           // OK                                              ║
+║  let r2 = &mut x;       // LỖI! Conflicting borrow                        ║
+║                                                                              ║
+║  // Safety Certificate: chứng minh toán học 3 axioms                      ║
+║  cargo run -- check file.wc --explain                                     ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                            ROADMAP                                         ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║   v0.5.0 (hiện tại)                                                       ║
+║   ├── Lexer, Parser, Type Checker (stable)                                  ║
+║   ├── Borrow Checker (stable)                                              ║
+║   ├── Interpreter + JVM + C backend (stable)                                ║
+║   ├── Computer Vision, Async Runtime (stable)                               ║
+║   └── 150+ built-in functions (stable)                                     ║
+║                                                                              ║
+║   v0.6.0 → Package Manager, improved errors                                ║
+║   v0.7.0 → LLVM JIT (hoàn chỉnh)                                          ║
+║   v0.8.0 → WASM Backend + Web editor                                      ║
+║   v0.9.0 → GPU Acceleration + Full LSP                                     ║
+║   v1.0.0 → Stable spec, production-ready                                  ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                         CÁCH SỬ DỤNG                                       ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║   Build:        wclang build --release                                       ║
+║   Chạy:         wclang run examples/demo.wc                ║
+║   Type check:   wclang check file.wc --explain             ║
+║   Tự sửa lỗi:  wclang fix file.wc                        ║
+║   Tự sửa AI:   wclang fix --ai file.wc                   ║
+║   REPL:         wclang repl                                ║
+║   Tests:        wclang test                                                  ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                         LIÊN HỆ                                            ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║   GitHub:  github.com/minhducck/WClang                                     ║
+║   Docs:    docs/SPECIFICATION.md                                           ║
+║   Email:   [TÊN CỦA BẠN]                                                  ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝

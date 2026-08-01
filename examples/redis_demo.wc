@@ -1,0 +1,45 @@
+// redis_demo.wc
+// Demo: Redis-like operations using WClang built-ins
+
+func main() -> int {
+    print("=== REDIS CACHE DEMO ===");
+
+    // Using maps as key-value store
+    let store = {};
+
+    // set: store[key] = value
+    store["user:1"] = { name: "Alice", email: "alice@example.com" };
+    store["counter"] = 42;
+    store["flag"] = true;
+
+    // get: store[key]
+    let user = store["user:1"];
+    let counter = store["counter"];
+
+    print("User: Alice");
+    print("Counter: " + to_string(store["counter"]));
+    print("Flag: " + to_string(store["flag"]));
+
+    // Delete: assign null
+    store["temp"] = "temp_value";
+    store["temp"] = null;
+
+    // List-like operations using arrays
+    let queue = [];
+    push(queue, { job: "process_image" });
+    push(queue, { job: "send_email" });
+    push(queue, { job: "cleanup" });
+
+    print("Queue length: " + to_string(len(queue)));
+    print("First job: " + to_string(queue[0]));
+
+    // Pub/Sub simulation
+    let subscribers = [];
+    push(subscribers, "user_alice");
+    push(subscribers, "user_bob");
+
+    print("Publish to notifications: " + to_string(len(subscribers)) + " subscribers");
+
+    print("=== REDIS DEMO COMPLETE ===");
+    return 0;
+}

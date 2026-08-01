@@ -1,0 +1,45 @@
+// websocket_chat.wc
+// Demo: Chat simulation using WClang built-ins
+
+func main() {
+    print("=== WClang WebSocket Chat Demo ===");
+
+    // Message box
+    let messages = [];
+    let users = [];
+
+    // Simulate users joining
+    push(users, "Alice");
+    push(users, "Bob");
+    push(users, "Charlie");
+    print("Users online: " + to_string(len(users)));
+
+    // Simulate messages
+    push(messages, { sender: "Alice", content: "Hello everyone!" });
+    push(messages, { sender: "Bob", content: "Hi Alice!" });
+    push(messages, { sender: "Charlie", content: "Hey guys!" });
+
+    // Broadcast
+    push(messages, { sender: "System", content: "Charlie joined the chat" });
+
+    print("");
+    print("Chat history:");
+    for i in 0..len(messages) {
+        let m = messages[i];
+        print("  " + m["sender"] + ": " + m["content"]);
+    }
+
+    // Simulate user leaving
+    let new_users = [];
+    for u in users {
+        if u != "Charlie" {
+            push(new_users, u);
+        }
+    }
+    push(messages, { sender: "System", content: "Charlie left the chat" });
+
+    print("");
+    print("Users online: " + to_string(len(new_users)));
+
+    print("=== WebSocket Chat Demo Complete ===");
+}

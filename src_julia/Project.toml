@@ -1,0 +1,79 @@
+# WClang Julia Layer - Scientific Computing
+# FFT, Calculus, Optimization, Linear Algebra, Statistics, Monte Carlo
+
+name = "WClang"
+uuid = "00000000-0000-0000-0000-000000000001"
+authors = [
+    { name = "WClang Team", email = "team@wclang.io" }
+]
+version = "0.5.0"
+julia = "1.10"
+license = "MIT"
+
+[deps]
+# Linear Algebra
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+
+# FFT
+AbstractFFTs = "621f4979-c628-5d54-8e29-401cfafe077b"
+FFTW = "7a1cc6ca-526e-433e-aae4-8fec92e54a6b"
+
+# Calculus and Special Functions
+SpecialFunctions = "276daf66-3868-5448-9a4c-02c8029aa4dc"
+QuadGK = "1fd653b2-d9f1-48e8-ab2c-31d2e04f7b8c"
+HCubature = "19f6876a-5a04-4248-ae87-e3bc66792965"
+FastGaussQuadrature = "442a2c76-b920-505d-bdc0-10db3ce3e95e"
+
+# Optimization
+Optim = "429824aa-65b7-5781-b218-9d0b8f2b5e62"
+LineSearches = "87a2cd8f-a89f-4823-8189-fb8bfce4f5f8"
+NLPolvers = "daf0d731-51d5-535e-a8d8-2869c6286d1b"
+
+# Statistics and Distributions
+Statistics = "4c024a4a-579c-4e39-a0c4-5e2a5b6f08d0"
+Distributions = "31c24f10-a231-5e87-83b9-a32a9bd7cd60"
+StatsBase = "291d9574-30cf-5475-974c-8d7fb42a5d38"
+HypothesisTests = "496acb38-5ba4-474e-9a81-ac2b0bb6a3c6"
+Bootstrap = "926bafbd-69e5-b8b8-6f96-59e3db5e7a83"
+RandomNumbers = "2f7bce3e-4ef0-4f02-a50c-e1a5e5a5a57e"
+
+# Random Number Generation
+Random = "9a3f8284-a2c9-5f02-9a11-04dbf6e2a65f"
+StableRNGs = "860ef79b-704c-4891-bbb6-a52df49b9c30"
+MersenneTwister = "c7756e24-67eb-422b-b9b8-d9e8c5cb5a5e"
+
+# Differential Equations (for ODE/PDE solvers)
+DifferentialEquations = "0c46a032-eb83-11e8-334a-b1d02f2d5340"
+
+# Benchmarking
+BenchmarkTools = "6e4b80f9-dd63-53aa-8bc1-b5b1c8f7d7f5"
+
+# Progress bars
+ProgressMeter = "92933f6c-cebd-5d41-b1b7-e82b1e26a7dc"
+
+# Pretty printing
+PrettyTables = "08f961d3-7a54-4a89-a0f4-c5b6a5a5a3e9"
+
+[compat]
+AbstractFFTs = "1.3"
+FFTW = "1.0"
+SpecialFunctions = "2.3"
+QuadGK = "2.4"
+HCubature = "1.5"
+FastGaussQuadrature = "0.4"
+Optim = "1.7"
+Distributions = "0.25"
+StatsBase = "0.34"
+HypothesisTests = "0.3"
+Bootstrap = "2.5"
+DifferentialEquations = "7"
+BenchmarkTools = "1.3"
+ProgressMeter = "1.9"
+PrettyTables = "2.2"
+
+[extras]
+Test = "8df5ed4-9430-4c2e-bf03-5e5f8dab7e3f"
+StatisticsTest = "31c24f10-a231-5e87-83b9-a32a9bd7cd60"
+
+[targets]
+test = ["Test", "StatisticsTest"]

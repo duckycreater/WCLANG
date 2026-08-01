@@ -1,0 +1,326 @@
+// ===========================================
+// WClang PDE Solver Example
+// Demonstrates: Scientific computing, numerical methods
+// ===========================================
+
+// 2D Heat Equation Solver using Finite Difference Method
+class HeatEquationSolver {
+    let width: int;
+    let height: int;
+    let dx: float;
+    let dy: float;
+    let dt: float;
+    let alpha: float;  // Thermal diffusivity
+
+    let mut u: [[float]];  // Temperature field
+
+    init(w: int, h: int, alpha_val: float) {
+        self.width = w;
+        self.height = h;
+        self.alpha = alpha_val;
+
+        // Grid spacing
+        self.dx = 1.0;
+        self.dy = 1.0;
+
+        // Time step (must satisfy stability condition)
+        self.dt = 0.4 * math_min(self.dx * self.dx, self.dy * self.dy) / (2.0 * alpha_val);
+
+        // Initialize temperature field
+        self.u = [];
+        for y in 0..h {
+            let row = [];
+            for x in 0..w {
+                push(row, 20.0);  // Initial temperature (20°C)
+            }
+            push(self.u, row);
+        }
+    }
+
+    // Set initial condition
+    func set_initial_condition(self, func_type: string) {
+        let cx = self.width / 2;
+        let cy = self.height / 2;
+        let radius = math_min(self.width, self.height) / 4;
+
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let dist = math_sqrt(to_float((x - cx) * (x - cx) + (y - cy) * (y - cy)));
+
+                if func_type == "gaussian" {
+                    // Gaussian hot spot
+                    self.u[y][x] = 20.0 + 80.0 * math_exp(-dist * dist / (2.0 * radius * radius));
+                } else if func_type == "sine" {
+                    // Sinusoidal initial condition
+                    self.u[y][x] = 20.0 + 50.0 * math_sin(to_float(x) * math_pi() / to_float(self.width));
+                } else {
+                    // Step function
+                    if dist < radius {
+                        self.u[y][x] = 100.0;
+                    }
+                }
+            }
+        }
+    }
+
+    // Set boundary conditions
+    func set_boundary_conditions(self, left: float, right: float, top: float, bottom: float) {
+        // Left boundary
+        for y in 0..self.height {
+            self.u[y][0] = left;
+        }
+
+        // Right boundary
+        for y in 0..self.height {
+            self.u[y][self.width - 1] = right;
+        }
+
+        // Top boundary
+        for x in 0..self.width {
+            self.u[0][x] = top;
+        }
+
+        // Bottom boundary
+        for x in 0..self.width {
+            self.u[self.height - 1][x] = bottom;
+        }
+    }
+
+    // Perform one time step using explicit finite difference
+    func step(self) {
+        let nx = self.width;
+        let ny = self.height;
+
+        // Create new temperature field
+        let u_new = [];
+
+        for y in 0..ny {
+            let row = [];
+            for x in 0..nx {
+                // Interior points
+                if x > 0 and x < nx - 1 and y > 0 and y < ny - 1 {
+                    let dx2 = self.dx * self.dx;
+                    let dy2 = self.dy * self.dy;
+
+                    let uxx = (self.u[y][x + 1] - 2.0 * self.u[y][x] + self.u[y][x - 1]) / dx2;
+                    let uyy = (self.u[y + 1][x] - 2.0 * self.u[y][x] + self.u[y - 1][x]) / dy2;
+
+                    let new_val = self.u[y][x] + self.dt * self.alpha * (uxx + uyy);
+                    push(row, new_val);
+                } else {
+                    // Boundary points
+                    push(row, self.u[y][x]);
+                }
+            }
+            push(u_new, row);
+        }
+
+        self.u = u_new;
+    }
+
+    // Run simulation for given number of steps
+    func simulate(self, num_steps: int) {
+        for i in 0..num_steps {
+            self.step();
+
+            if i % 100 == 0 {
+                print("Step " + to_string(i) + " complete...");
+            }
+        }
+    }
+
+    // Get temperature at point
+    func get_temperature(self, x: int, y: int) -> float {
+        if x >= 0 and x < self.width and y >= 0 and y < self.height {
+            return self.u[y][x];
+        }
+        return 0.0;
+    }
+
+    // Get statistics
+    func get_stats(self) -> (float, float, float) {
+        let sum = 0.0;
+        let mut min_temp = self.u[0][0];
+        let mut max_temp = self.u[0][0];
+
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let t = self.u[y][x];
+                sum = sum + t;
+                if t < min_temp { min_temp = t; }
+                if t > max_temp { max_temp = t; }
+            }
+        }
+
+        let mean = sum / to_float(self.width * self.height);
+        return (mean, min_temp, max_temp);
+    }
+
+    // Get max temperature change
+    func get_max_change(self) -> float {
+        return 0.01;  // Simplified
+    }
+}
+
+// 2D Wave Equation Solver
+class WaveEquationSolver {
+    let width: int;
+    let height: int;
+    let dx: float;
+    let dy: float;
+    let dt: float;
+    let c: float;  // Wave speed
+
+    let mut u: [[float]];   // Current displacement
+    let mut u_prev: [[float]];  // Previous displacement
+
+    init(w: int, h: int, wave_speed: float) {
+        self.width = w;
+        self.height = h;
+        self.c = wave_speed;
+
+        self.dx = 1.0;
+        self.dy = 1.0;
+
+        // CFL condition
+        let cfl = 0.5;
+        self.dt = cfl * math_min(self.dx, self.dy) / (self.c * math_sqrt(2.0));
+
+        // Initialize fields
+        self.u = self.create_grid(0.0);
+        self.u_prev = self.create_grid(0.0);
+    }
+
+    func create_grid(self, value: float) -> [[float]] {
+        let grid = [];
+        for y in 0..self.height {
+            let row = [];
+            for x in 0..self.width {
+                push(row, value);
+            }
+            push(grid, row);
+        }
+        return grid;
+    }
+
+    func set_gaussian(self, x0: int, y0: int, amplitude: float, sigma: float) {
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let r2 = to_float((x - x0) * (x - x0) + (y - y0) * (y - y0));
+                self.u[y][x] = amplitude * math_exp(-r2 / (2.0 * sigma * sigma));
+            }
+        }
+    }
+
+    func step(self) {
+        let nx = self.width;
+        let ny = self.height;
+        let c2 = self.c * self.c;
+        let dx2 = self.dx * self.dx;
+        let dy2 = self.dy * self.dy;
+
+        let u_new = self.create_grid(0.0);
+
+        for y in 1..(ny - 1) {
+            for x in 1..(nx - 1) {
+                let uxx = (self.u[y][x + 1] - 2.0 * self.u[y][x] + self.u[y][x - 1]) / dx2;
+                let uyy = (self.u[y + 1][x] - 2.0 * self.u[y][x] + self.u[y - 1][x]) / dy2;
+
+                u_new[y][x] = 2.0 * self.u[y][x] - self.u_prev[y][x] +
+                              c2 * self.dt * self.dt * (uxx + uyy);
+            }
+        }
+
+        self.u_prev = self.u;
+        self.u = u_new;
+    }
+}
+
+func visualize_field(solver: HeatEquationSolver) {
+    let (mean, min_t, max_t) = solver.get_stats();
+    print("Temperature range: " + to_string(min_t) + " - " +
+          to_string(max_t) + " C");
+    print("Mean temperature: " + to_string(mean) + " C");
+}
+
+func main() {
+    print("=== WClang PDE Solver Demo ===");
+    print("");
+
+    // Heat Equation
+    print("--- Heat Equation Solver ---");
+    print("Solving 2D heat equation on a 50x50 grid");
+    print("");
+
+    let solver = HeatEquationSolver(50, 50, 0.1);
+
+    // Set initial condition: Gaussian hot spot in center
+    solver.set_initial_condition("gaussian");
+    print("Initial condition set (Gaussian hot spot)");
+
+    // Set boundary conditions
+    solver.set_boundary_conditions(20.0, 20.0, 20.0, 20.0);
+    print("Boundary conditions: All edges at 20C");
+    print("");
+
+    // Initial stats
+    let (mean0, min0, max0) = solver.get_stats();
+    print("Initial state:");
+    print("  Mean: " + to_string(mean0) + " C");
+    print("  Range: " + to_string(min0) + " - " + to_string(max0) + " C");
+    print("");
+
+    // Simulate heat diffusion
+    print("Simulating 500 time steps...");
+    let start_time = now();
+    solver.simulate(500);
+    let elapsed = now() - start_time;
+
+    print("Simulation completed in " + to_string(elapsed) + "ms");
+    print("");
+
+    // Final stats
+    let (mean1, min1, max1) = solver.get_stats();
+    print("Final state:");
+    print("  Mean: " + to_string(mean1) + " C");
+    print("  Range: " + to_string(min1) + " - " + to_string(max1) + " C");
+    print("");
+
+    // Observe heat distribution
+    print("Temperature profile along center horizontal line:");
+    let cx = solver.width / 2;
+    let row = [];
+    for x in 0..solver.width {
+        let t = solver.get_temperature(x, cx);
+        push(row, t);
+    }
+    print("  " + to_string(row[0]) + " ... " +
+          to_string(row[cx]) + " ... " +
+          to_string(row[solver.width - 1]));
+
+    print("");
+
+    // Wave Equation
+    print("--- Wave Equation Solver ---");
+    print("Solving 2D wave equation");
+    print("");
+
+    let wave_solver = WaveEquationSolver(100, 100, 1.0);
+
+    // Initial condition: Gaussian pulse
+    wave_solver.set_gaussian(50, 50, 1.0, 5.0);
+    print("Initial condition: Gaussian pulse at center");
+
+    // Simulate wave propagation
+    print("Simulating 200 time steps...");
+    for i in 0..200 {
+        wave_solver.step();
+
+        if i % 50 == 0 {
+            print("  Step " + to_string(i));
+        }
+    }
+
+    print("");
+    print("=== PDE Solver Complete ===");
+}

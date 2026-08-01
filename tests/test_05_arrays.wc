@@ -1,0 +1,827 @@
+// ============================================================================
+// WClang Test Suite - Part 5: Arrays
+// ============================================================================
+// Comprehensive tests for WClang array operations and manipulation
+// Each test reports PASS or FAIL using throw statements
+// ============================================================================
+
+func test_array_literals() {
+    // Test array literal creation
+    let empty: [int] = [];
+    if len(empty) != 0 { throw "test_array_literals: empty array failed"; }
+
+    let int_arr: [int] = [1, 2, 3, 4, 5];
+    if len(int_arr) != 5 { throw "test_array_literals: int array length failed"; }
+    if int_arr[0] != 1 { throw "test_array_literals: int array first element failed"; }
+    if int_arr[4] != 5 { throw "test_array_literals: int array last element failed"; }
+
+    let str_arr: [string] = ["a", "b", "c"];
+    if str_arr[0] != "a" { throw "test_array_literals: string array first failed"; }
+
+    let mixed_arr: [any] = [1, "two", 3.0, true];
+    if len(mixed_arr) != 4 { throw "test_array_literals: mixed array length failed"; }
+
+    print("test_array_literals: PASS");
+}
+
+func test_array_indexing() {
+    // Test array indexing
+    let arr: [int] = [10, 20, 30, 40, 50];
+
+    if arr[0] != 10 { throw "test_array_indexing: first element failed"; }
+    if arr[2] != 30 { throw "test_array_indexing: middle element failed"; }
+    if arr[4] != 50 { throw "test_array_indexing: last element failed"; }
+
+    // Test with variable index
+    var i: int = 1;
+    if arr[i] != 20 { throw "test_array_indexing: variable index failed"; }
+
+    i = 3;
+    if arr[i] != 40 { throw "test_array_indexing: updated variable index failed"; }
+
+    print("test_array_indexing: PASS");
+}
+
+func test_array_slicing() {
+    // Test array slicing
+    let arr: [int] = [0, 1, 2, 3, 4, 5];
+
+    let slice1: [int] = arr[1..4];
+    if len(slice1) != 3 { throw "test_array_slicing: slice length failed"; }
+    if slice1[0] != 1 { throw "test_array_slicing: slice first element failed"; }
+
+    let slice2: [int] = arr[0..3];
+    if len(slice2) != 3 { throw "test_array_slicing: first three length failed"; }
+
+    let slice3: [int] = arr[3..];
+    if len(slice3) != 3 { throw "test_array_slicing: to end length failed"; }
+
+    let slice4: [int] = arr[..3];
+    if len(slice4) != 3 { throw "test_array_slicing: from start length failed"; }
+
+    print("test_array_slicing: PASS");
+}
+
+func test_array_negative_indices() {
+    // Test negative indexing
+    let arr: [int] = [0, 1, 2, 3, 4];
+
+    if arr[-1] != 4 { throw "test_array_negative_indices: last element failed"; }
+    if arr[-2] != 3 { throw "test_array_negative_indices: second to last failed"; }
+    if arr[-5] != 0 { throw "test_array_negative_indices: first element failed"; }
+
+    // Test negative slicing
+    let slice: [int] = arr[-3..];
+    if len(slice) != 3 { throw "test_array_negative_indices: negative slice length failed"; }
+    if slice[0] != 2 { throw "test_array_negative_indices: negative slice first failed"; }
+
+    print("test_array_negative_indices: PASS");
+}
+
+func test_array_push_pop() {
+    // Test push and pop operations
+    var arr: [int] = [1, 2, 3];
+
+    arr.push(4);
+    if len(arr) != 4 { throw "test_array_push_pop: push length failed"; }
+    if arr[3] != 4 { throw "test_array_push_pop: push element failed"; }
+
+    let popped: int = arr.pop();
+    if popped != 4 { throw "test_array_push_pop: pop value failed"; }
+    if len(arr) != 3 { throw "test_array_push_pop: pop length failed"; }
+
+    // Test push to empty
+    var empty_arr: [int] = [];
+    empty_arr.push(1);
+    if len(empty_arr) != 1 { throw "test_array_push_pop: push to empty failed"; }
+
+    print("test_array_push_pop: PASS");
+}
+
+func test_array_insert_remove() {
+    // Test insert and remove operations
+    var arr: [int] = [1, 2, 3];
+
+    arr.insert(1, 10);
+    if len(arr) != 4 { throw "test_array_insert_remove: insert length failed"; }
+    if arr[1] != 10 { throw "test_array_insert_remove: insert value failed"; }
+    if arr[2] != 2 { throw "test_array_insert_remove: shift after insert failed"; }
+
+    arr.remove(1);
+    if len(arr) != 3 { throw "test_array_insert_remove: remove length failed"; }
+    if arr[1] != 2 { throw "test_array_insert_remove: restore after remove failed"; }
+
+    print("test_array_insert_remove: PASS");
+}
+
+func test_array_length() {
+    // Test array length
+    let empty: [int] = [];
+    if len(empty) != 0 { throw "test_array_length: empty length failed"; }
+
+    let single: [int] = [1];
+    if len(single) != 1 { throw "test_array_length: single length failed"; }
+
+    let many: [int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    if len(many) != 10 { throw "test_array_length: many elements length failed"; }
+
+    print("test_array_length: PASS");
+}
+
+func test_array_iteration() {
+    // Test for..in iteration
+    let arr: [int] = [1, 2, 3, 4, 5];
+    var sum: int = 0;
+
+    for item in arr {
+        sum += item;
+    }
+
+    if sum != 15 { throw "test_array_iteration: sum iteration failed"; }
+
+    // Test iteration with index
+    var count: int = 0;
+    for _ in arr {
+        count += 1;
+    }
+    if count != 5 { throw "test_array_iteration: count iteration failed"; }
+
+    print("test_array_iteration: PASS");
+}
+
+func test_array_map() {
+    // Test map operation
+    let arr: [int] = [1, 2, 3, 4, 5];
+
+    func double(n: int) -> int {
+        return n * 2;
+    }
+
+    var doubled: [int] = [];
+    for item in arr {
+        doubled.push(double(item));
+    }
+
+    if len(doubled) != 5 { throw "test_array_map: result length failed"; }
+    if doubled[0] != 2 { throw "test_array_map: first doubled failed"; }
+    if doubled[4] != 10 { throw "test_array_map: last doubled failed"; }
+
+    // Test with string transformation
+    let str_arr: [string] = ["a", "b", "c"];
+    var upper_arr: [string] = [];
+    for s in str_arr {
+        upper_arr.push(s.to_upper());
+    }
+
+    if upper_arr[0] != "A" { throw "test_array_map: string transformation failed"; }
+
+    print("test_array_map: PASS");
+}
+
+func test_array_filter() {
+    // Test filter operation
+    let arr: [int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+    func is_even(n: int) -> bool {
+        return n % 2 == 0;
+    }
+
+    var evens: [int] = [];
+    for item in arr {
+        if is_even(item) {
+            evens.push(item);
+        }
+    }
+
+    if len(evens) != 5 { throw "test_array_filter: evens count failed"; }
+    if evens[0] != 2 { throw "test_array_filter: first even failed"; }
+    if evens[4] != 10 { throw "test_array_filter: last even failed"; }
+
+    // Test filtering by condition
+    var greater_than_five: [int] = [];
+    for item in arr {
+        if item > 5 {
+            greater_than_five.push(item);
+        }
+    }
+
+    if len(greater_than_five) != 5 { throw "test_array_filter: greater than five count failed"; }
+
+    print("test_array_filter: PASS");
+}
+
+func test_array_reduce() {
+    // Test reduce operation
+    let arr: [int] = [1, 2, 3, 4, 5];
+
+    var sum: int = 0;
+    for item in arr {
+        sum += item;
+    }
+    if sum != 15 { throw "test_array_reduce: sum reduce failed"; }
+
+    var product: int = 1;
+    for item in arr {
+        product *= item;
+    }
+    if product != 120 { throw "test_array_reduce: product reduce failed"; }
+
+    // Test with accumulator logic
+    var max_val: int = arr[0];
+    for item in arr {
+        if item > max_val {
+            max_val = item;
+        }
+    }
+    if max_val != 5 { throw "test_array_reduce: max reduce failed"; }
+
+    print("test_array_reduce: PASS");
+}
+
+func test_array_find() {
+    // Test find operation
+    let arr: [int] = [1, 2, 3, 4, 5];
+
+    func is_three(n: int) -> bool {
+        return n == 3;
+    }
+
+    func is_ten(n: int) -> bool {
+        return n == 10;
+    }
+
+    var found: int = -1;
+    for item in arr {
+        if is_three(item) {
+            found = item;
+            break;
+        }
+    }
+    if found != 3 { throw "test_array_find: found existing value failed"; }
+
+    found = -1;
+    for item in arr {
+        if is_ten(item) {
+            found = item;
+            break;
+        }
+    }
+    if found != -1 { throw "test_array_find: not found should be -1"; }
+
+    print("test_array_find: PASS");
+}
+
+func test_array_find_index() {
+    // Test find_index operation
+    let arr: [int] = [10, 20, 30, 40, 50];
+
+    func is_thirty(n: int) -> bool {
+        return n == 30;
+    }
+
+    var index: int = -1;
+    for i in [0, 1, 2, 3, 4] {
+        if is_thirty(arr[i]) {
+            index = i;
+            break;
+        }
+    }
+    if index != 2 { throw "test_array_find_index: found at correct index failed"; }
+
+    func is_hundred(n: int) -> bool {
+        return n == 100;
+    }
+
+    index = -1;
+    for i in [0, 1, 2, 3, 4] {
+        if is_hundred(arr[i]) {
+            index = i;
+            break;
+        }
+    }
+    if index != -1 { throw "test_array_find_index: not found should be -1"; }
+
+    print("test_array_find_index: PASS");
+}
+
+func test_array_some() {
+    // Test some operation (any match)
+    let arr: [int] = [1, 2, 3, 4, 5];
+
+    func has_three(n: int) -> bool {
+        return n == 3;
+    }
+
+    func has_hundred(n: int) -> bool {
+        return n == 100;
+    }
+
+    var has_match: bool = false;
+    for item in arr {
+        if has_three(item) {
+            has_match = true;
+            break;
+        }
+    }
+    if has_match != true { throw "test_array_some: found match failed"; }
+
+    has_match = false;
+    for item in arr {
+        if has_hundred(item) {
+            has_match = true;
+            break;
+        }
+    }
+    if has_match != false { throw "test_array_some: no match failed"; }
+
+    print("test_array_some: PASS");
+}
+
+func test_array_every() {
+    // Test every operation (all match)
+    let arr1: [int] = [2, 4, 6, 8];
+    let arr2: [int] = [2, 3, 6, 8];
+
+    func is_even(n: int) -> bool {
+        return n % 2 == 0;
+    }
+
+    var all_match: bool = true;
+    for item in arr1 {
+        if !is_even(item) {
+            all_match = false;
+            break;
+        }
+    }
+    if all_match != true { throw "test_array_every: all evens should pass"; }
+
+    all_match = true;
+    for item in arr2 {
+        if !is_even(item) {
+            all_match = false;
+            break;
+        }
+    }
+    if all_match != false { throw "test_array_every: mixed should fail"; }
+
+    print("test_array_every: PASS");
+}
+
+func test_array_sort() {
+    // Test sort operation
+    var arr: [int] = [5, 2, 8, 1, 9, 3];
+
+    // Manual bubble sort for testing
+    for i in [0, 1, 2, 3, 4] {
+        for j in [0, 1, 2, 3] {
+            if arr[j] > arr[j + 1] {
+                let temp: int = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+            }
+        }
+    }
+
+    if arr[0] != 1 { throw "test_array_sort: smallest element failed"; }
+    if arr[5] != 9 { throw "test_array_sort: largest element failed"; }
+
+    // Test reverse sort
+    var rev_arr: [int] = [1, 2, 3, 4, 5];
+    for i in [0, 1, 2] {
+        let temp: int = rev_arr[i];
+        rev_arr[i] = rev_arr[4 - i];
+        rev_arr[4 - i] = temp;
+    }
+
+    if rev_arr[0] != 5 { throw "test_array_sort: reverse first failed"; }
+    if rev_arr[4] != 1 { throw "test_array_sort: reverse last failed"; }
+
+    print("test_array_sort: PASS");
+}
+
+func test_array_reverse() {
+    // Test reverse operation
+    var arr: [int] = [1, 2, 3, 4, 5];
+    var reversed: [int] = [];
+
+    for i in [4, 3, 2, 1, 0] {
+        reversed.push(arr[i]);
+    }
+
+    if reversed[0] != 5 { throw "test_array_reverse: first reversed failed"; }
+    if reversed[4] != 1 { throw "test_array_reverse: last reversed failed"; }
+
+    // Verify original unchanged
+    if arr[0] != 1 { throw "test_array_reverse: original changed failed"; }
+
+    print("test_array_reverse: PASS");
+}
+
+func test_array_flatten() {
+    // Test flatten operation
+    let nested: [[int]] = [[1, 2], [3, 4], [5, 6]];
+    var flat: [int] = [];
+
+    for sub in nested {
+        for item in sub {
+            flat.push(item);
+        }
+    }
+
+    if len(flat) != 6 { throw "test_array_flatten: flattened length failed"; }
+    if flat[0] != 1 { throw "test_array_flatten: first element failed"; }
+    if flat[5] != 6 { throw "test_array_flatten: last element failed"; }
+
+    print("test_array_flatten: PASS");
+}
+
+func test_array_flat_map() {
+    // Test flat_map operation
+    let arr: [int] = [1, 2, 3];
+
+    func duplicate(n: int) -> [int] {
+        return [n, n];
+    }
+
+    var result: [int] = [];
+    for item in arr {
+        let duplicated: [int] = duplicate(item);
+        for d in duplicated {
+            result.push(d);
+        }
+    }
+
+    if len(result) != 6 { throw "test_array_flat_map: result length failed"; }
+    if result[0] != 1 { throw "test_array_flat_map: first element failed"; }
+    if result[1] != 1 { throw "test_array_flat_map: second element failed"; }
+    if result[5] != 3 { throw "test_array_flat_map: last element failed"; }
+
+    print("test_array_flat_map: PASS");
+}
+
+func test_array_chunk() {
+    // Test chunk operation
+    let arr: [int] = [1, 2, 3, 4, 5, 6, 7];
+    let chunk_size: int = 3;
+
+    var chunks: [[int]] = [];
+    var current_chunk: [int] = [];
+    for item in arr {
+        current_chunk.push(item);
+        if len(current_chunk) == chunk_size {
+            chunks.push(current_chunk);
+            current_chunk = [];
+        }
+    }
+    if len(current_chunk) > 0 {
+        chunks.push(current_chunk);
+    }
+
+    if len(chunks) != 3 { throw "test_array_chunk: chunk count failed"; }
+    if len(chunks[0]) != 3 { throw "test_array_chunk: first chunk size failed"; }
+    if len(chunks[2]) != 1 { throw "test_array_chunk: last chunk size failed"; }
+
+    print("test_array_chunk: PASS");
+}
+
+func test_array_group_by() {
+    // Test group_by operation
+    let arr: [int] = [1, 2, 3, 4, 5, 6];
+
+    func group_even_odd(n: int) -> string {
+        return n % 2 == 0 ? "even" : "odd";
+    }
+
+    var groups: {string: [int]} = {"even": [], "odd": []};
+    for item in arr {
+        let key: string = group_even_odd(item);
+        if key == "even" {
+            groups["even"].push(item);
+        } else {
+            groups["odd"].push(item);
+        }
+    }
+
+    if len(groups["even"]) != 3 { throw "test_array_group_by: evens count failed"; }
+    if len(groups["odd"]) != 3 { throw "test_array_group_by: odds count failed"; }
+
+    print("test_array_group_by: PASS");
+}
+
+func test_array_fill() {
+    // Test fill operation
+    var arr: [int] = [1, 2, 3, 4, 5];
+
+    // Fill with a value
+    for i in [0, 1, 2, 3, 4] {
+        arr[i] = 0;
+    }
+
+    for i in [0, 1, 2, 3, 4] {
+        if arr[i] != 0 { throw "test_array_fill: fill value failed"; }
+    }
+
+    print("test_array_fill: PASS");
+}
+
+func test_array_copy_within() {
+    // Test copy_within operation
+    var arr: [int] = [1, 2, 3, 4, 5];
+
+    // Copy elements within array
+    arr[2] = arr[0];
+    arr[3] = arr[1];
+
+    if arr[2] != 1 { throw "test_array_copy_within: copied element failed"; }
+    if arr[3] != 2 { throw "test_array_copy_within: second copied element failed"; }
+
+    print("test_array_copy_within: PASS");
+}
+
+func test_2d_arrays() {
+    // Test 2D array (matrix)
+    let matrix: [[int]] = [
+        [1, 2, 3],
+        [4, 5, 6],
+        [7, 8, 9]
+    ];
+
+    if len(matrix) != 3 { throw "test_2d_arrays: row count failed"; }
+    if len(matrix[0]) != 3 { throw "test_2d_arrays: column count failed"; }
+    if matrix[0][0] != 1 { throw "test_2d_arrays: top-left failed"; }
+    if matrix[1][1] != 5 { throw "test_2d_arrays: center failed"; }
+    if matrix[2][2] != 9 { throw "test_2d_arrays: bottom-right failed"; }
+
+    // Test iteration over 2D array
+    var sum: int = 0;
+    for row in matrix {
+        for item in row {
+            sum += item;
+        }
+    }
+    if sum != 45 { throw "test_2d_arrays: matrix sum failed"; }
+
+    print("test_2d_arrays: PASS");
+}
+
+func test_3d_arrays() {
+    // Test 3D array
+    let tensor: [[[int]]] = [
+        [[1, 2], [3, 4]],
+        [[5, 6], [7, 8]]
+    ];
+
+    if len(tensor) != 2 { throw "test_3d_arrays: depth failed"; }
+    if len(tensor[0]) != 2 { throw "test_3d_arrays: rows failed"; }
+    if len(tensor[0][0]) != 2 { throw "test_3d_arrays: cols failed"; }
+
+    if tensor[0][0][0] != 1 { throw "test_3d_arrays: first element failed"; }
+    if tensor[1][1][1] != 8 { throw "test_3d_arrays: last element failed"; }
+
+    print("test_3d_arrays: PASS");
+}
+
+func test_array_comparison() {
+    // Test array equality
+    let arr1: [int] = [1, 2, 3];
+    let arr2: [int] = [1, 2, 3];
+    let arr3: [int] = [1, 2, 4];
+
+    var equal: bool = true;
+    if len(arr1) != len(arr2) {
+        equal = false;
+    } else {
+        for i in [0, 1, 2] {
+            if arr1[i] != arr2[i] {
+                equal = false;
+                break;
+            }
+        }
+    }
+    if equal != true { throw "test_array_comparison: equal arrays failed"; }
+
+    equal = true;
+    if len(arr1) != len(arr3) {
+        equal = false;
+    } else {
+        for i in [0, 1, 2] {
+            if arr1[i] != arr3[i] {
+                equal = false;
+                break;
+            }
+        }
+    }
+    if equal != false { throw "test_array_comparison: different arrays failed"; }
+
+    print("test_array_comparison: PASS");
+}
+
+func test_array_destructuring() {
+    // Test array destructuring
+    let pair: [int, int] = [10, 20];
+    let first: int = pair[0];
+    let second: int = pair[1];
+
+    if first != 10 { throw "test_array_destructuring: first element failed"; }
+    if second != 20 { throw "test_array_destructuring: second element failed"; }
+
+    // Test tuple-like destructuring
+    let triple: [int, int, int] = [1, 2, 3];
+    let a: int = triple[0];
+    let b: int = triple[1];
+    let c: int = triple[2];
+
+    if a + b + c != 6 { throw "test_array_destructuring: sum failed"; }
+
+    print("test_array_destructuring: PASS");
+}
+
+func test_array_spread() {
+    // Test spread operator with arrays
+    let base: [int] = [1, 2, 3];
+
+    // Concatenation via manual spread
+    let prefix: [int] = [0];
+    let suffix: [int] = [4, 5];
+    var extended: [int] = [];
+
+    for item in prefix {
+        extended.push(item);
+    }
+    for item in base {
+        extended.push(item);
+    }
+    for item in suffix {
+        extended.push(item);
+    }
+
+    if len(extended) != 6 { throw "test_array_spread: extended length failed"; }
+    if extended[0] != 0 { throw "test_array_spread: prefix element failed"; }
+    if extended[3] != 3 { throw "test_array_spread: base last element failed"; }
+    if extended[5] != 5 { throw "test_array_spread: suffix last element failed"; }
+
+    print("test_array_spread: PASS");
+}
+
+func test_array_comprehension() {
+    // Test array comprehension/generator expressions
+    let numbers: [int] = [1, 2, 3, 4, 5];
+
+    // Square comprehension
+    var squared: [int] = [];
+    for n in numbers {
+        squared.push(n * n);
+    }
+
+    if squared[0] != 1 { throw "test_array_comprehension: first squared failed"; }
+    if squared[4] != 25 { throw "test_array_comprehension: last squared failed"; }
+
+    // Even filter + double
+    var evens_doubled: [int] = [];
+    for n in numbers {
+        if n % 2 == 0 {
+            evens_doubled.push(n * 2);
+        }
+    }
+
+    if len(evens_doubled) != 2 { throw "test_array_comprehension: evens count failed"; }
+    if evens_doubled[0] != 4 { throw "test_array_comprehension: first even doubled failed"; }
+
+    print("test_array_comprehension: PASS");
+}
+
+func test_array_slice_modification() {
+    // Test modifying slices
+    var arr: [int] = [1, 2, 3, 4, 5];
+
+    arr[1] = 20;
+    arr[3] = 40;
+
+    if arr[1] != 20 { throw "test_array_slice_modification: modified element failed"; }
+    if arr[3] != 40 { throw "test_array_slice_modification: second modified element failed"; }
+    if arr[0] != 1 { throw "test_array_slice_modification: untouched element changed"; }
+
+    print("test_array_slice_modification: PASS");
+}
+
+func test_array_concatenation() {
+    // Test array concatenation
+    let arr1: [int] = [1, 2, 3];
+    let arr2: [int] = [4, 5, 6];
+
+    var combined: [int] = [];
+    for item in arr1 {
+        combined.push(item);
+    }
+    for item in arr2 {
+        combined.push(item);
+    }
+
+    if len(combined) != 6 { throw "test_array_concatenation: combined length failed"; }
+    if combined[0] != 1 { throw "test_array_concatenation: first from arr1 failed"; }
+    if combined[5] != 6 { throw "test_array_concatenation: last from arr2 failed"; }
+
+    // Test concatenating more than two
+    let arr3: [int] = [7, 8];
+    var triple: [int] = [];
+    for item in arr1 { triple.push(item); }
+    for item in arr2 { triple.push(item); }
+    for item in arr3 { triple.push(item); }
+
+    if len(triple) != 8 { throw "test_array_concatenation: triple length failed"; }
+    if triple[7] != 8 { throw "test_array_concatenation: triple last element failed"; }
+
+    print("test_array_concatenation: PASS");
+}
+
+func test_array_unique() {
+    // Test getting unique elements
+    let arr: [int] = [1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5];
+
+    var unique: [int] = [];
+    for item in arr {
+        var found: bool = false;
+        for u in unique {
+            if u == item {
+                found = true;
+                break;
+            }
+        }
+        if !found {
+            unique.push(item);
+        }
+    }
+
+    if len(unique) != 5 { throw "test_array_unique: unique count failed"; }
+    if unique[0] != 1 { throw "test_array_unique: first unique failed"; }
+    if unique[4] != 5 { throw "test_array_unique: last unique failed"; }
+
+    print("test_array_unique: PASS");
+}
+
+func test_array_zip() {
+    // Test zip operation (combine two arrays)
+    let arr1: [int] = [1, 2, 3];
+    let arr2: [string] = ["a", "b", "c"];
+
+    var zipped: [[any]] = [];
+    for i in [0, 1, 2] {
+        zipped.push([arr1[i], arr2[i]]);
+    }
+
+    if len(zipped) != 3 { throw "test_array_zip: zipped length failed"; }
+    if zipped[0][0] != 1 { throw "test_array_zip: first pair first element failed"; }
+    if zipped[2][1] != "c" { throw "test_array_zip: last pair second element failed"; }
+
+    print("test_array_zip: PASS");
+}
+
+// ============================================================================
+// Main test runner
+// ============================================================================
+
+func main() {
+    print("═══════════════════════════════════════════════════════════");
+    print("     WClang Test Suite - Part 5: Arrays");
+    print("═══════════════════════════════════════════════════════════");
+    print("");
+
+    test_array_literals();
+    test_array_indexing();
+    test_array_slicing();
+    test_array_negative_indices();
+    test_array_push_pop();
+    test_array_insert_remove();
+    test_array_length();
+    test_array_iteration();
+    test_array_map();
+    test_array_filter();
+    test_array_reduce();
+    test_array_find();
+    test_array_find_index();
+    test_array_some();
+    test_array_every();
+    test_array_sort();
+    test_array_reverse();
+    test_array_flatten();
+    test_array_flat_map();
+    test_array_chunk();
+    test_array_group_by();
+    test_array_fill();
+    test_array_copy_within();
+    test_2d_arrays();
+    test_3d_arrays();
+    test_array_comparison();
+    test_array_destructuring();
+    test_array_spread();
+    test_array_comprehension();
+    test_array_slice_modification();
+    test_array_concatenation();
+    test_array_unique();
+    test_array_zip();
+
+    print("");
+    print("═══════════════════════════════════════════════════════════");
+    print("     ALL ARRAY TESTS PASSED ✓");
+    print("═══════════════════════════════════════════════════════════");
+}

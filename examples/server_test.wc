@@ -1,0 +1,5 @@
+server {
+    route "GET" "/api/status" {
+        return "Server Online on port 8080!";
+    }
+}

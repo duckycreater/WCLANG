@@ -1,0 +1,693 @@
+// ============================================================================
+// WClang Test Suite - Part 7: Pattern Matching
+// ============================================================================
+// Comprehensive tests for WClang pattern matching expressions and constructs
+// Each test reports PASS or FAIL using throw statements
+// ============================================================================
+
+func test_basic_match() {
+    // Test basic match expression
+    let value: int = 2;
+    let result: string = match value {
+        1 => "one",
+        2 => "two",
+        3 => "three",
+        _ => "other"
+    };
+
+    if result != "two" { throw "test_basic_match: basic match failed"; }
+
+    let value2: int = 5;
+    let result2: string = match value2 {
+        1 => "one",
+        2 => "two",
+        3 => "three",
+        _ => "other"
+    };
+
+    if result2 != "other" { throw "test_basic_match: wildcard match failed"; }
+
+    print("test_basic_match: PASS");
+}
+
+func test_match_all_branches() {
+    // Test match with multiple branches
+    let num: int = 7;
+    let result: string = match num {
+        1 => "one",
+        2 => "two",
+        3 => "three",
+        4 => "four",
+        5 => "five",
+        6 => "six",
+        7 => "seven",
+        8 => "eight",
+        9 => "nine",
+        10 => "ten",
+        _ => "unknown"
+    };
+
+    if result != "seven" { throw "test_match_all_branches: seven branch failed"; }
+
+    let num2: int = 10;
+    let result2: string = match num2 {
+        1 => "one",
+        2 => "two",
+        3 => "three",
+        4 => "four",
+        5 => "five",
+        6 => "six",
+        7 => "seven",
+        8 => "eight",
+        9 => "nine",
+        10 => "ten",
+        _ => "unknown"
+    };
+
+    if result2 != "ten" { throw "test_match_all_branches: ten branch failed"; }
+
+    print("test_match_all_branches: PASS");
+}
+
+func test_match_on_strings() {
+    // Test match on string values
+    let status: string = "success";
+    let result: string = match status {
+        "success" => "Operation completed",
+        "error" => "Operation failed",
+        "pending" => "Operation in progress",
+        _ => "Unknown status"
+    };
+
+    if result != "Operation completed" { throw "test_match_on_strings: success case failed"; }
+
+    let status2: string = "unknown";
+    let result2: string = match status2 {
+        "success" => "Operation completed",
+        "error" => "Operation failed",
+        "pending" => "Operation in progress",
+        _ => "Unknown status"
+    };
+
+    if result2 != "Unknown status" { throw "test_match_on_strings: unknown case failed"; }
+
+    print("test_match_on_strings: PASS");
+}
+
+func test_match_on_numbers() {
+    // Test match on numeric ranges/values
+    let score: int = 85;
+    let grade: string = match score {
+        90 => "A",
+        80 => "B",
+        70 => "C",
+        60 => "D",
+        _ => "F"
+    };
+
+    if grade != "B" { throw "test_match_on_numbers: B grade failed"; }
+
+    let score2: int = 55;
+    let grade2: string = match score2 {
+        90 => "A",
+        80 => "B",
+        70 => "C",
+        60 => "D",
+        _ => "F"
+    };
+
+    if grade2 != "F" { throw "test_match_on_numbers: F grade failed"; }
+
+    print("test_match_on_numbers: PASS");
+}
+
+func test_match_on_booleans() {
+    // Test match on boolean values
+    let flag: bool = true;
+    let result: string = match flag {
+        true => "enabled",
+        false => "disabled"
+    };
+
+    if result != "enabled" { throw "test_match_on_booleans: true case failed"; }
+
+    let flag2: bool = false;
+    let result2: string = match flag2 {
+        true => "enabled",
+        false => "disabled"
+    };
+
+    if result2 != "disabled" { throw "test_match_on_booleans: false case failed"; }
+
+    print("test_match_on_booleans: PASS");
+}
+
+func test_match_with_wildcard() {
+    // Test match with wildcard pattern
+    let value: any = "hello";
+    let result: string = match typeof(value) {
+        "int" => "integer: " + value,
+        "string" => "string: " + value,
+        "bool" => "boolean",
+        _ => "unknown type"
+    };
+
+    if result != "string: hello" { throw "test_match_with_wildcard: string type failed"; }
+
+    let value2: any = 42;
+    let result2: string = match typeof(value2) {
+        "int" => "integer: " + value2,
+        "string" => "string: " + value2,
+        "bool" => "boolean",
+        _ => "unknown type"
+    };
+
+    if result2 != "integer: 42" { throw "test_match_with_wildcard: int type failed"; }
+
+    print("test_match_with_wildcard: PASS");
+}
+
+func test_match_multiple_patterns() {
+    // Test match with multiple patterns per branch (OR pattern)
+    let num: int = 5;
+    let result: string = match num {
+        1 | 2 | 3 => "small",
+        4 | 5 | 6 => "medium",
+        7 | 8 | 9 | 10 => "large",
+        _ => "very large"
+    };
+
+    if result != "medium" { throw "test_match_multiple_patterns: medium pattern failed"; }
+
+    let num2: int = 9;
+    let result2: string = match num2 {
+        1 | 2 | 3 => "small",
+        4 | 5 | 6 => "medium",
+        7 | 8 | 9 | 10 => "large",
+        _ => "very large"
+    };
+
+    if result2 != "large" { throw "test_match_multiple_patterns: large pattern failed"; }
+
+    print("test_match_multiple_patterns: PASS");
+}
+
+func test_nested_match() {
+    // Test nested match expressions
+    let color: string = "red";
+    let size: string = "large";
+    let result: string = match color {
+        "red" => match size {
+            "small" => "small red",
+            "medium" => "medium red",
+            "large" => "large red"
+        },
+        "blue" => match size {
+            "small" => "small blue",
+            "medium" => "medium blue",
+            "large" => "large blue"
+        },
+        _ => "other color"
+    };
+
+    if result != "large red" { throw "test_nested_match: nested red large failed"; }
+
+    let result2: string = match color {
+        "red" => match size {
+            "small" => "small red",
+            "medium" => "medium red",
+            "large" => "large red"
+        },
+        "blue" => match size {
+            "small" => "small blue",
+            "medium" => "medium blue",
+            "large" => "large blue"
+        },
+        _ => "other color"
+    };
+
+    if result2 != "large red" { throw "test_nested_match: nested result 2 failed"; }
+
+    print("test_nested_match: PASS");
+}
+
+func test_match_with_guards() {
+    // Test match with guard conditions
+    let num: int = 15;
+
+    // Simulate guards with if-else within match cases
+    let result: string = match true {
+        num > 0 && num <= 10 => "small positive",
+        num > 10 && num <= 20 => "medium positive",
+        num > 20 => "large positive",
+        _ => "non-positive"
+    };
+
+    if result != "medium positive" { throw "test_match_with_guards: medium positive failed"; }
+
+    let num2: int = 25;
+    let result2: string = match true {
+        num2 > 0 && num2 <= 10 => "small positive",
+        num2 > 10 && num2 <= 20 => "medium positive",
+        num2 > 20 => "large positive",
+        _ => "non-positive"
+    };
+
+    if result2 != "large positive" { throw "test_match_with_guards: large positive failed"; }
+
+    print("test_match_with_guards: PASS");
+}
+
+func test_match_tuple() {
+    // Test match on tuples
+    let point: [int, int] = [10, 20];
+    let result: string = match point {
+        [0, 0] => "origin",
+        [x, 0] => "on x-axis at " + x,
+        [0, y] => "on y-axis at " + y,
+        [x, y] => "point at (" + x + ", " + y + ")"
+    };
+
+    if result != "point at (10, 20)" { throw "test_match_tuple: point match failed"; }
+
+    let origin: [int, int] = [0, 0];
+    let result2: string = match origin {
+        [0, 0] => "origin",
+        [x, 0] => "on x-axis at " + x,
+        [0, y] => "on y-axis at " + y,
+        [x, y] => "point at (" + x + ", " + y + ")"
+    };
+
+    if result2 != "origin" { throw "test_match_tuple: origin match failed"; }
+
+    print("test_match_tuple: PASS");
+}
+
+func test_match_array_destructuring() {
+    // Test match with array destructuring
+    let list: [int] = [1, 2, 3];
+    let result: string = match len(list) {
+        0 => "empty",
+        1 => "single: " + list[0],
+        2 => "pair",
+        3 => "triple: " + list[0] + ", " + list[1] + ", " + list[2],
+        _ => "many"
+    };
+
+    if result != "triple: 1, 2, 3" { throw "test_match_array_destructuring: triple match failed"; }
+
+    let empty: [int] = [];
+    let result2: string = match len(empty) {
+        0 => "empty",
+        1 => "single: " + empty[0],
+        2 => "pair",
+        3 => "triple",
+        _ => "many"
+    };
+
+    if result2 != "empty" { throw "test_match_array_destructuring: empty match failed"; }
+
+    print("test_match_array_destructuring: PASS");
+}
+
+func test_match_map() {
+    // Test match on map keys/values
+    let config: {string: string} = {"mode": "debug", "level": "verbose"};
+    let result: string = match config["mode"] {
+        "debug" => "debug mode",
+        "release" => "release mode",
+        "test" => "test mode",
+        _ => "unknown mode"
+    };
+
+    if result != "debug mode" { throw "test_match_map: debug mode failed"; }
+
+    let config2: {string: string} = {"mode": "production"};
+    let result2: string = match config2["mode"] {
+        "debug" => "debug mode",
+        "release" => "release mode",
+        "test" => "test mode",
+        _ => "unknown mode"
+    };
+
+    if result2 != "unknown mode" { throw "test_match_map: unknown mode failed"; }
+
+    print("test_match_map: PASS");
+}
+
+func test_match_combined_with_let() {
+    // Test match combined with let patterns
+    let data: any = 42;
+    let num: int = 0;
+
+    // Simulate pattern binding
+    if typeof(data) == "int" {
+        num = data;
+    }
+
+    let result: string = match num {
+        0 => "zero",
+        1 => "one",
+        _ => "other: " + num
+    };
+
+    if result != "other: 42" { throw "test_match_combined_with_let: bound value match failed"; }
+
+    print("test_match_combined_with_let: PASS");
+}
+
+func test_exhaustive_match() {
+    // Test exhaustive match (all cases covered)
+    let status: string = "active";
+    let result: int = match status {
+        "pending" => 0,
+        "active" => 1,
+        "completed" => 2,
+        "failed" => 3
+    };
+
+    if result != 1 { throw "test_exhaustive_match: active status failed"; }
+
+    let status2: string = "completed";
+    let result2: int = match status2 {
+        "pending" => 0,
+        "active" => 1,
+        "completed" => 2,
+        "failed" => 3
+    };
+
+    if result2 != 2 { throw "test_exhaustive_match: completed status failed"; }
+
+    print("test_exhaustive_match: PASS");
+}
+
+func test_match_with_enums() {
+    // Test match with enum-like values
+    let shape: string = "circle";
+
+    let area: float = match shape {
+        "circle" => 3.14159 * 5.0 * 5.0,
+        "square" => 10.0 * 10.0,
+        "triangle" => 0.5 * 10.0 * 8.0,
+        _ => 0.0
+    };
+
+    if area != 78.53975 { throw "test_match_with_enums: circle area failed"; }
+
+    let shape2: string = "square";
+    let area2: float = match shape2 {
+        "circle" => 3.14159 * 5.0 * 5.0,
+        "square" => 10.0 * 10.0,
+        "triangle" => 0.5 * 10.0 * 8.0,
+        _ => 0.0
+    };
+
+    if area2 != 100.0 { throw "test_match_with_enums: square area failed"; }
+
+    print("test_match_with_enums: PASS");
+}
+
+func test_match_optional_pattern() {
+    // Test match with optional/nullable values
+    let value: any = null;
+    let result: string = match value {
+        null => "is null",
+        _ => "has value"
+    };
+
+    if result != "is null" { throw "test_match_optional_pattern: null case failed"; }
+
+    let value2: any = "hello";
+    let result2: string = match value2 {
+        null => "is null",
+        _ => "has value"
+    };
+
+    if result2 != "has value" { throw "test_match_optional_pattern: non-null case failed"; }
+
+    print("test_match_optional_pattern: PASS");
+}
+
+func test_match_expression_vs_statement() {
+    // Test match as expression vs statement
+    let x: int = 5;
+    let doubled: int = match x {
+        _ => x * 2
+    };
+
+    if doubled != 10 { throw "test_match_expression_vs_statement: expression match failed"; }
+
+    // Test match as conditional
+    var y: int = 0;
+    match x {
+        1 => y = 1,
+        2 => y = 2,
+        _ => y = x * 3
+    }
+
+    if y != 15 { throw "test_match_expression_vs_statement: statement match failed"; }
+
+    print("test_match_expression_vs_statement: PASS");
+}
+
+func test_match_constant_patterns() {
+    // Test match with constant value patterns
+    const OPTION_A: string = "a";
+    const OPTION_B: string = "b";
+    const OPTION_C: string = "c";
+
+    let choice: string = "b";
+    let result: string = match choice {
+        OPTION_A => "selected A",
+        OPTION_B => "selected B",
+        OPTION_C => "selected C",
+        _ => "invalid"
+    };
+
+    if result != "selected B" { throw "test_match_constant_patterns: constant match failed"; }
+
+    print("test_match_constant_patterns: PASS");
+}
+
+func test_match_range_patterns() {
+    // Test match with range patterns
+    let score: int = 75;
+    let grade: string = match true {
+        score >= 90 => "A",
+        score >= 80 => "B",
+        score >= 70 => "C",
+        score >= 60 => "D",
+        _ => "F"
+    };
+
+    if grade != "C" { throw "test_match_range_patterns: C grade failed"; }
+
+    let score2: int = 92;
+    let grade2: string = match true {
+        score2 >= 90 => "A",
+        score2 >= 80 => "B",
+        score2 >= 70 => "C",
+        score2 >= 60 => "D",
+        _ => "F"
+    };
+
+    if grade2 != "A" { throw "test_match_range_patterns: A grade failed"; }
+
+    print("test_match_range_patterns: PASS");
+}
+
+func test_match_complex_expressions() {
+    // Test match with complex expressions
+    let x: int = 10;
+    let y: int = 20;
+
+    let result: string = match true {
+        x < y => "x is less than y",
+        x > y => "x is greater than y",
+        x == y => "x equals y"
+    };
+
+    if result != "x is less than y" { throw "test_match_complex_expressions: less than failed"; }
+
+    let result2: string = match true {
+        x < y => "x is less than y",
+        x > y => "x is greater than y",
+        x == y => "x equals y"
+    };
+
+    if result2 != "x is less than y" { throw "test_match_complex_expressions: result 2 failed"; }
+
+    print("test_match_complex_expressions: PASS");
+}
+
+func test_match_with_type_check() {
+    // Test match combined with type checking
+    let values: [any] = [42, "hello", true, null, 3.14];
+
+    // Check first value (int)
+    let type1: string = typeof(values[0]);
+    let result1: string = match type1 {
+        "int" => "integer value",
+        "string" => "string value",
+        "bool" => "boolean value",
+        _ => "other"
+    };
+    if result1 != "integer value" { throw "test_match_with_type_check: int type failed"; }
+
+    // Check second value (string)
+    let type2: string = typeof(values[1]);
+    let result2: string = match type2 {
+        "int" => "integer value",
+        "string" => "string value",
+        "bool" => "boolean value",
+        _ => "other"
+    };
+    if result2 != "string value" { throw "test_match_with_type_check: string type failed"; }
+
+    print("test_match_with_type_check: PASS");
+}
+
+func test_match_nested_structural() {
+    // Test match with nested structural patterns
+    let data: {string: {string: int}} = {
+        "user": {"age": 25, "score": 100},
+        "config": {"level": 5}
+    };
+
+    // Simulate matching on nested structure
+    let user_age: int = data["user"]["age"];
+    let age_category: string = match true {
+        user_age < 18 => "minor",
+        user_age >= 18 && user_age < 65 => "adult",
+        _ => "senior"
+    };
+
+    if age_category != "adult" { throw "test_match_nested_structural: adult category failed"; }
+
+    print("test_match_nested_structural: PASS");
+}
+
+func test_match_with_result_processing() {
+    // Test processing match results
+    let input: int = 3;
+    let doubled: int = match input {
+        1 => 2,
+        2 => 4,
+        3 => 6,
+        4 => 8,
+        _ => 0
+    };
+
+    let result: int = doubled + 10;
+    if result != 16 { throw "test_match_with_result_processing: result processing failed"; }
+
+    print("test_match_with_result_processing: PASS");
+}
+
+func test_match_chaining() {
+    // Test chaining operations with match results
+    let status: string = "processing";
+
+    let step1: int = match status {
+        "pending" => 0,
+        "processing" => 1,
+        "done" => 2,
+        _ => -1
+    };
+
+    let step2: int = step1 + 1;
+    let final: string = match step2 {
+        1 => "Step 1: " + status,
+        2 => "Step 2",
+        3 => "Step 3",
+        _ => "Unknown"
+    };
+
+    if final != "Step 2" { throw "test_match_chaining: chained match failed"; }
+
+    print("test_match_chaining: PASS");
+}
+
+func test_match_with_default() {
+    // Test match with default/wildcard pattern
+    let value: string = "unknown_value";
+    let result: string = match value {
+        "option1" => "Option 1 selected",
+        "option2" => "Option 2 selected",
+        _ => "Default option"
+    };
+
+    if result != "Default option" { throw "test_match_with_default: default case failed"; }
+
+    let value2: string = "option1";
+    let result2: string = match value2 {
+        "option1" => "Option 1 selected",
+        "option2" => "Option 2 selected",
+        _ => "Default option"
+    };
+
+    if result2 != "Option 1 selected" { throw "test_match_with_default: specific case failed"; }
+
+    print("test_match_with_default: PASS");
+}
+
+func test_match_duplicate_handling() {
+    // Test handling duplicate matches (first wins)
+    let num: int = 5;
+    let result: string = match num {
+        1 => "one",
+        2 => "two",
+        3 => "three",
+        4 | 5 => "four or five",
+        5 => "five",
+        _ => "other"
+    };
+
+    // First matching pattern should win
+    if result != "four or five" { throw "test_match_duplicate_handling: first match failed"; }
+
+    print("test_match_duplicate_handling: PASS");
+}
+
+// ============================================================================
+// Main test runner
+// ============================================================================
+
+func main() {
+    print("═══════════════════════════════════════════════════════════");
+    print("     WClang Test Suite - Part 7: Pattern Matching");
+    print("═══════════════════════════════════════════════════════════");
+    print("");
+
+    test_basic_match();
+    test_match_all_branches();
+    test_match_on_strings();
+    test_match_on_numbers();
+    test_match_on_booleans();
+    test_match_with_wildcard();
+    test_match_multiple_patterns();
+    test_nested_match();
+    test_match_with_guards();
+    test_match_tuple();
+    test_match_array_destructuring();
+    test_match_map();
+    test_match_combined_with_let();
+    test_exhaustive_match();
+    test_match_with_enums();
+    test_match_optional_pattern();
+    test_match_expression_vs_statement();
+    test_match_constant_patterns();
+    test_match_range_patterns();
+    test_match_complex_expressions();
+    test_match_with_type_check();
+    test_match_nested_structural();
+    test_match_with_result_processing();
+    test_match_chaining();
+    test_match_with_default();
+    test_match_duplicate_handling();
+
+    print("");
+    print("═══════════════════════════════════════════════════════════");
+    print("     ALL PATTERN MATCHING TESTS PASSED ✓");
+    print("═══════════════════════════════════════════════════════════");
+}

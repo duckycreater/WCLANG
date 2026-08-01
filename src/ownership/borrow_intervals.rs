@@ -1,10 +1,25 @@
 use crate::ownership::ownership_graph::VarId;
 use std::collections::HashMap;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum BorrowKind {
     Shared,
     Mutable,
+}
+
+impl BorrowKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            BorrowKind::Shared => "shared",
+            BorrowKind::Mutable => "mutable",
+        }
+    }
+}
+
+impl std::fmt::Display for BorrowKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
 }
 
 #[derive(Debug, Clone)]

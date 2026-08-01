@@ -1,0 +1,16 @@
+[package]
+name = "wclang_core"
+version = "0.5.0"
+description = "WClang compiler core"
+authors = ["WClang Team <team@wclang.org>"]
+license = "MIT"
+wclang = ">=0.5.0"
+source = "."
+
+[dependencies]
+serde = "1.0"
+serde_json = "1.0"
+tokio = { version = "1.35", features = ["full"] }
+
+[dev-dependencies]
+criterion = "0.5"

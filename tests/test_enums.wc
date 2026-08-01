@@ -1,0 +1,242 @@
+// ===========================================
+// WClang Enum and Pattern Matching Tests
+// ===========================================
+
+// ===========================================
+// Basic Enum
+// ===========================================
+func test_basic_enum() {
+    enum Direction {
+        North,
+        South,
+        East,
+        West
+    }
+
+    let d1 = Direction::North;
+    let d2 = Direction::South;
+
+    // Match on enum
+    func to_string(d: Direction) -> string {
+        match d {
+            Direction::North => { return "North"; },
+            Direction::South => { return "South"; },
+            Direction::East => { return "East"; },
+            Direction::West => { return "West"; }
+        }
+    }
+
+    if to_string(d1) != "North" { throw "enum North failed"; }
+    if to_string(d2) != "South" { throw "enum South failed"; }
+}
+
+// ===========================================
+// Enum with Data
+// ===========================================
+func test_enum_with_data() {
+    enum Shape {
+        Circle(float),
+        Rectangle(float, float),
+        Triangle(float, float)
+    }
+
+    func area(s: Shape) -> float {
+        match s {
+            Shape::Circle(r) => { return 3.14159 * r * r; },
+            Shape::Rectangle(w, h) => { return w * h; },
+            Shape::Triangle(b, h) => { return 0.5 * b * h; }
+        }
+    }
+
+    let c = Shape::Circle(5.0);
+    let r = Shape::Rectangle(4.0, 6.0);
+    let t = Shape::Triangle(3.0, 4.0);
+
+    if area(c) < 78.0 { throw "circle area failed"; }
+    if area(r) != 24.0 { throw "rectangle area failed"; }
+    if area(t) != 6.0 { throw "triangle area failed"; }
+}
+
+// ===========================================
+// Enum with Record Syntax
+// ===========================================
+func test_enum_record_syntax() {
+    enum Point {
+        Origin,
+        Coord(int, int),
+        Named(string)
+    }
+
+    func describe(p: Point) -> string {
+        match p {
+            Point::Origin => { return "Origin"; },
+            Point::Coord(x, y) => { return "Point(" + to_string(x) + "," + to_string(y) + ")"; },
+            Point::Named(n) => { return "Named: " + n; }
+        }
+    }
+
+    if describe(Point::Origin) != "Origin" { throw "Origin failed"; }
+    if describe(Point::Coord(3, 4)) != "Point(3,4)" { throw "Coord failed"; }
+    if describe(Point::Named("Home")) != "Named: Home" { throw "Named failed"; }
+}
+
+// ===========================================
+// Generic Enum
+// ===========================================
+func test_generic_enum() {
+    enum Option<T> {
+        Some(T),
+        None
+    }
+
+    func unwrap<T>(opt: Option<T>) -> T {
+        match opt {
+            Option::Some(v) => { return v; },
+            Option::None => { throw "unwrap None"; return v; }
+        }
+    }
+
+    func is_some<T>(opt: Option<T>) -> bool {
+        match opt {
+            Option::Some(_) => { return true; },
+            Option::None => { return false; }
+        }
+    }
+
+    let some_int = Option::Some(42);
+    let no_int: Option<int> = Option::None;
+    let some_str = Option::Some("hello");
+
+    if !is_some(some_int) { throw "Some check failed"; }
+    if is_some(no_int) { throw "None check failed"; }
+    if is_some(some_str) { throw "Some str check failed"; }
+}
+
+// ===========================================
+// Result Enum
+// ===========================================
+func test_result_enum() {
+    enum Result<T, E> {
+        Ok(T),
+        Err(E)
+    }
+
+    func divide_safe(a: int, b: int) -> Result<int, string> {
+        if b == 0 {
+            return Result::Err("Division by zero");
+        }
+        return Result::Ok(a / b);
+    }
+
+    func is_ok<T, E>(r: Result<T, E>) -> bool {
+        match r {
+            Result::Ok(_) => { return true; },
+            Result::Err(_) => { return false; }
+        }
+    }
+
+    let ok_result = divide_safe(10, 2);
+    let err_result = divide_safe(10, 0);
+
+    if !is_ok(ok_result) { throw "ok result check failed"; }
+    if is_ok(err_result) { throw "err result check failed"; }
+}
+
+// ===========================================
+// Pattern Match with Wildcard
+// ===========================================
+func test_match_wildcard() {
+    enum Status {
+        Pending,
+        Running,
+        Done,
+        Failed(int)
+    }
+
+    func describe(s: Status) -> string {
+        match s {
+            Status::Pending => { return "Pending"; },
+            Status::Running => { return "Running"; },
+            Status::Done => { return "Done"; },
+            _ => { return "Unknown"; }
+        }
+    }
+
+    if describe(Status::Pending) != "Pending" { throw "Pending match failed"; }
+    if describe(Status::Done) != "Done" { throw "Done match failed"; }
+}
+
+// ===========================================
+// Nested Pattern Match
+// ===========================================
+func test_nested_pattern_match() {
+    enum Tree<T> {
+        Leaf(T),
+        Node(left: Tree<T>, right: Tree<T>)
+    }
+
+    func sum(tree: Tree<int>) -> int {
+        match tree {
+            Tree::Leaf(v) => { return v; },
+            Tree::Node(l, r) => { return sum(l) + sum(r); }
+        }
+    }
+
+    let tree = Tree::Node(
+        Tree::Node(Tree::Leaf(1), Tree::Leaf(2)),
+        Tree::Node(Tree::Leaf(3), Tree::Leaf(4))
+    );
+
+    if sum(tree) != 10 { throw "tree sum failed"; }
+}
+
+// ===========================================
+// Match with Guards
+// ===========================================
+func test_match_with_guards() {
+    func classify(n: int) -> string {
+        match n {
+            _ if n > 0 && n < 10 => { return "small"; },
+            _ if n >= 10 && n < 100 => { return "medium"; },
+            _ => { return "large"; }
+        }
+    }
+
+    if classify(5) != "small" { throw "classify small failed"; }
+    if classify(50) != "medium" { throw "classify medium failed"; }
+    if classify(500) != "large" { throw "classify large failed"; }
+}
+
+// ===========================================
+// Main
+// ===========================================
+func main() {
+    print("=== Testing Enum & Pattern Matching ===");
+
+    test_basic_enum();
+    print("PASS: basic enum");
+
+    test_enum_with_data();
+    print("PASS: enum with data");
+
+    test_enum_record_syntax();
+    print("PASS: enum record syntax");
+
+    test_generic_enum();
+    print("PASS: generic enum");
+
+    test_result_enum();
+    print("PASS: Result enum");
+
+    test_match_wildcard();
+    print("PASS: match wildcard");
+
+    test_nested_pattern_match();
+    print("PASS: nested pattern match");
+
+    test_match_with_guards();
+    print("PASS: match with guards");
+
+    print("");
+    print("ALL ENUM & PATTERN MATCHING TESTS PASSED!");
+}

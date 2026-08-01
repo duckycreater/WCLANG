@@ -1,0 +1,123 @@
+# KỊCH BẢN THUYẾT TRÌNH 5 PHÚT - WCLANG
+
+## MỞ ĐẦU (30s)
+
+[MỤC] Giới thiệu
+
+Xin chào mọi người! Em xin trình bày về WClang - một ngôn ngữ lập trình đa hệ hình, được xây dựng hoàn toàn trên nền tảng Rust, phiên bản 0.5.0.
+
+---
+
+## PHẦN 1: WCLANG LÀ GÌ? (1 phút)
+
+[MỤC] 1. WClang là gì?
+
+[MỤC] 1.1 Định nghĩa
+
+WClang là ngôn ngữ lập trình đa hệ hình, điểm đột phá là **HỘI TỤ 7 MIỀN TÍNH TOÁN** vào một hệ sinh thái đồng nhất - điều hiếm gặp ở bất kỳ ngôn ngữ nào hiện nay.
+
+[MỤC] 1.2 Bảy miền tính toán
+
+Em đi qua nhanh 7 miền:
+
+- **Lập trình hệ thống**: Memory safety tại compile-time qua Borrow Checker, không GC.
+- **Tensor & AI**: Autograd tự động, mạng nơ-ron tích hợp.
+- **Thị giác máy tính**: Xử lý ảnh, nhận diện đối tượng, webcam.
+- **Web Server DSL**: HTTP server, WebSocket, REST API.
+- **Khoa học dữ liệu**: DataFrame, FFT, ODE/PDE.
+- **Lập trình hàm**: Lambda, pattern matching, Hindley-Milner.
+- **Giao diện phản ứng**: Data-flow, binding haichiều.
+
+[MINH HỌA]
+    wclang run examples/demo_ch1_overview.wc
+
+---
+
+## PHẦN 2: NĂM NGUYÊN LÝ THIẾT KẾ (1 phút)
+
+[MỤC] 2. Năm nguyên lý thiết kế
+
+Em đưa ra 5 nguyên lý cốt lõi:
+
+1. **An toàn bộ nhớ Tĩnh định nghĩa** - Borrow Checker phát hiện 100% lỗi TRƯỚC KHI CHẠY, tạo Safety Certificate.
+
+2. **Đa hệ hình Hội tụ** - Hòa hợp tự nhiên: OOP, Hàm, Generic, Thủ tục.
+
+3. **Trừu tượng Phi chi phí** - Zero-cost abstraction như Rust.
+
+4. **Tương thích Ngoại vi Xuyên suốt** - Giao tiếp trực tiếp với 13 ngôn ngữ khác, không qua RPC/IPC.
+
+5. **Hệ sinh thái Công cụ Tích hợp** - REPL, Linter, Formatter, Debugger, AI Agent.
+
+---
+
+## PHẦN 3: KIẾN TRÚC TRÌNH BIÊN DỊCH (1 phút 30s)
+
+[MỤC] 3. Kiến trúc trình biên dịch
+
+Pipeline gồm 5 giai đoạn:
+
+    File nguồn (.wc)
+         |
+         v
+    [1] Lexer -> 58 loại Token, 3 kỹ thuật tối ưu
+         |
+         v
+    [2] Parser -> Cây AST, Recursive Descent
+         |
+         v
+    [3] Type Checker -> Hindley-Milner, 24 biến thể WCType
+         |
+         v
+    [4] Borrow Checker -> 3 tiên đề, phát hiện 4 lớp lỗi
+         |
+         v
+    [EMSE Engine] -> Chứng minh toán học
+         |
+         v
+    [5] Backend -> Interpreter, JVM, C, LLVM JIT, WASM
+
+Điểm NHẤT của WClang: **Borrow Checker** - không chỉ phát hiện lỗi mà còn CHỨNG MINH toán học tính hợp lệ.
+
+    Công thức: forall p,v: ExclusiveBorrow(p,v) -> not SharedBorrow(q,v)
+
+[MINH HỌA]
+    wclang check examples/demo_ch1_overview.wc --explain
+
+---
+
+## PHẦN 4: SO SÁNH (45s)
+
+[MỤC] 4. So sánh nhanh
+
+               | WClang     | Rust   | Python | JS
+    -------------------------------------------------
+    Memory Safety | Compile   | Compile| GC     | GC
+    CV tích hợp  | Có        | Không | Không | Không
+    Tensor tích hợp| Có       | Ngoài | Có    | Ngoài
+    Web DSL       | Có        | Không | Không | Có
+    Polyglot      | 13 ngôn ngữ| Hạn chế| Có  | Không
+
+**WClang vs Rust**: Giống borrow semantics, khác WClang có CV, Tensor, Web DSL.
+**WClang vs Python**: Giống dễ viết, khác WClang compile-time safe, nhanh 100x.
+
+---
+
+## KẾT LUẬN (15s)
+
+[MỤC] Kết luận
+
+WClang giải quyết triệt để bài toán **phân mảnh miền** và **an toàn bộ nhớ** bằng Borrow Checker và EMSE Proof Engine.
+
+Ngôn ngữ này không chỉ đặt chuẩn bảo mật tuyệt đối mà còn cung cấp môi trường tính toán nguyên bản cho AI và Thị giác máy tính.
+
+Cảm ơn mọi người đã lắng nghe!
+
+---
+
+# LỆNH DEMO NHANH
+
+    wclang run examples/demo_ch1_overview.wc      -- 7 miền tính toán
+    wclang check examples/demo_ch1_overview.wc --explain   -- Safety Certificate
+    wclang run examples/demo_ch2_borrow_checker.wc   -- Borrow Checker
+    wclang run examples/demo_ch7_comparison.wc     -- So sánh

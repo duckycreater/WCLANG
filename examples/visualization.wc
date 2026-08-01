@@ -1,0 +1,560 @@
+// ===========================================
+// WClang Data Visualization Example
+// Demonstrates: Chart generation, plotting, visual output
+// ===========================================
+
+// Simple chart types
+let CHART_BAR = 0;
+let CHART_LINE = 1;
+let CHART_PIE = 2;
+let CHART_SCATTER = 3;
+
+// Color palette
+class ColorPalette {
+    let colors: [[int]];
+
+    init() {
+        self.colors = [
+            [255, 99, 71],    // Tomato
+            [65, 105, 225],   // Royal Blue
+            [50, 205, 50],    // Lime Green
+            [255, 215, 0],    // Gold
+            [138, 43, 226],   // Blue Violet
+            [255, 127, 80],   // Coral
+            [64, 224, 208],   // Turquoise
+            [255, 105, 180],  // Hot Pink
+            [0, 191, 255],    // Deep Sky Blue
+            [220, 20, 60]     // Crimson
+        ];
+    }
+
+    func get_color(self, index: int) -> [int] {
+        return self.colors[index % len(self.colors)];
+    }
+
+    func get_color_hex(self, index: int) -> string {
+        let rgb = self.get_color(index);
+        return "#" + to_hex(rgb[0]) + to_hex(rgb[1]) + to_hex(rgb[2]);
+    }
+}
+
+func to_hex(value: int) -> string {
+    let hex = "0123456789ABCDEF";
+    let high = hex[value / 16];
+    let low = hex[value % 16];
+    return high + low;
+}
+
+// Data point
+class DataPoint {
+    let label: string;
+    let value: float;
+    let color: string;
+
+    init(l: string, v: float) {
+        self.label = l;
+        self.value = v;
+        self.color = "#000000";
+    }
+}
+
+// Chart base class
+class Chart {
+    let title: string;
+    let width: int;
+    let height: int;
+    let data: [DataPoint];
+    let palette: ColorPalette;
+
+    init(t: string, w: int, h: int) {
+        self.title = t;
+        self.width = w;
+        self.height = h;
+        self.data = [];
+        self.palette = ColorPalette();
+    }
+
+    func add_data(self, label: string, value: float) {
+        let point = DataPoint(label, value);
+        push(self.data, point);
+    }
+
+    func render(self) -> string {
+        return "Chart: " + self.title;
+    }
+}
+
+// Bar Chart
+class BarChart {
+    inherit Chart;
+
+    init(t: string, w: int, h: int) {
+        self.title = t;
+        self.width = w;
+        self.height = h;
+        self.data = [];
+        self.palette = ColorPalette();
+    }
+
+    func render(self) -> string {
+        let output = "";
+        output = output + "=== " + self.title + " (Bar Chart) ===\n";
+        output = output + "Size: " + to_string(self.width) + "x" + to_string(self.height) + "\n";
+        output = output + "\n";
+
+        let max_value = 0.0;
+        for point in self.data {
+            if point.value > max_value {
+                max_value = point.value;
+            }
+        }
+
+        if max_value == 0.0 { max_value = 1.0; }
+
+        let chart_width = 50;
+
+        for i in 0..len(self.data) {
+            let point = self.data[i];
+            let color = self.palette.get_color_hex(i);
+            point.color = color;
+
+            let bar_length = to_int((point.value / max_value) * to_float(chart_width));
+            let bar = "";
+
+            for j in 0..bar_length {
+                bar = bar + "█";
+            }
+
+            let padding = 15;
+            let label = point.label;
+            while len(label) < padding {
+                label = label + " ";
+            }
+
+            output = output + label + " " + bar + " " +
+                     to_string(point.value) + "\n";
+        }
+
+        return output;
+    }
+
+    func to_svg(self) -> string {
+        let svg = "<svg width=\"" + to_string(self.width) +
+                  "\" height=\"" + to_string(self.height) +
+                  "\" xmlns=\"http://www.w3.org/2000/svg\">";
+        svg = svg + "<title>" + self.title + "</title>";
+
+        let chart_height = self.height - 60;
+        let bar_width = self.width / len(self.data) - 10;
+        let max_value = 0.0;
+
+        for point in self.data {
+            if point.value > max_value {
+                max_value = point.value;
+            }
+        }
+
+        if max_value == 0.0 { max_value = 1.0; }
+
+        for i in 0..len(self.data) {
+            let point = self.data[i];
+            let bar_height = (point.value / max_value) * to_float(chart_height);
+            let x = 5 + i * (bar_width + 10);
+            let y = chart_height - to_int(bar_height);
+
+            let color = self.palette.get_color_hex(i);
+
+            svg = svg + "<rect x=\"" + to_string(x) + "\" y=\"" + to_string(y) +
+                      "\" width=\"" + to_string(bar_width) + "\" height=\"" +
+                      to_string(to_int(bar_height)) +
+                      "\" fill=\"" + color + "\" />";
+        }
+
+        svg = svg + "</svg>";
+        return svg;
+    }
+}
+
+// Line Chart
+class LineChart {
+    inherit Chart;
+    let y_min: float;
+    let y_max: float;
+
+    init(t: string, w: int, h: int) {
+        self.title = t;
+        self.width = w;
+        self.height = h;
+        self.data = [];
+        self.palette = ColorPalette();
+        self.y_min = 0.0;
+        self.y_max = 100.0;
+    }
+
+    func set_y_range(self, min_val: float, max_val: float) {
+        self.y_min = min_val;
+        self.y_max = max_val;
+    }
+
+    func render(self) -> string {
+        let output = "";
+        output = output + "=== " + self.title + " (Line Chart) ===\n";
+        output = output + "\n";
+
+        let chart_width = 60;
+        let chart_height = 20;
+        let range = self.y_max - self.y_min;
+        if range == 0.0 { range = 1.0; }
+
+        // Create grid
+        let grid = [];
+        for y in 0..chart_height {
+            let row = [];
+            for x in 0..chart_width {
+                push(row, " ");
+            }
+            push(grid, row);
+        }
+
+        // Plot points and connect with lines
+        if len(self.data) > 0 {
+            let prev_x = 0;
+            let prev_y = chart_height - 1;
+
+            for i in 0..len(self.data) {
+                let point = self.data[i];
+                let x = to_int(to_float(i) / to_float(len(self.data) - 1) *
+                              to_float(chart_width - 1));
+                let normalized = (point.value - self.y_min) / range;
+                let y = chart_height - 1 - to_int(normalized * to_float(chart_height - 1));
+
+                // Draw line from previous point
+                if i > 0 {
+                    let dx = x - prev_x;
+                    let dy = y - prev_y;
+                    let steps = math_max(math_abs(dx), math_abs(dy));
+
+                    for j in 0..steps {
+                        let t = to_float(j) / to_float(steps);
+                        let lx = prev_x + to_int(to_float(dx) * t);
+                        let ly = prev_y + to_int(to_float(dy) * t);
+                        if ly >= 0 and ly < chart_height and lx >= 0 and lx < chart_width {
+                            grid[ly][lx] = "·";
+                        }
+                    }
+                }
+
+                // Draw point
+                if y >= 0 and y < chart_height {
+                    grid[y][x] = "●";
+                }
+
+                prev_x = x;
+                prev_y = y;
+            }
+        }
+
+        // Print chart
+        for y in 0..chart_height {
+            let row_str = "";
+            for x in 0..chart_width {
+                row_str = row_str + grid[y][x];
+            }
+
+            let value = self.y_max - (self.y_max - self.y_min) * to_float(y) / to_float(chart_height);
+            let label = to_string(value);
+            while len(label) < 10 {
+                label = " " + label;
+            }
+
+            output = output + label + " |" + row_str + "|\n";
+        }
+
+        // X-axis labels
+        let x_labels = "";
+        for i in 0..len(self.data) {
+            let label = self.data[i].label;
+            let padding = chart_width / len(self.data);
+            let pos = i * padding;
+            let short_label = substring(label, 0, 3);
+            x_labels = x_labels + "          " + short_label;
+        }
+        output = output + "             +" + x_labels + "\n";
+
+        return output;
+    }
+}
+
+// Pie Chart
+class PieChart {
+    inherit Chart;
+
+    init(t: string, w: int, h: int) {
+        self.title = t;
+        self.width = w;
+        self.height = h;
+        self.data = [];
+        self.palette = ColorPalette();
+    }
+
+    func render(self) -> string {
+        let output = "";
+        output = output + "=== " + self.title + " (Pie Chart) ===\n";
+        output = output + "\n";
+
+        let total = 0.0;
+        for point in self.data {
+            total = total + point.value;
+        }
+
+        if total == 0.0 { total = 1.0; }
+
+        // ASCII pie representation
+        let segments = ["   ", "   ", "   ", "   "];
+        let legend = "";
+
+        for i in 0..len(self.data) {
+            let point = self.data[i];
+            let pct = (point.value / total) * 100.0;
+            let color = self.palette.get_color_hex(i);
+
+            legend = legend + color + " " + point.label + ": " +
+                    to_string(pct) + "%\n";
+        }
+
+        output = output + "    ╭──────────────╮\n";
+        output = output + "   ╱                ╲\n";
+        output = output + "  │     PIE        │\n";
+        output = output + "   ╲                ╱\n";
+        output = output + "    ╰──────────────╯\n";
+        output = output + "\nLegend:\n";
+        output = output + legend;
+
+        return output;
+    }
+
+    func to_svg(self) -> string {
+        let svg = "<svg width=\"" + to_string(self.width) +
+                  "\" height=\"" + to_string(self.height) +
+                  "\" xmlns=\"http://www.w3.org/2000/svg\">";
+        svg = svg + "<title>" + self.title + "</title>";
+
+        let cx = self.width / 2;
+        let cy = self.height / 2;
+        let radius = math_min(cx, cy) - 10;
+
+        let total = 0.0;
+        for point in self.data {
+            total = total + point.value;
+        }
+
+        if total == 0.0 { total = 1.0; }
+
+        let current_angle = 0.0;
+
+        for i in 0..len(self.data) {
+            let point = self.data[i];
+            let pct = point.value / total;
+            let angle = pct * 360.0;
+
+            let start_angle = current_angle;
+            let end_angle = current_angle + angle;
+
+            let x1 = cx + radius * math_cos(start_angle * math_pi() / 180.0);
+            let y1 = cy + radius * math_sin(start_angle * math_pi() / 180.0);
+            let x2 = cx + radius * math_cos(end_angle * math_pi() / 180.0);
+            let y2 = cy + radius * math_sin(end_angle * math_pi() / 180.0);
+
+            let large_arc = if pct > 0.5 then 1 else 0;
+
+            let color = self.palette.get_color_hex(i);
+
+            let path = "<path d=\"M " + to_string(cx) + "," + to_string(cy) +
+                      " L " + to_string(x1) + "," + to_string(y1) +
+                      " A " + to_string(radius) + "," + to_string(radius) +
+                      " 0 " + to_string(large_arc) + ",1 " +
+                      to_string(x2) + "," + to_string(y2) + " Z\" fill=\"" +
+                      color + "\" />";
+
+            svg = svg + path;
+
+            current_angle = current_angle + angle;
+        }
+
+        svg = svg + "</svg>";
+        return svg;
+    }
+}
+
+// Histogram
+class Histogram {
+    let title: string;
+    let bins: [int];
+    let bin_labels: [string];
+    let mut bin_count: int;
+
+    init(t: string, num_bins: int) {
+        self.title = t;
+        self.bin_count = num_bins;
+        self.bins = [];
+        self.bin_labels = [];
+
+        for i in 0..num_bins {
+            push(self.bins, 0);
+        }
+    }
+
+    func add_data(self, value: float, min_val: float, max_val: float) {
+        let range = max_val - min_val;
+        if range == 0.0 { range = 1.0; }
+
+        let bin_index = to_int((value - min_val) / range * to_float(self.bin_count));
+        if bin_index >= self.bin_count { bin_index = self.bin_count - 1; }
+        if bin_index < 0 { bin_index = 0; }
+
+        self.bins[bin_index] = self.bins[bin_index] + 1;
+    }
+
+    func render(self) -> string {
+        let output = "";
+        output = output + "=== " + self.title + " (Histogram) ===\n";
+        output = output + "\n";
+
+        let max_count = math_max(self.bins);
+        if max_count == 0 { max_count = 1; }
+
+        let chart_height = 15;
+
+        for i in 0..len(self.bins) {
+            let bar_length = to_int(to_float(self.bins[i]) / to_float(max_count) *
+                                    to_float(chart_height));
+            let bar = "";
+
+            for j in 0..bar_length {
+                bar = bar + "█";
+            }
+
+            let label = "Bin " + to_string(i);
+            while len(label) < 10 {
+                label = label + " ";
+            }
+
+            output = output + label + " │" + bar + " " +
+                     to_string(self.bins[i]) + "\n";
+        }
+
+        return output;
+    }
+}
+
+func main() {
+    print("=== WClang Data Visualization Demo ===");
+    print("");
+
+    // Bar Chart: Monthly Sales
+    print("--- Bar Chart: Monthly Sales ---");
+    let bar_chart = BarChart("Monthly Sales", 600, 400);
+
+    bar_chart.add_data("Jan", 1250.0);
+    bar_chart.add_data("Feb", 1890.0);
+    bar_chart.add_data("Mar", 2100.0);
+    bar_chart.add_data("Apr", 1750.0);
+    bar_chart.add_data("May", 2300.0);
+    bar_chart.add_data("Jun", 2800.0);
+
+    print(bar_chart.render());
+    print("");
+
+    // Line Chart: Stock Prices
+    print("--- Line Chart: Stock Prices ---");
+    let line_chart = LineChart("Stock Price Trend", 800, 400);
+    line_chart.set_y_range(0.0, 200.0);
+
+    line_chart.add_data("Mon", 100.0);
+    line_chart.add_data("Tue", 105.0);
+    line_chart.add_data("Wed", 98.0);
+    line_chart.add_data("Thu", 112.0);
+    line_chart.add_data("Fri", 125.0);
+    line_chart.add_data("Sat", 118.0);
+    line_chart.add_data("Sun", 130.0);
+
+    print(line_chart.render());
+    print("");
+
+    // Pie Chart: Market Share
+    print("--- Pie Chart: Market Share ---");
+    let pie_chart = PieChart("Market Share", 500, 400);
+
+    pie_chart.add_data("Product A", 35.0);
+    pie_chart.add_data("Product B", 25.0);
+    pie_chart.add_data("Product C", 20.0);
+    pie_chart.add_data("Product D", 15.0);
+    pie_chart.add_data("Others", 5.0);
+
+    print(pie_chart.render());
+    print("");
+
+    // Histogram: Distribution
+    print("--- Histogram: Value Distribution ---");
+    let histogram = Histogram("Value Distribution", 10);
+
+    // Generate sample data
+    let sample_data = [
+        12.5, 15.3, 18.7, 22.1, 25.4, 28.9, 31.2, 34.5, 37.8, 40.1,
+        43.3, 46.7, 49.2, 52.5, 55.8, 58.1, 61.4, 64.7, 67.9, 71.2,
+        18.5, 22.8, 27.1, 31.4, 35.7, 39.9, 44.2, 48.5, 52.8, 57.1,
+        23.4, 28.7, 33.9, 38.2, 42.5, 46.8, 51.1, 55.4, 59.7, 64.0
+    ];
+
+    for value in sample_data {
+        histogram.add_data(value, 0.0, 100.0);
+    }
+
+    print(histogram.render());
+    print("");
+
+    // SVG Export Demo
+    print("--- SVG Export Demo ---");
+
+    let svg_content = bar_chart.to_svg();
+    print("Generated SVG bar chart (" + to_string(len(svg_content)) + " bytes)");
+    print("First 200 characters:");
+    print(substring(svg_content, 0, 200));
+    print("");
+
+    let pie_svg = pie_chart.to_svg();
+    print("Generated SVG pie chart (" + to_string(len(pie_svg)) + " bytes)");
+    print("First 200 characters:");
+    print(substring(pie_svg, 0, 200));
+    print("");
+
+    // Multi-series visualization
+    print("--- Multi-Series Line Chart ---");
+    let multi_chart = LineChart("Product Comparison", 800, 400);
+    multi_chart.set_y_range(0.0, 100.0);
+
+    // Simulate multiple series (we only have single series in basic implementation)
+    multi_chart.add_data("Q1", 45.0);
+    multi_chart.add_data("Q2", 52.0);
+    multi_chart.add_data("Q3", 48.0);
+    multi_chart.add_data("Q4", 65.0);
+
+    print(multi_chart.render());
+    print("");
+
+    // Dashboard summary
+    print("=== Dashboard Summary ===");
+    print("");
+    print("Charts Generated:");
+    print("  1. Bar Chart - Monthly Sales");
+    print("  2. Line Chart - Stock Prices");
+    print("  3. Pie Chart - Market Share");
+    print("  4. Histogram - Value Distribution");
+    print("");
+    print("SVG Exports Available:");
+    print("  - bar_chart.svg");
+    print("  - pie_chart.svg");
+    print("");
+
+    print("=== Data Visualization Demo Complete ===");
+}

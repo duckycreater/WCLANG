@@ -1,0 +1,137 @@
+// ============================================================
+// WCLANG - CHUONG 3: TINH NANG NOI BAT
+// Phan: 3.4 - Async Runtime (Xu ly bat dong bo)
+// ============================================================
+//
+// Async Runtime xay dung tren Tokio.
+// Cung runtime duoc dung trong Discord, AWS, Cloudflare.
+//
+// Async/Await:
+//   async fn fetch(url) -> String {
+//       let resp = await http_get(url);
+//       return resp.body;
+//   }
+//
+// Task Spawning:
+//   let task = spawn(fetch("https://..."));
+//   let data = task.await;
+//
+// Channels (kenh giao tiep):
+//   let (tx, rx) = channel();
+//   tx.send(value);   // Gui
+//   rx.recv();       // Nhan
+//
+// Borrow Checker kiem tra AsyncBorrowEscape:
+//   Dam bao borrow khong bi "thoat" ra khoi task.
+//   Vi du: borrow escape khi owner da drop.
+//
+// Tokio runtime:
+//   - Multi-threaded, work-stealing scheduler
+//   - Non-blocking I/O
+//   - Timer wheel cho delays
+//
+// ============================================================
+
+func main() {
+    print("========================================");
+    print("    CHUONG 3: ASYNC RUNTIME           ");
+    print("========================================");
+    print("");
+
+    print("Async Runtime xay dung tren Tokio.");
+    print("Cung runtime nhu Discord, AWS, Cloudflare.");
+    print("");
+
+    print("--- [1] Async/Await Syntax ---");
+    print("");
+    print("  async func fetch(url: string) -> string {");
+    print("      let response = await http_get(url);");
+    print("      return response.body;");
+    print("  }");
+    print("");
+    print("  Tu khoa 'async' danh dau ham bat dong bo.");
+    print("  Tu khoa 'await' cho phep doi ket qua.");
+    print("");
+
+    print("--- [2] Task Spawning ---");
+    print("");
+    print("  let task = spawn(fetch(\"https://api.example.com\"));");
+    print("  // Tao mot task moi, chay bat dong bo");
+    print("  let data = task.await;");
+    print("  // Cho task hoan thanh, lay ket qua");
+    print("");
+    print("  spawn() tao task moi ma khong block thread hien tai.");
+    print("");
+
+    print("--- [3] Channels (Kenh giao tiep) ---");
+    print("");
+    print("  let (tx, rx) = channel();");
+    print("  // tx: transmitter (gui), rx: receiver (nhan)");
+    print("");
+    print("  tx.send(value);   // Gui gia tri qua kenh");
+    print("  let received = rx.recv();  // Nhan gia tri");
+    print("");
+    print("  Su dung khi can giao tiep giua cac task.");
+    print("");
+
+    print("--- [4] AsyncBorrowEscape Check ---");
+    print("");
+    print("  Borrow Checker kiem tra rang borrow khong bi");
+    print("  'thoat' ra khoi task khi owner da drop.");
+    print("");
+    print("  Ví du LOI:");
+    print("  async func demo() {");
+    print("      let data = vec![1, 2, 3];  // owner");
+    print("      let borrowed = &data;           // borrow");
+    print("      spawn(|| {");
+    print("          print(borrowed);           // LOI!");
+    print("          // borrowed thoat khoi owner (data)");
+    print("      }).await;");
+    print("  }");
+    print("");
+    print("  [OK] WClang phat hien loi nay tai compile-time!");
+    print("");
+
+    print("--- [5] Tokio Runtime ---");
+    print("");
+    print("  Tokio la async runtime pho bien nhat cua Rust.");
+    print("  Duoc su dung boi:");
+    print("  + Discord: xu ly hang trieu concurrent connections");
+    print("  + AWS: cac dich vu cloud");
+    print("  + Cloudflare: Workers, CDN");
+    print("");
+    print("  Dac diem:");
+    print("  + Multi-threaded: nhieu thread chay song song");
+    print("  + Work-stealing: phan bo cong viec hieu qua");
+    print("  + Non-blocking I/O: khong block khi cho I/O");
+    print("  + Timer wheel: quan ly timeout hieu qua");
+    print("");
+
+    print("--- [6] Cac tinh nang Async ---");
+    print("");
+    print("  + async/await: cú phap cho async functions");
+    print("  + spawn: tao task moi");
+    print("  + join: cho nhieu task cung luc");
+    print("  + select: cho phep chon task hoan thanh truoc");
+    print("  + channel: giao tiep giua cac task");
+    print("  + Mutex, RwLock: dong bo hoa");
+    print("  + timeout: dat gioi han thoi gian");
+    print("  + interval: thuc thi dinh ky");
+    print("");
+
+    print("--- [7] So sanh voi threading ---");
+    print("");
+    print("  +------------------+------------------------+");
+    print("  | Threading        | Async/Await              |");
+    print("  +------------------+------------------------+");
+    print("  | 1 thread / task | Nhieu task / thread      |");
+    print("  | Chan chon       | Non-blocking             |");
+    print("  | Ton nhieu RAM   | It RAM hon (stack nho)  |");
+    print("  | Phu hop CPU-bound| Phu hop I/O-bound      |");
+    print("  +------------------+------------------------+");
+    print("");
+
+    print("========================================");
+    print("         ASYNC RUNTIME - HOAN TAT           ");
+    print("========================================");
+}

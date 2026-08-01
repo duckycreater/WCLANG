@@ -1,26 +1,11 @@
-use std::ffi::{CStr};
+// WCLANG FFI - C Header Generation
+// AOT compilation removed (requires LLVM/inkwell)
+
+use std::ffi::CStr;
 use std::os::raw::c_char;
 use serde_json::from_str;
-use crate::backend::ast_nodes::{Program, TopLevelDecl};
-use crate::backend::aot::Aot;
+use crate::backend::ast_nodes::{Program, TopLevelDecl, WCType};
 use std::ffi::CString;
-
-#[no_mangle]
-pub extern "C" fn wc_aot_write_object_from_json(json: *const c_char, module_name: *const c_char, out_path: *const c_char) -> i32 {
-    if json.is_null() || module_name.is_null() || out_path.is_null() { return -1; }
-    let j = unsafe { CStr::from_ptr(json) };
-    let m = unsafe { CStr::from_ptr(module_name) };
-    let o = unsafe { CStr::from_ptr(out_path) };
-    let js = j.to_str().unwrap_or("");
-    let ms = m.to_str().unwrap_or("");
-    let os = o.to_str().unwrap_or("");
-
-    let prog: Program = match from_str(js) { Ok(p) => p, Err(_) => return -2 };
-    let decls: Vec<TopLevelDecl> = match prog { Program::Program(d) => d };
-
-    Aot::write_object(&decls, ms, os);
-    0
-}
 
 #[no_mangle]
 pub extern "C" fn wc_emit_c_header_from_json(json: *const c_char) -> *mut c_char {

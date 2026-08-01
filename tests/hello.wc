@@ -1,6 +1,0 @@
-func main() {
-    let message = "Hello, World!";
-    let wclang = " Powered by WClang AST Interpreter 🔥";
-    
-    print(message + wclang);
-}

@@ -1,0 +1,9 @@
+// test_error.wc
+// File for auto-fix demo
+// Run: wclang run examples/test_error.wc
+// Fix: wclang fix examples/test_error.wc
+
+func main() {
+    let x = 10;
+    print("Test file: x = " + to_string(x));
+}

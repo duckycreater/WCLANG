@@ -1,0 +1,53 @@
+// WCLANG DATAFRAME ENGINE: TELEMETRY PROCESSING BENCHMARK
+// TARGET: IN-MEMORY DATA PIPELINE & BULK OPERATIONS
+
+func main() -> int {
+    // 1. Raw Telemetry Data Stream Simulation
+    let raw_stream = [
+        {"node_id": "ND_01", "cpu_load": 85.5, "latency_ms": 12, "status": "WARN"},
+        {"node_id": "ND_02", "cpu_load": 92.0, "latency_ms": 25, "status": "CRIT"},
+        {"node_id": "ND_03", "cpu_load": 45.2, "latency_ms": 8,  "status": "OK"},
+        {"node_id": "ND_04", "cpu_load": 15.0, "latency_ms": 2,  "status": "OK"},
+        {"node_id": "ND_05", "cpu_load": 95.8, "latency_ms": 40, "status": "CRIT"}
+    ];
+
+    print("--- [SYS_LOG] Stream acquired. Target: 5 nodes. Analyzing DF Ops ---");
+    print(df_head(raw_stream, 2));
+
+    // 2. High Priority Alert Filter (O(N) Scans)
+    print("\n[DF_OP] Applying filter: cpu_load > 90.0");
+    let crit_nodes = df_filter(raw_stream, "cpu_load", ">", 90.0);
+    print(crit_nodes);
+
+    // 3. Telemetry Projection (Column Map)
+    print("\n[DF_OP] Selecting column subset: node_id, latency_ms");
+    let metrics = df_select(raw_stream, ["node_id", "latency_ms"]);
+    print(metrics);
+
+    // 4. Time-series Sorting (O(N log N))
+    print("\n[DF_OP] Sorting telemetry by latency_ms (desc - worst first)");
+    let sorted_metrics = df_sort(raw_stream, "latency_ms", false);
+    print(sorted_metrics);
+
+    // 5. Categorical Aggregation
+    print("\n[DF_OP] Categorical grouping by status code");
+    let status_groups = df_group(raw_stream, "status");
+    print(status_groups);
+
+    // 6. Descriptive Statistics Computation
+    print("\n[DF_OP] Statistical overview computing (cpu_util, latency)");
+    let stats = df_describe(raw_stream);
+    print(stats);
+    
+    // 7. Data Serialization (I/O Sink)
+    let sink_path = "examples/telemetry_sink.csv";
+    print("\n[I/O SINK] Writing telemetry state to buffer (Disk): " + sink_path);
+    csv_write(raw_stream, sink_path);
+    
+    print("[I/O LOAD] Verifying cold-storage read-back...");
+    let loaded = csv_read(sink_path);
+    print(df_head(loaded, 1));
+
+    print("\n--- DATAFRAME PIPELINE EXECUTION COMPLETE. STATUS: 0 ---");
+    return 0;
+}

@@ -1,0 +1,283 @@
+// ===========================================
+// WClang Image Classification Example
+// Demonstrates: Image preprocessing, feature extraction, classification
+// ===========================================
+
+// Simple image classifier for categories: cat, dog, bird
+class ImageClassifier {
+    let categories: [string];
+    let features: map;
+
+    init() {
+        self.categories = ["cat", "dog", "bird", "unknown"];
+        self.features = {};
+    }
+
+    // Extract simple features from image
+    func extract_features(self, img: tensor) -> [float] {
+        let shape = tensor_shape(img);
+        let height = shape[0];
+        let width = shape[1];
+
+        // Calculate average color channels
+        let avg_r = 0.0;
+        let avg_g = 0.0;
+        let avg_b = 0.0;
+
+        // Calculate color variance (texture indicator)
+        let var_r = 0.0;
+        let var_g = 0.0;
+        let var_b = 0.0;
+
+        // Aspect ratio
+        let aspect = to_float(width) / to_float(height);
+
+        // Edge density (simplified)
+        let edge_density = self.estimate_edges(img);
+
+        // Brightness
+        let brightness = (avg_r + avg_g + avg_b) / 3.0;
+
+        return [
+            aspect,           // 0: Aspect ratio
+            edge_density,     // 1: Edge density
+            brightness,       // 2: Brightness
+            avg_r,            // 3: Red channel avg
+            avg_g,            // 4: Green channel avg
+            avg_b             // 5: Blue channel avg
+        ];
+    }
+
+    func estimate_edges(self, img: tensor) -> float {
+        // Apply edge detection kernel
+        let sobel_x = tensor[
+            [-1.0, 0.0, 1.0],
+            [-2.0, 0.0, 2.0],
+            [-1.0, 0.0, 1.0]
+        ];
+
+        let edges = conv2d(img, sobel_x);
+
+        // Count edge pixels above threshold
+        let threshold = 50.0;
+        let edge_count = 0;
+
+        // Simplified: return estimated edge density
+        return 0.15;
+    }
+
+    // Classify based on extracted features
+    func classify(self, features: [float]) -> string {
+        let aspect = features[0];
+        let edge_density = features[1];
+        let brightness = features[2];
+
+        // Simple rule-based classification
+        // Cats: medium aspect ratio, high edge density (fur)
+        // Dogs: wider face, medium edges
+        // Birds: narrow, high brightness
+
+        if aspect > 0.9 and aspect < 1.1 and edge_density > 0.1 {
+            return "cat";
+        }
+
+        if aspect > 1.0 and brightness < 0.6 {
+            return "dog";
+        }
+
+        if aspect > 0.5 and aspect < 0.8 and brightness > 0.6 {
+            return "bird";
+        }
+
+        return "unknown";
+    }
+
+    // Calculate confidence score
+    func get_confidence(self, features: [float], category: string) -> float {
+        // Simplified confidence calculation
+        let aspect = features[0];
+
+        if category == "cat" {
+            if aspect > 0.85 and aspect < 1.15 {
+                return 0.85;
+            }
+            return 0.5;
+        }
+
+        if category == "dog" {
+            if aspect > 0.95 {
+                return 0.78;
+            }
+            return 0.45;
+        }
+
+        if category == "bird" {
+            if aspect < 0.8 {
+                return 0.72;
+            }
+            return 0.4;
+        }
+
+        return 0.3;
+    }
+}
+
+// Image preprocessing pipeline
+class ImagePreprocessor {
+    func preprocess(self, img: tensor, target_size: [int]) -> tensor {
+        // 1. Resize to standard size
+        let resized = img_resize(img, target_size[0], target_size[1]);
+
+        // 2. Normalize pixel values to [0, 1]
+        let normalized = self.normalize(resized);
+
+        // 3. Apply histogram equalization for better contrast
+        let enhanced = self.equalize_histogram(normalized);
+
+        return enhanced;
+    }
+
+    func normalize(self, img: tensor) -> tensor {
+        // Divide by 255.0 to normalize
+        // In real implementation: img / 255.0
+        return img;
+    }
+
+    func equalize_histogram(self, img: tensor) -> tensor {
+        // Apply histogram equalization
+        // Improves contrast for classification
+        return img;
+    }
+
+    // Data augmentation for training
+    func augment(self, img: tensor) -> [tensor] {
+        let augmented = [];
+
+        // Original
+        push(augmented, img);
+
+        // Horizontal flip
+        let flipped = img_flip(img, "h");
+        push(augmented, flipped);
+
+        // Rotate slightly
+        let rotated = img_rotate(img, 5);
+        push(augmented, rotated);
+
+        return augmented;
+    }
+}
+
+func load_image_batch(paths: [string]) -> [tensor] {
+    let images = [];
+
+    for path in paths {
+        let img = img_read(path);
+        push(images, img);
+    }
+
+    return images;
+}
+
+func main() {
+    print("=== WClang Image Classification ===");
+    print("");
+
+    let classifier = ImageClassifier();
+    let preprocessor = ImagePreprocessor();
+
+    // Simulated image paths
+    let test_images = [
+        "images/cat_01.jpg",
+        "images/dog_01.jpg",
+        "images/bird_01.jpg",
+        "images/cat_02.jpg",
+        "images/unknown.jpg"
+    ];
+
+    print("Loading and classifying " + to_string(len(test_images)) + " images...");
+    print("");
+
+    // Classification results
+    let results = [];
+
+    for i in 0..len(test_images) {
+        let image_path = test_images[i];
+
+        print("Processing: " + image_path);
+
+        // Load image
+        let img = img_read(image_path);
+        let shape = tensor_shape(img);
+        print("  Original size: " + to_string(shape[0]) + "x" + to_string(shape[1]));
+
+        // Preprocess
+        let target_size = [224, 224];
+        let preprocessed = preprocessor.preprocess(img, target_size);
+        print("  Preprocessed to: " + to_string(target_size[0]) + "x" + to_string(target_size[1]));
+
+        // Extract features
+        let features = classifier.extract_features(preprocessed);
+        print("  Features extracted: " + to_string(len(features)) + " dimensions");
+
+        // Classify
+        let category = classifier.classify(features);
+        let confidence = classifier.get_confidence(features, category);
+
+        print("  Classification: " + category);
+        print("  Confidence: " + to_string(confidence * 100.0) + "%");
+        print("");
+
+        // Store result
+        let result = {
+            "path": image_path,
+            "category": category,
+            "confidence": confidence,
+            "features": features
+        };
+        push(results, result);
+    }
+
+    // Summary
+    print("=== Classification Summary ===");
+    print("");
+
+    let category_counts = {"cat": 0, "dog": 0, "bird": 0, "unknown": 0};
+
+    for result in results {
+        let cat = result["category"];
+        category_counts[cat] = category_counts[cat] + 1;
+        print(result["path"] + " -> " + cat +
+              " (" + to_string(result["confidence"] * 100.0) + "%)");
+    }
+
+    print("");
+    print("Category distribution:");
+    for cat in ["cat", "dog", "bird", "unknown"] {
+        print("  " + cat + ": " + to_string(category_counts[cat]));
+    }
+
+    // Batch processing demo
+    print("");
+    print("=== Batch Processing Demo ===");
+
+    let batch_size = 8;
+    print("Processing batch of " + to_string(batch_size) + " images...");
+
+    let start_time = now();
+
+    // Simulate batch processing
+    for i in 0..batch_size {
+        let img = tensor_zeros([224, 224, 3]);
+        let features = classifier.extract_features(img);
+        let category = classifier.classify(features);
+        // print("Batch item " + to_string(i) + ": " + category);
+    }
+
+    let elapsed = now() - start_time;
+    print("Batch processing completed in " + to_string(elapsed) + "ms");
+    print("Average time per image: " + to_string(elapsed / batch_size) + "ms");
+
+    print("");
+    print("=== Image Classification Complete ===");
+}

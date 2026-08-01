@@ -514,6 +514,7 @@ impl fmt::Display for BinOp {
                 BinOp::And => "&&",
                 BinOp::Or => "||",
                 BinOp::Range => "..",
+                BinOp::MatMul => "@",
             }
         )
     }
@@ -585,6 +586,7 @@ impl fmt::Display for WCType {
                     return_type
                 )
             }
+            WCType::Enum(name) => write!(f, "enum {}", name),
         }
     }
 }

@@ -1,0 +1,1995 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{fontspec}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{mdframed}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, arrows.meta, positioning, fit, calc, shadows.blur, trees, circuits.logic.US, circuits, babel}
+
+% ============================================================
+% PREAMBLE - Colors
+% ============================================================
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.97,0.97,0.97}
+\definecolor{darkblue}{rgb}{0.0,0.15,0.45}
+\definecolor{lightblue}{rgb}{0.9,0.95,1.0}
+\definecolor{rule}{rgb}{0.2,0.4,0.7}
+\definecolor{navy}{rgb}{0.0,0.0,0.55}
+\definecolor{accent}{rgb}{0.6,0.1,0.1}
+\definecolor{success}{rgb}{0.05,0.45,0.05}
+\definecolor{warn}{rgb}{0.7,0.5,0.0}
+\definecolor{boxbg}{rgb}{0.95,0.97,1.0}
+\definecolor{stage1}{rgb}{0.2,0.5,0.8}
+\definecolor{stage2}{rgb}{0.3,0.6,0.3}
+\definecolor{stage3}{rgb}{0.7,0.3,0.3}
+\definecolor{stage4}{rgb}{0.6,0.4,0.1}
+\definecolor{stage5}{rgb}{0.4,0.2,0.6}
+\definecolor{stage6}{rgb}{0.1,0.5,0.5}
+
+% ============================================================
+% Fonts
+% ============================================================
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.88]
+
+% ============================================================
+% Code listing
+% ============================================================
+\lstdefinestyle{wclang}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegray}\itshape,
+    keywordstyle=\color{darkblue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=tb,
+    numbers=left,
+    numbersep=5pt,
+    tabsize=4,
+    xleftmargin=1em,
+    language=Rust,
+    morekeywords={func, let, var, if, else, for, while, return, struct, class, async, spawn, import, as, in, match, defer, try, catch, throw, pub, use, mod, type, trait, enum, loop, break, continue, mut, ref, static, const, true, false, null},
+}
+\lstset{style=wclang}
+
+% ============================================================
+% Header / Footer
+% ============================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textbf{Báo cáo kỹ thuật WClang}}
+\fancyhead[R]{\thepage}
+\fancyfoot[C]{\thepage}
+renewcommand{\headrulewidth}{1.5pt}
+renewcommand{\footrulewidth}{0.5pt}
+
+% ============================================================
+% Section formatting
+% ============================================================
+\titleformat{\chapter}[hang]{\LARGE\bfseries\color{darkblue}}{Chương \thechapter:}{0.5em}{#1}
+\titleformat{\section}[hang]{\Large\bfseries\color{darkblue}}{}{0em}{#1}
+\titleformat{\subsection}[hang]{\large\bfseries\color{navy}}{}{0em}{#1}
+
+% ============================================================
+% Theorem environments
+% ============================================================
+\theoremstyle{plain}
+\newtheorem{nguyenTac}{Nguyên tắc}[chapter]
+\newtheorem{viDu}{Ví dụ}[chapter]
+\theoremstyle{definition}
+\newtheorem{dinhNghia}{Định nghĩa}[chapter]
+\newtheorem{thuatToan}{Thuật toán}[chapter]
+
+% ============================================================
+% Hyperref setup
+% ============================================================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=darkblue,
+    urlcolor=darkblue,
+    pdftitle={WClang - Báo cáo kỹ thuật chi tiết},
+    pdfauthor={Nguyễn Minh Đức},
+}
+
+% ============================================================
+% TikZ Styles
+% ============================================================
+\tikzstyle{block} = [rectangle, draw, fill=boxbg,
+    text width=5em, text centered, rounded corners,
+    minimum height=2.5em, font=\small\ttfamily, blur shadow]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+\tikzstyle{io} = [trapezium, trapezium left angle=70, trapezium right angle=110,
+    minimum height=2em, font=\small\ttfamily, draw, fill=lightblue]
+\tikzstyle{decision} = [diamond, aspect=2, draw, fill=yellow!20,
+    minimum height=2em, font=\small]
+\tikzstyle{stage} = [rectangle, rounded corners=4pt, draw, fill=boxbg,
+    minimum height=2.5em, font=\small\bfseries, blur shadow]
+\tikzstyle{stage1} = [stage, fill=blue!10]
+\tikzstyle{stage2} = [stage, fill=green!10]
+\tikzstyle{stage3} = [stage, fill=red!10]
+\tikzstyle{stage4} = [stage, fill=yellow!15]
+\tikzstyle{stage5} = [stage, fill=purple!10]
+\tikzstyle{stage6} = [stage, fill=teal!10]
+\tikzstyle{pass} = [->, thick, color=success, >=stealth]
+\tikzstyle{fail} = [->, thick, color=accent, >=stealth]
+\tikzstyle{note} = [rectangle, draw, fill=yellow!15,
+    font=\footnotesize\itshape, inner sep=2pt]
+
+% ============================================================
+\begin{document}
+
+% ============================================================
+% TRANG BÌA
+% ============================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1cm}
+
+% Logo/Title
+{\LARGE\bfseries\color{darkblue}
+BÁO CÁO KỸ THUẬT CHI TIẾT\\
+\vspace{0.3cm}
+DỰ ÁN WCLANG\\
+}
+
+\vspace{1.5cm}
+{\large
+WClang: Ngôn ngữ lập trình đa paradigm\\[0.3cm]
+Hệ thống kiểm tra an toàn bộ nhớ tại thời điểm biên dịch\\[0.3cm]
+kèm Proof Engine có thể kiểm chứng bằng máy
+}
+
+\vspace{2cm}
+
+% Decorative line
+\rule{0.8\textwidth}{2pt}
+
+\vspace{0.5cm}
+{\large
+\textbf{Tác giả:} Nguyễn Minh Đức\\
+\textbf{Giấy phép:} MIT License\\
+\textbf{Phiên bản:} v0.5.0\\
+\textbf{Ngày hoàn thành:} Tháng 5, 2026
+}
+
+\rule{0.8\textwidth}{2pt}
+
+\vfill
+{\small
+Mã nguồn: github.com/minhducck/WClang\\
+Tài liệu: docs/SPECIFICATION.md
+}
+\end{center}
+\end{titlepage}
+
+% ============================================================
+% MỤC LỤC
+% ============================================================
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+% ============================================================
+% CHƯƠNG 1: GIỚI THIỆU TỔNG QUAN
+% ============================================================
+\chapter{GIỚI THIỆU TỔNG QUAN}
+
+\section{WClang là gì?}
+
+WClang là một ngôn ngữ lập trình đa paradigm, được xây dựng hoàn toàn bằng ngôn ngữ Rust. Điểm đặc biệt nhất của WClang là khả năng tích hợp \textbf{7 lĩnh vực lập trình} trong một ngôn ngữ duy nhất, không phụ thuộc thư viện bên ngoài cho hầu hết tính năng.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.9, every node/.style={font=\small}]
+% Center node
+\node[circle, draw, fill=darkblue!20, minimum size=3cm, font=\bfseries\large, text=darkblue] (wc) at (0,0) {WClang};
+
+% 7 domains around
+\node[stage1, font=\bfseries] at (0, 4.5) {Lập trình hệ thống};
+\node[stage2, font=\bfseries] at (4, 3.2) {Tensor và Trí tuệ nhân tạo};
+\node[stage3, font=\bfseries] at (4.8, -0.5) {Thị giác máy tính};
+\node[stage4, font=\bfseries] at (2.5, -3.5) {Web Server DSL};
+\node[stage5, font=\bfseries] at (-2.5, -3.5) {Khoa học dữ liệu};
+\node[stage6, font=\bfseries] at (-4, 3.2) {Lập trình hàm};
+\node[stage1, font=\bfseries, fill=orange!15] at (0, 2.4) {Giao diện phản ứng};
+
+% Arrows from center
+\draw[arrow, color=stage1] (wc) -- (0, 3.8);
+\draw[arrow, color=stage2] (wc) -- (3.4, 2.8);
+\draw[arrow, color=stage3] (wc) -- (4.2, -0.2);
+\draw[arrow, color=stage4] (wc) -- (2.2, -3.1);
+\draw[arrow, color=stage5] (wc) -- (-2.2, -3.1);
+\draw[arrow, color=stage6] (wc) -- (-3.4, 2.8);
+\draw[arrow, color=orange] (wc) -- (0, 2.1);
+\end{tikzpicture}
+\caption{7 lĩnh vực tích hợp trong WClang}
+\end{figure}
+
+\textbf{Giải thích từng lĩnh vực:}
+
+\begin{enumerate}
+    \item \textbf{Lập trình hệ thống (Systems Programming)} --- hiệu năng cao, kiểm soát bộ nhớ tuyệt đối tại compile-time, không cần garbage collector.
+
+    \item \textbf{Tính toán Tensor và Trí tuệ nhân tạo (Tensor Math \& AI)} --- tích hợp autograd (tính đạo hàm tự động), các lớp deep learning cơ bản (Dense, Conv2D, BatchNorm, Dropout).
+
+    \item \textbf{Thị giác máy tính (Computer Vision)} --- đọc/ghi/xử lý ảnh, webcam real-time, nhận diện khuôn mặt và đối tượng. Không cần OpenCV, dùng thư viện \texttt{image} của Rust.
+
+    \item \textbf{Ngôn ngữ DSL cho Web Server (Web Server DSL)} --- cú pháp chuyên biệt cho HTTP server, websocket, REST API.
+
+    \item \textbf{Khoa học dữ liệu (Data Science)} --- dataframe, tính toán thống kê, xử lý tín hiệu (signal processing), FFT.
+
+    \item \textbf{Lập trình hàm (Functional Programming)} --- first-class functions, lambda, pattern matching, algebraic data types, lazy evaluation.
+
+    \item \textbf{Giao diện phản ứng (Reactive UI)} --- mô hình reactive cho giao diện người dùng, xử lý sự kiện theo dòng dữ liệu.
+\end{enumerate}
+
+\section{Vấn đề WClang giải quyết}
+
+Trong thực tế phát triển phần mềm hiện đại, một dự án thường cần nhiều ngôn ngữ cho các phần khác nhau:
+
+\begin{center}
+\begin{tabular}{cll}
+\toprule
+\textbf{Lĩnh vực} & \textbf{Ngôn ngữ thường dùng} & \textbf{Vấn đề} \\
+\midrule
+AI / Machine Learning & Python, Rust & Phải cài thêm PyTorch, TensorFlow \\
+Hệ thống, Driver & C, C++ & Dễ xảy ra lỗi bộ nhớ nguy hiểm \\
+Web Frontend & JavaScript & Kiểu động, khó debug lớn \\
+Backend Enterprise & Java, C\# & Cần JVM/.NET runtime nặng \\
+Phân tích dữ liệu & MATLAB, R & Giấy phép đắt, hệ sinh thái đóng \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Việc dùng nhiều ngôn ngữ gây ra:
+
+\begin{itemize}
+    \item \textbf{Chi phí học tập cao} --- lập trình viên phải làm chủ nhiều cú pháp, công cụ và framework khác nhau.
+
+    \item \textbf{Khó khăn bảo trì} --- ranh giới giữa các ngôn ngữ làm tăng độ phức tạp khi sửa lỗi và mở rộng.
+
+    \item \textbf{Rủi ro an toàn bộ nhớ} --- C/C++ dễ gây buffer overflow, use-after-free, data race.
+
+    \item \textbf{Overhead khi dùng nhiều ngôn ngữ} --- FFI overhead, serialization/deserialization, context switching.
+\end{itemize}
+
+WClang giải quyết bằng cách: \textbf{một ngôn ngữ duy nhất} đáp ứng hầu hết nhu cầu trên, với an toàn bộ nhớ được bảo đảm 100\% tại thời điểm biên dịch, không cần garbage collector.
+
+\section{Mục tiêu thiết kế}
+
+WClang được xây dựng trên 5 nguyên tắc cốt lõi:
+
+\begin{center}
+\begin{tabular}{cp{0.6\textwidth}}
+\toprule
+\textbf{Nguyên tắc} & \textbf{Mô tả} \\
+\midrule
+\textbf{An toàn bộ nhớ tuyệt đối} & Phát hiện mọi lỗi bộ nhớ tại compile-time bằng Borrow Checker, không cần garbage collector. \\
+\textbf{Đa paradigm} & Hỗ trợ lập trình hướng đối tượng, hàm, generic và procedural cùng lúc. \\
+\textbf{Trừu tượng không tốn chi phí} & Các tính năng cao cấp (generic, async) không gây overhead không cần thiết khi chạy. \\
+\textbf{Đa ngôn ngữ (Polyglot)} & Gọi trực tiếp hàm từ 13 ngôn ngữ khác như gọi hàm thường trong WClang. \\
+\textbf{Công cụ sản xuất} & REPL, linter, formatter, profiler, debugger, AI agent tích hợp sẵn. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 2: KIẾN TRÚC HỆ THỐNG
+% ============================================================
+\chapter{KIẾN TRÚC HỆ THỐNG}
+
+\section{Tổng quan quy trình biên dịch}
+
+WClang có quy trình biên dịch gồm \textbf{5 giai đoạn chính}, tương tự các trình biên dịch hiện đại (LLVM, Rustc). Mỗi giai đoạn nhận đầu ra của giai đoạn trước làm đầu vào và tạo ra thông tin phong phú hơn cho giai đoạn tiếp theo.
+
+\bigskip
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1.2cm and 0.8cm]
+
+% Input
+\node[io, fill=green!15] (input) {\textbf{File nguồn .wc}};
+
+% Stage boxes
+\node[stage1, right=of input] (lexer) {\begin{tabular}{c}\textbf{1. LEXER}\\\footnotesize Phân tích từ vựng\end{tabular}};
+\node[stage2, right=of lexer] (parser) {\begin{tabular}{c}\textbf{2. PARSER}\\\footnotesize Phân tích cú pháp\end{tabular}};
+\node[stage3, right=of parser] (typecheck) {\begin{tabular}{c}\textbf{3. TYPE CHECKER}\\\footnotesize Kiểm tra kiểu\end{tabular}};
+\node[stage4, right=of typecheck] (borrow) {\begin{tabular}{c}\textbf{4. BORROW CHECKER}\\\footnotesize Kiểm tra bộ nhớ\end{tabular}};
+
+% EMSE box
+\node[stage5, below=0.5cm of borrow, yshift=1cm] (emse) {\begin{tabular}{c}\textbf{EMSE PROOF ENGINE}\\\footnotesize Sinh chứng chỉ an toàn\end{tabular}};
+\node[draw, dashed, color=darkblue, fit=(emse), inner sep=6pt, label={[font=\footnotesize\bfseries, color=darkblue]above:Tùy chọn}] (emsebox) {};
+
+% Backends
+\node[stage6, below=0.5cm of emsebox, yshift=1.5cm, xshift=0.5cm] (interp) {\textbf{Interpreter}};
+\node[stage6, below=of interp] (jvm) {\textbf{JVM Bytecode}};
+\node[stage6, below=of jvm] (cgen) {\textbf{C Code Gen}};
+\node[stage6, below=of cgen] (llvm) {\textbf{LLVM JIT (đang xây)}};
+\node[stage6, below=of llvm] (wasm) {\textbf{WASM (đang xây)}};
+\node[stage6, below=of wasm] (clr) {\textbf{.NET CLR (đang xây)}};
+
+% Arrows between stages
+\draw[arrow] (input) -- (lexer);
+\draw[arrow] (lexer) -- (parser);
+\draw[arrow] (parser) -- (typecheck);
+\draw[arrow] (typecheck) -- (borrow);
+\draw[pass] (borrow) -- (emse);
+
+% Output arrow
+\node[io, left=of cgen, xshift=-1cm] (output) {\textbf{Mã thực thi}};
+
+% Backend arrows
+\draw[arrow] (emse) -- (emsebox);
+\draw[arrow, dashed] (borrow) -- ++(0, -1.5cm) -| (interp);
+\draw[arrow] (borrow) -- (interp);
+\draw[arrow] (borrow) -- (jvm);
+\draw[arrow] (borrow) -- (cgen);
+\draw[arrow, dashed] (borrow) -- (llvm);
+\draw[arrow, dashed] (borrow) -- (wasm);
+\draw[arrow, dashed] (borrow) -- (clr);
+\end{tikzpicture}
+\caption{Sơ đồ pipeline biên dịch của WClang}
+\end{figure}
+
+\bigskip
+\textbf{Giải thích luồng dữ liệu:}
+
+\begin{enumerate}
+    \item \textbf{Lexer} nhận file nguồn (chuỗi ký tự), quét từng ký tự rồi gom thành các token có ý nghĩa (từ khóa, toán tử, số, chuỗi, v.v.).
+    \item \textbf{Parser} nhận danh sách token, phân tích thành cây cú pháp trừu tượng (AST) biểu diễn cấu trúc chương trình.
+    \item \textbf{Type Checker} nhận AST, kiểm tra tính nhất quán kiểu, gắn kiểu vào từng biểu thức, sinh bảng ký hiệu (symbol table).
+    \item \textbf{Borrow Checker} nhận AST đã annotate kiểu, phân tích quyền sở hữu và vay mượn để phát hiện lỗi bộ nhớ.
+    \item \textbf{Backend} nhận AST đã kiểm tra đầy đủ, sinh mã thực thi cho nền tảng đích.
+    \item \textbf{EMSE Proof Engine} (tùy chọn) phân tích sâu ownership để sinh Safety Certificate có thể kiểm chứng bằng máy.
+\end{enumerate}
+
+\clearpage
+
+\section{Giai đoạn 1: Lexer --- Bộ phân tích từ vựng}
+
+\subsection{Vai trò của Lexer}
+
+Lexer là thành phần đầu tiên của trình biên dịch. Nó có nhiệm vụ đọc file nguồn và chuyển đổi chuỗi ký tự thành danh sách token có ý nghĩa. Mỗi token biểu diễn một đơn vị nhỏ nhất có ý nghĩa trong ngôn ngữ.
+
+\begin{dinhNghia}[Token]
+Token là đơn vị nhỏ nhất có ý nghĩa trong chương trình, gồm: loại token (TokenType), văn bản gốc (lexeme), vị trí (dòng, cột), và giá trị literal (nếu có).
+\end{dinhNghia}
+
+\begin{center}
+\begin{tabular}{cp{0.4\textwidth}p{0.3\textwidth}}
+\toprule
+\textbf{Đầu vào} & \textbf{Đầu ra} & \textbf{Số lượng} \\
+\midrule
+Chuỗi ký tự nguồn (\texttt{.wc}) & Danh sách Token & 58 loại token \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Cấu trúc dữ liệu Token}
+
+\begin{lstlisting}
+struct Token {
+    token_type: TokenType,  // Loại token
+    lexeme: String,        // Văn bản gốc (ví dụ: "let", "x", "42")
+    line: usize,           // Số dòng trong file nguồn
+    column: usize,         // Số cột trong file nguồn
+    literal: Literal       // Giá trị (số, chuỗi, ký tự) nếu có
+}
+\end{lstlisting}
+
+\begin{center}
+\begin{tabular}{cp{0.55\textwidth}}
+\toprule
+\textbf{Loại token} & \textbf{Ví dụ} \\
+\midrule
+Từ khóa & \texttt{let}, \texttt{var}, \texttt{func}, \texttt{class}, \texttt{struct}, \texttt{if}, \texttt{else}, \texttt{for}, \texttt{while}, \texttt{async} \\
+Toán tử & \texttt{+}, \texttt{-}, \texttt{*}, \texttt{/}, \texttt{==}, \texttt{!=}, \texttt{\&\&}, \texttt{||}, \texttt{@} (nhân ma trận) \\
+Dấu phân cách & \texttt{(}, \texttt{)}, \texttt{\{}, \texttt{\}}, \texttt{[}, \texttt{]}, \texttt{;}, \texttt{,} \\
+Literal & Số nguyên (\texttt{42}), số thực (\texttt{3.14}), chuỗi (\texttt{"hello"}), ký tự (\texttt{'x'}), comment \\
+Token đặc biệt & \texttt{@} (pipe), \texttt{|>}, \texttt{->}, \texttt{=>}, \texttt{::}, \texttt{...} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Các loại Literal được hỗ trợ}
+
+WClang hỗ trợ đầy đủ các loại literal:
+
+\begin{multicols}{2}
+\begin{itemize}\itemsep0pt
+    \item \textbf{Số nguyên}: \texttt{i8, i16, i32, i64, i128, u8, u16, u32, u64, u128}
+    \item \textbf{Số thực}: \texttt{f32, f64} (hỗ trợ scientific notation: \texttt{1e-10})
+    \item \textbf{Chuỗi}: Hỗ trợ escape sequences (\texttt{\textbackslash n}, \texttt{\textbackslash t}, \texttt{"}, \texttt{\textbackslash})
+    \item \textbf{Ký tự}: Unicode (ví dụ: \texttt{'x'}, \texttt{'ê'}, \texttt{'你'})
+    \item \textbf{Boolean}: \texttt{true}, \texttt{false}
+    \item \textbf{Array literal}: \texttt{[1, 2, 3]}
+    \item \textbf{Map literal}: \texttt{"key": value}
+    \item \textbf{Null}: \texttt{null}
+\end{itemize}
+\end{multicols}
+
+\clearpage
+
+\subsection{Thuật toán Lexer}
+
+Lexer sử dụng ba kỹ thuật tối ưu để đạt hiệu năng cao:
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.8cm and 1cm, font=\small]
+% Step 1
+\node[stage1, text width=3.8cm] (step1) {\textbf{Bước 1: Phân loại ký tự}\\$\text{byte} \in [0, 255] \xrightarrow{\text{bảng 256 byte}} \text{loại ký tự}$\\O(1) --- không dùng if/else chain};
+% Step 2
+\node[stage3, right=of step1, text width=3.8cm] (step2) {\textbf{Bước 2: Nhận diện toán tử 2 ký tự}\\$\text{u16::from\_le\_bytes}(c_1, c_2) \xrightarrow{\text{lookup}} \text{toán tử}$\\Ví dụ: \texttt{==}, \texttt{!=}, \texttt{<=}, \texttt{>=}, \texttt{\&\&}, \texttt{||}};
+% Step 3
+\node[stage4, below=of step1, text width=3.8cm] (step3) {\textbf{Bước 3: Tra cứu từ khóa}\\$\text{FNV\_hash}(\text{lexeme}) \xrightarrow{\text{hashmap}} \text{keyword}\ / \text{identifier}$\\Collision rate cực thấp, tính toán nhanh};
+% Output
+\node[io, below=of step2, text width=3.8cm] (output) {\textbf{Đầu ra:}\\Danh sách Token (type, lexeme, line, column, literal)};
+
+\draw[arrow] (step1) -- (step2);
+\draw[arrow] (step1) -- (step3);
+\draw[arrow] (step2) -- (output);
+\draw[arrow] (step3) -- (output);
+\end{tikzpicture}
+\caption{Sơ đồ thuật toán Lexer}
+\end{figure}
+
+\bigskip
+\textbf{Giải thích chi tiết từng bước:}
+
+\begin{enumerate}
+    \item \textbf{Branchless dispatch với bảng 256-byte:} Mỗi byte (0--255) được ánh xạ trực tiếp đến loại ký tự (chữ cái, chữ số, toán tử, khoảng trắng, newline) qua bảng tra cứu. Không cần chuỗi if/else, độ phức tạp O(1) cho mỗi ký tự.
+
+    \item \textbf{Two-character operator dispatch:} Các toán tử hai ký tự (==, !=, <=, >=, \&\&, ||) được nhận diện bằng cách đọc cả cặp ký tự thành một \texttt{u16} (big-endian hoặc little-endian), rồi tra bảng hashmap. Nhanh hơn so với kiểm tra từng ký tự.
+
+    \item \textbf{FNV hashmap cho keyword lookup:} FNV (Fowler-Noll-Vo) hash có tính chất avalanche tốt, nghĩa là thay đổi nhỏ ở đầu vào tạo thay đổi lớn ở đầu ra, giảm thiểu va chạm (collision). Phù hợp cho bảng từ khóa có kích thước cố định.
+\end{enumerate}
+
+\textbf{Ví dụ minh họa:} Với đoạn code \texttt{let x = 42;}, Lexer tạo ra:
+
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+Token & Loại & Lexeme & Dòng & Literal \\
+\midrule
+LET & Từ khóa & "let" & 1 & --- \\
+IDENT & Identifier & "x" & 1 & --- \\
+EQUAL & Toán tử & "=" & 1 & --- \\
+INT & Literal & "42" & 1 & 42 \\
+SEMICOLON & Dấu phân cách & ";" & 1 & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+
+\section{Giai đoạn 2: Parser --- Bộ phân tích cú pháp}
+
+\subsection{Vai trò của Parser}
+
+Parser nhận danh sách token từ Lexer và chuyển đổi thành cây cú pháp trừu tượng (AST --- Abstract Syntax Tree). AST biểu diễn cấu trúc chương trình dưới dạng cây, trong đó mỗi nút biểu diễn một cấu trúc cú pháp.
+
+\begin{dinhNghia}[Cây cú pháp trừu tượng (AST)]
+AST là cây biểu diễn cấu trúc cú pháp của chương trình, trong đó mỗi nút biểu diễn một phần tử cú pháp (biểu thức, câu lệnh, khai báo) và các nút con biểu diễn các thành phần của nó.
+\end{dinhNghia}
+
+\begin{center}
+\begin{tabular}{cp{0.4\textwidth}p{0.25\textwidth}}
+\toprule
+\textbf{Đầu vào} & \textbf{Đầu ra} & \textbf{Số lượng} \\
+\midrule
+Danh sách Token & AST (Cây cú pháp trừu tượng) & 35+ loại câu lệnh, 40+ loại biểu thức \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+
+\subsection{Thuật toán Recursive Descent Parser}
+
+WClang sử dụng thuật toán \textbf{Recursive Descent Parser} (phân tích đệ quy top-down). Các hàm parse được tổ chức theo module riêng biệt:
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.6cm and 2.5cm, font=\small]
+% Parser center
+\node[stage1, ellipse, minimum width=4cm] (parser) {\textbf{Parser}\\\footnotesize Recursive Descent Top-down};
+
+% Modules
+\node[stage2, above left=of parser] (decl) {\texttt{declarations.rs}\\\footnotesize func, class, struct,\\trait, enum, import};
+\node[stage3, above right=of parser] (stmt) {\texttt{statements.rs}\\\footnotesize if/else, while, for,\\return, try/catch, defer, match};
+\node[stage4, below=of parser] (expr) {\texttt{expressions.rs}\\\footnotesize binary/unary, calls,\\literals, patterns, lambda};
+
+% Arrow from modules to parser
+\draw[arrow] (decl) -- (parser);
+\draw[arrow] (stmt) -- (parser);
+\draw[arrow] (expr) -- (parser);
+
+% Token input
+\node[io, left=of parser, xshift=-1cm] (tokens) {\textbf{Input:}\\Danh sách Token};
+\draw[arrow] (tokens) -- (parser);
+
+% AST output
+\node[io, right=of parser, xshift=1cm] (ast) {\textbf{Output:}\\Cây AST};
+\draw[arrow] (parser) -- (ast);
+\end{tikzpicture}
+\caption{Sơ đồ kiến trúc Parser}
+\end{figure}
+
+\bigskip
+
+\begin{dinhNghia}[Recursive Descent Parser]
+Recursive Descent Parser là kỹ thuật phân tích cú pháp top-down trong đó mỗi quy tắc ngữ pháp (grammar rule) được ánh xạ thành một hàm đệ quy. Parser gọi các hàm này để phân tích chương trình từ token đầu tiên đến cuối.
+\end{dinhNghia}
+
+\clearpage
+
+\subsection{Cấu trúc Parser và các hàm điều hướng}
+
+\begin{lstlisting}
+struct Parser {
+    tokens: Vec<Token>,      // Danh sách token cần phân tích
+    pos: usize,               // Vị trí hiện tại trong danh sách token
+    errors: Vec<ParseError>   // Danh sách lỗi phân tích
+}
+\end{lstlisting}
+
+\begin{center}
+\begin{tabular}{cp{0.6\textwidth}}
+\toprule
+\textbf{Hàm} & \textbf{Chức năng chi tiết} \\
+\midrule
+\texttt{peek()} & Nhìn token hiện tại mà không tiêu thụ (non-consuming). Dùng để quyết định hành động tiếp theo mà không bỏ qua token. \\
+\texttt{advance()} & Lấy token hiện tại và chuyển sang token tiếp theo trong danh sách. \\
+\texttt{check(T)} & Kiểm tra loại token hiện tại mà không tiêu thụ. Trả về \texttt{true}/\texttt{false}. \\
+\texttt{match\_token(T)} & Nếu token hiện tại khớp với loại T, tiêu thụ và trả về \texttt{true}; ngược lại trả về \texttt{false} mà không tiêu thụ. \\
+\texttt{consume(T)} & Bắt buộc phải có token loại T. Nếu khớp thì tiêu thụ và trả về; nếu không thì báo lỗi và ngăn chương trình biên dịch tiếp. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\textbf{Ví dụ minh họa quy trình parse một hàm:}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 1.2cm, font=\small]
+\node[stage1, text width=6cm] (step1) {\textbf{Bước 1: consume(FUNC)}\\Kiểm tra token hiện tại là \texttt{func}. Nếu đúng thì tiêu thụ và chuyển sang bước tiếp.};
+\node[stage2, below=of step1, text width=6cm] (step2) {\textbf{Bước 2: consume(IDENT) và đặt tên}\\Nhận diện tên hàm (ví dụ: \texttt{main}).};
+\node[stage3, below=of step2, text width=6cm] (step3) {\textbf{Bước 3: consume(LPAREN), parse\_params(), consume(RPAREN)}\\Phân tích danh sách tham số trong dấu ngoặc đơn.};
+\node[stage4, below=of step3, text width=6cm] (step4) {\textbf{Bước 4: parse\_return\_type()}\\Phân tích kiểu trả về (hoặc suy ra kiểu nếu không khai báo).};
+\node[stage5, below=of step4, text width=6cm] (step5) {\textbf{Bước 5: parse\_block()}\\Phân tích thân hàm (các câu lệnh bên trong \texttt{\{ \}}).};
+\node[stage6, below=of step5, text width=6cm] (step6) {\textbf{Bước 6: Tạo FnDecl node}\\Gom thông tin thành nút AST \texttt{FnDecl \{ name, params, ret\_type, body \}}};
+
+\draw[arrow] (step1) -- (step2);
+\draw[arrow] (step2) -- (step3);
+\draw[arrow] (step3) -- (step4);
+\draw[arrow] (step4) -- (step5);
+\draw[arrow] (step5) -- (step6);
+\end{tikzpicture}
+\caption{Quy trình parse một khai báo hàm}
+\end{figure}
+
+\clearpage
+
+% Ví dụ code cho parser
+\textbf{Ví dụ code WClang và AST tương ứng:}
+
+\begin{minipage}{\linewidth}
+\textbf{Code nguồn WClang:}
+\begin{lstlisting}
+func tinh_tong(a: Int, b: Int) -> Int {
+    let ket_qua = a + b;
+    return ket_qua;
+}
+\end{lstlisting}
+\end{minipage}
+
+\bigskip
+\textbf{Cây AST tương ứng:}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.85, every node/.style={draw, font=\small}, font=\small]
+% Root
+\node[fill=darkblue!20, font=\bfseries] (root) {FnDecl: tinh\_tong};
+
+% Params
+\node[fill=stage1!30, right=3cm of root, xshift=-1cm] (params) {ParamList};
+\node[fill=stage1!30, above=0.3cm of params] (p1) {Param: a (Int)};
+\node[fill=stage1!30, below=0.3cm of params] (p2) {Param: b (Int)};
+
+% Body
+\node[fill=stage2!30, below=of root] (body) {Block};
+\node[fill=stage3!30, right=of body] (let_stmt) {LetStmt: ket\_qua};
+\node[fill=stage4!30, right=of let_stmt] (expr) {Binary: +};
+\node[fill=stage5!30, above=0.3cm of expr] (id1) {Identifier: a};
+\node[fill=stage5!30, below=0.3cm of expr] (id2) {Identifier: b};
+\node[fill=stage3!30, below=of body] (ret_stmt) {ReturnStmt};
+\node[fill=stage5!30, right=of ret_stmt] (ret_val) {Identifier: ket\_qua};
+
+% Arrows
+\draw[arrow] (root) -- node[left] {params} (params);
+\draw[arrow] (root) -- node[left] {body} (body);
+\draw[arrow] (body) -- (let_stmt);
+\draw[arrow] (body) -- (ret_stmt);
+\draw[arrow] (let_stmt) -- (expr);
+\draw[arrow] (expr) -- (id1);
+\draw[arrow] (expr) -- (id2);
+\draw[arrow] (ret_stmt) -- (ret_val);
+\end{tikzpicture}
+\caption{Ví dụ cây AST cho hàm tính tổng}
+\end{figure}
+
+\clearpage
+
+\subsection{Xử lý độ ưu tiên toán tử}
+
+Để phân tích biểu thức có độ ưu tiên toán tử đúng, WClang dùng kỹ thuật \textbf{Precedence Climbing} (phân tích ưu tiên từ trên xuống).
+
+\begin{thuatToan}[Precedence Climbing cho phân tích biểu thức]
+\begin{enumerate}
+    \item Gán mỗi toán tử một mức ưu tiên (precedence level) --- toán tử có mức cao hơn được tính trước.
+    \item Bắt đầu từ mức thấp nhất (0), đệ quy xuống các mức cao hơn cho đến mức 8 (primary).
+    \item Khi gặp toán tử có mức ưu tiên bằng hoặc cao hơn mức hiện tại, phân tích phần bên phải với cùng mức.
+\end{enumerate}
+\end{thuatToan}
+
+\bigskip
+\begin{center}
+\begin{tabular}{crcl}
+\toprule
+\textbf{Mức ưu tiên} & \textbf{Tên gọi} & \textbf{Toán tử} & \textbf{Ví dụ} \\
+\midrule
+0 & or & \texttt{||} & \texttt{a || b} \\
+1 & and & \texttt{\&\&} & \texttt{a \&\& b} \\
+2 & equality & \texttt{== !=} & \texttt{a == b} \\
+3 & comparison & \texttt{< > <= >=} & \texttt{a < b} \\
+4 & term & \texttt{+ -} & \texttt{a + b} \\
+5 & factor & \texttt{* / \%} & \texttt{a * b} \\
+6 & unary & \texttt{- !} & \texttt{-a, !b} \\
+7 & call & \texttt{()} & \texttt{f(a, b)} \\
+8 & primary & literals, identifiers & \texttt{42, x} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\textbf{Ví dụ:} Biểu thức \texttt{10 + 20 * 3} được parse đúng thành \texttt{10 + (20 * 3) = 70}, không phải \texttt{(10 + 20) * 3 = 90}, vì \texttt{*} có mức ưu tiên 5 cao hơn \texttt{+} (mức 4).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.9, every node/.style={draw, circle, font=\small\ttfamily}]
+% AST for 10 + 20 * 3
+\node[fill=stage3!30] (root) {+};
+\node[fill=stage5!30, below left=of root] (a) {10};
+\node[fill=stage3!30, below right=of root] (mul) {*};
+\node[fill=stage5!30, below left=of mul] (b) {20};
+\node[fill=stage5!30, below right=of mul] (c) {3};
+\draw[arrow] (root) -- (a);
+\draw[arrow] (root) -- (mul);
+\draw[arrow] (mul) -- (b);
+\draw[arrow] (mul) -- (c);
+\node[below=1cm of c, font=\footnotesize\bfseries] {Cây AST: 10 + (20 * 3) = 70};
+\end{tikzpicture}
+\qquad
+\begin{tikzpicture}[scale=0.9, every node/.style={draw, circle, font=\small\ttfamily}]
+% Wrong parse
+\node[fill=stage3!30] (root2) {*};
+\node[fill=stage3!30, below left=of root2] (add) {+};
+\node[fill=stage5!30, below left=of add] (a2) {10};
+\node[fill=stage5!30, below right=of add] (b2) {20};
+\node[fill=stage5!30, below right=of root2] (c2) {3};
+\draw[arrow] (root2) -- (add);
+\draw[arrow] (root2) -- (c2);
+\draw[arrow] (add) -- (a2);
+\draw[arrow] (add) -- (b2);
+\node[below=1cm of c2, font=\footnotesize\bfseries, color=accent] {Sai: (10 + 20) * 3 = 90};
+\end{tikzpicture}
+\caption{So sánh parse đúng (trái) và sai (phải)}
+\end{figure}
+
+\clearpage
+
+\section{Giai đoạn 3: Type Checker --- Bộ kiểm tra kiểu}
+
+\subsection{Vai trò của Type Checker}
+
+Type Checker nhận AST đã được parse, kiểm tra tính nhất quán kiểu của chương trình, gắn kiểu vào từng biểu thức, và sinh bảng ký hiệu (symbol table) chứa thông tin về các biến, hàm, và kiểu.
+
+\begin{center}
+\begin{tabular}{cp{0.35\textwidth}p{0.25\textwidth}}
+\toprule
+\textbf{Đầu vào} & \textbf{Đầu ra} & \textbf{Số lượng} \\
+\midrule
+AST đã parse & AST annotate kiểu + Symbol Table & 24 biến thể WCType \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+WClang sử dụng \textbf{Bidirectional Type Checking} --- kết hợp hai chiều suy luận kiểu:
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1cm and 4cm, font=\small]
+% Input AST
+\node[io, left] (input) {\textbf{Đầu vào:}\\$\text{AST đã parse} + \text{Kiểu ban đầu}$};
+
+% Infer mode
+\node[stage1, right=of input, text width=4.5cm] (infer) {\textbf{Chế độ Infer (Bottom-up)}\\$\text{Compiler} \xrightarrow{\text{suy ra kiểu từ con}} \text{Kiểu biểu thức}$\\Ví dụ: \texttt{10 + 20} $\Rightarrow$ Int + Int $\Rightarrow$ Int};
+
+% Check mode
+\node[stage3, below=of infer, text width=4.5cm] (check) {\textbf{Chế độ Check (Top-down)}\\$\text{Compiler} \xrightarrow{\text{kiểm tra đối số với tham số}} \textbf{OK / LỖI}$\\Ví dụ: \texttt{print("hello")} $\Rightarrow$ String $\Rightarrow$ OK};
+
+% Output
+\node[io, right=of infer, xshift=1cm] (output) {\textbf{Đầu ra:}\\$\text{AST} + \text{Kiểu} + \text{Symbol Table}$};
+
+\draw[arrow] (input) -- (infer);
+\draw[arrow] (infer) -- (output);
+\draw[arrow] (input) -- (check);
+\draw[arrow] (check) -- (output);
+\end{tikzpicture}
+\caption{Sơ đồ Bidirectional Type Checking}
+\end{figure}
+
+\clearpage
+
+\subsection{Chế độ Infer --- Suy luận kiểu từ dưới lên}
+
+Khi gặp một biểu thức, compiler suy ra kiểu từ các thành phần con của nó bằng quy trình:
+
+\begin{thuatToan}[Thuật toán suy luận kiểu]
+\begin{enumerate}
+    \item \textbf{Tạo TypeVar (biến kiểu):} Với mỗi biến chưa biết kiểu, tạo một biến kiểu mới (type variable).
+    \item \textbf{Sinh ràng buộc (Constraint Generation):} Duyệt cây AST, sinh các ràng buộc kiểu từ các quy tắc ngữ pháp. Ví dụ: biểu thức \texttt{a + b} sinh ràng buộc \texttt{typeof(a) = typeof(b) = Int}.
+    \item \textbf{Unification:} Áp dụng thuật toán unification để gán các biến kiểu bằng kiểu cụ thể. Nếu hai kiểu không thể hợp nhất, báo lỗi.
+    \item \textbf{Occurs-check:} Kiểm tra rằng biến kiểu $\alpha$ không xuất hiện trong kiểu đang được gán cho nó. Nếu $\alpha = \text{Vec}(\alpha)$, từ chối vì đây là kiểu vô hạn.
+\end{enumerate}
+\end{thuatToan}
+
+\bigskip
+\textbf{Ví dụ minh họa quá trình suy luận kiểu:}
+
+\begin{center}
+\begin{tabular}{cp{0.5\textwidth}}
+\toprule
+\textbf{Code} & \textbf{Quá trình suy luận} \\
+\midrule
+\texttt{let x = [1, 2, 3]} & Suy ra: \texttt{x: Array<Int, 3>} (Array 3 phần tử Int) \\
+\texttt{let y = x[0]} & Suy ra: \texttt{y: Int} (lấy phần tử từ Array<Int,3>) \\
+\texttt{let z = identity(42)} & Tạo $T$, gặp \texttt{42} suy ra $T = \text{Int}$, cho kết quả \texttt{identity<Int>(42): Int} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+Công thức toán học cho unification với occurs-check:
+
+\[
+\frac{\alpha \notin \text{ftv}(T)}{\text{unify}(\alpha, T) = \text{substitution}[\alpha \mapsto T]}
+\qquad
+\frac{\alpha \in \text{ftv}(T)}{\text{abort}("$\text{occurs check failed}"$)}
+\]
+
+Ở đây $\text{ftv}(T)$ là tập các biến tự do trong kiểu $T$. Nếu $\alpha$ xuất hiện trong $T$, unification bị từ chối. Ví dụ: $\alpha = \text{Vec}(\alpha)$ là bất hợp lệ.
+
+\clearpage
+
+\subsection{Chế độ Check --- Kiểm tra kiểu từ trên xuống}
+
+Khi gọi hàm, compiler kiểm tra kiểu đối số có khớp với kiểu tham số không:
+
+\begin{center}
+\begin{tabular}{cp{0.45\textwidth}p{0.2\textwidth}}
+\toprule
+\textbf{Hàm} & \textbf{Kiểu hàm} & \textbf{Kết quả} \\
+\midrule
+\texttt{print("hello")} & \texttt{print: (String) -> ()} & Kiểm tra: String $\Rightarrow$ OK \\
+\texttt{print(123)} & \texttt{print: (String) -> ()} & Kiểm tra: Int $\neq$ String $\Rightarrow$ LỖI \\
+\texttt{len([1, 2, 3])} & \texttt{len: (Array<T>) -> Int} & Kiểm tra: Array<Int,3> $\Rightarrow$ OK \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+Nếu kiểu đối số không khớp, compiler báo lỗi kèm vị trí chính xác (dòng, cột) và đề xuất kiểu đúng.
+
+\bigskip
+\subsection{Tổng hợp 24 biến thể WCType}
+
+WClang có 24 biến thể kiểu dữ liệu, được phân thành 5 nhóm:
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.4cm and 2cm, font=\small, minimum height=1.2cm]
+% Group 1: Basic
+\node[stage1, text width=4.5cm, font=\small] (g1) {\textbf{Kiểu cơ bản}\\$\texttt{Int(i32)}, \texttt{Float(f64)}, \texttt{Bool}, \texttt{Char}, \texttt{String}, \texttt{Unit}, \texttt{Never}, \texttt{Unknown}$};
+
+% Group 2: Reference
+\node[stage2, text width=4.5cm, right=of g1, font=\small] (g2) {\textbf{Kiểu tham chiếu}\\$\texttt{Ref(Box<WCType>)} \text{ cho } \&T$\\$\texttt{MutRef(Box<WCType>)} \text{ cho } \&\mut T$};
+
+% Group 3: Generic
+\node[stage3, text width=4.5cm, below=of g1, font=\small] (g3) {\textbf{Kiểu generic}\\$\texttt{App(String, Vec<WCType>)} \Rightarrow \texttt{Vec<T}, \texttt{Option<T}}$\\$\texttt{Var(TypeVarId)} \text{ biến kiểu cho inference}$};
+
+% Group 4: Composite
+\node[stage4, text width=4.5cm, right=of g3, font=\small] (g4) {\textbf{Kiểu phức hợp}\\$\texttt{Tuple}, \texttt{Fn}, \texttt{Array}, \texttt{Slice}, \texttt{Ptr}$};
+
+% Group 5: Special
+\node[stage5, text width=4.5cm, below=of g2, font=\small] (g5) {\textbf{Kiểu đặc biệt}\\$\texttt{Tensor(Vec<usize>)}, \texttt{Async(Box<WCType>)}$\\$\texttt{WithLifetime}, \texttt{Intersection}, \texttt{DynTrait}, \texttt{Named}$};
+\end{tikzpicture}
+\caption{5 nhóm biến thể WCType}
+\end{figure}
+
+\clearpage
+
+\section{Giai đoạn 4: Borrow Checker --- Bộ kiểm tra borrow}
+
+\subsection{Vai trò của Borrow Checker}
+
+Borrow Checker là thành phần \textbf{quan trọng nhất} của WClang. Nó đảm bảo an toàn bộ nhớ tại compile-time mà không cần garbage collector, dựa trên hệ thống ownership (quyền sở hữu) và borrowing (vay mượn).
+
+\begin{center}
+\begin{tabular}{cp{0.35\textwidth}p{0.25\textwidth}}
+\toprule
+\textbf{Đầu vào} & \textbf{Đầu ra} & \textbf{Số lượng} \\
+\midrule
+AST đã annotate kiểu & Danh sách lỗi + OwnershipGraph & 4 loại lỗi bộ nhớ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+Borrow Checker đảm bảo 3 tiên đề an toàn:
+
+\begin{nguyenTac}[Tiên đề 1 --- Tính độc quyền]
+Tại bất kỳ thời điểm nào trong chương trình, một giá trị chỉ có thể có \textbf{một} mutable borrow (\&mut T) HOẶC \textbf{nhiều} immutable borrows (\& T), nhưng không thể có cả hai đồng thời.
+\end{nguyenTac}
+
+\begin{nguyenTac}[Tiên đề 2 --- Ngữ nghĩa di chuyển]
+Sau khi một giá trị bị \textbf{di chuyển} (move) sang biến khác, nó không còn tồn tại tại scope cũ và không thể được sử dụng nữa.
+\end{nguyenTac}
+
+\begin{nguyenTac}[Tiên đề 3 --- Giới hạn thời gian sống]
+Thời gian sống (lifetime) của một borrow không thể vượt quá thời gian sống của owner. Nghĩa là: nếu $x$ là owner của $y$, thì $y$ không thể tồn tại lâu hơn $x$.
+\end{nguyenTac}
+
+\clearpage
+
+\subsection{Cấu trúc dữ liệu}
+
+\begin{lstlisting}
+struct OwnershipGraph {
+    nodes: HashMap<String, OwnerNode>,  // Tất cả owner
+    borrows: Vec<Borrow>,               // Tất cả borrow
+    current_scope: ScopeId              // Scope hiện tại
+}
+
+struct Borrow {
+    borrower: String,    // Tên biến đi vay (ví dụ: r1)
+    owner: String,        // Tên biến cho vay (ví dụ: x)
+    kind: BorrowKind,     // Shared | Exclusive
+    start_step: usize,    // Bước bắt đầu borrow
+    end_step: usize,      // Bước kết thúc borrow
+    mutable: bool         // true = mutable, false = immutable
+}
+
+struct BorrowInterval {
+    start: StepId,
+    end: StepId,
+    owner_lifetime: Interval
+}
+\end{lstlisting}
+
+\clearpage
+
+\subsection{Thuật toán Borrow Checker --- 5 bước chi tiết}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1cm and 1cm, font=\small]
+% Step 1
+\node[stage1, text width=3.8cm] (s1) {\textbf{Bước 1: Đánh số bước}\\$\text{step\_id} = 0, 1, 2, ...$\\Mỗi điểm trong chương trình có một step id duy nhất};
+% Step 2
+\node[stage2, right=of s1, text width=3.8cm] (s2) {\textbf{Bước 2: Chụp trạng thái}\\$\text{OwnershipSnapshot}[i] = \{\text{alive}, \text{moved}, \text{borrowed}\}$\\Tại mỗi bước, ghi nhận tất cả biến};
+% Step 3
+\node[stage3, right=of s2, text width=3.8cm] (s3) {\textbf{Bước 3: Theo dõi borrow active}\\$\text{Stack<Borrow>}$\\Duy trì stack để theo dõi các borrow đang hoạt động};
+% Step 4
+\node[stage4, below=of s1, text width=3.8cm] (s4) {\textbf{Bước 4: Phát hiện xung đột}\\$\text{Borrow mới} \xrightarrow{\text{kiểm tra}} \text{Có/Không conflict}$\\Kiểm tra 4 loại lỗi};
+% Step 5
+\node[stage5, below=of s4, text width=3.8cm] (s5) {\textbf{Bước 5: Xuất báo cáo}\\$\text{Danh sách lỗi} + \text{Gợi ý sửa}$\\Vị trí, loại lỗi, giá trị liên quan};
+
+\draw[arrow] (s1) -- (s2);
+\draw[arrow] (s2) -- (s3);
+\draw[arrow] (s3) -- (s4);
+\draw[arrow] (s4) -- (s5);
+\end{tikzpicture}
+\caption{Sơ đồ thuật toán Borrow Checker}
+\end{figure}
+
+\bigskip
+\textbf{Giải thích chi tiết từng bước:}
+
+\begin{enumerate}
+    \item \textbf{Step Counting (Đánh số bước):} Mỗi điểm trong chương trình được gán một step id duy nhất. Step id tăng dần theo thứ tự thực thi. Điều này tạo ra một timeline tuyến tính của chương trình, cho phép so sánh thời gian sống một cách chính xác. Đây là điểm khác biệt cốt lõi so với Rust: thay vì dựa vào syntactic region (vùng cú pháp), WClang dùng step-based intervals (khoảng dựa trên bước).
+
+    \item \textbf{Ownership Snapshot (Chụp trạng thái):} Tại mỗi step $i$, tạo một OwnershipSnapshot ghi nhận:
+          \begin{itemize}
+              \item Tất cả biến đang sống (alive)
+              \item Tất cả biến đã bị di chuyển (moved)
+              \item Tất cả biến đang bị borrow
+          \end{itemize}
+
+    \item \textbf{Active Borrows Tracking (Theo dõi borrow đang hoạt động):} Duy trì một Stack<Borrow> cho các borrow đang hoạt động. Khi borrow kết thúc scope, nó được pop khỏi stack. Việc dùng stack đảm bảo thứ tự LIFO (Last-In-First-Out) của nested borrows.
+
+    \item \textbf{Conflict Detection (Phát hiện xung đột):} Tại mỗi step, kiểm tra:
+          \begin{itemize}
+              \item Borrow mới có nằm trong lifetime của owner không?
+              \item Có conflicting borrow đang active không?
+          \end{itemize}
+          Bảng quy tắc kiểm tra:
+          \begin{center}
+          \begin{tabular}{cccc}
+          \toprule
+          \textbf{Borrow mới} & \textbf{Shared đang active} & \textbf{Exclusive đang active} & \textbf{Kết quả} \\
+          \midrule
+          Exclusive (\&mut) & Không & Không & OK \\
+          Exclusive (\&mut) & Có & Không & \cellcolor{red!20}LỖI \\
+          Exclusive (\&mut) & Không & Có & \cellcolor{red!20}LỖI \\
+          Shared (\&) & Có & Không & OK \\
+          Shared (\&) & Không & Có & \cellcolor{red!20}LỖI \\
+          \bottomrule
+          \end{tabular}
+          \end{center}
+
+    \item \textbf{Report Generation (Xuất báo cáo):} Nếu có lỗi, xuất báo cáo gồm: vị trí lỗi (file, dòng, cột), loại lỗi (BorrowErrorKind), giá trị liên quan, và gợi ý sửa lỗi.
+\end{enumerate}
+
+\clearpage
+
+\subsection{4 loại lỗi được phát hiện}
+
+\begin{center}
+\begin{tabular}{cp{0.4\textwidth}p{0.25\textwidth}}
+\toprule
+\textbf{Loại lỗi} & \textbf{Mô tả} & \textbf{Ví dụ} \\
+\midrule
+\texttt{UseAfterMove} & Sử dụng giá trị sau khi đã bị di chuyển & \texttt{let v2 = v; print(v);} \\
+\texttt{ConflictingBorrow} & Borrow vừa mutable vừa immutable cùng thời điểm & \texttt{let r1 = \&x; let r2 = \&mut x;} \\
+\texttt{MoveWhileBorrowed} & Di chuyển giá trị khi đang có borrow active & \texttt{let r = \&x; let y = x;} \\
+\texttt{DoubleMutableBorrow} & Hai mutable borrow tồn tại đồng thời & \texttt{let r1 = \&mut x; let r2 = \&mut x;} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\textbf{Ví dụ minh họa trực quan từng loại lỗi:}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.8cm and 4cm, font=\small]
+
+% UseAfterMove
+\node[stage3, text width=5cm] (err1) {\textbf{Lỗi 1: UseAfterMove}\\$\text{let } v = \text{vec}![1, 2];$\\$\text{let } v2 = v; \text{ // v đã di chuyển sang v2}$\\$\text{print}(v); \text{ // LỖI: v không còn valid}$};
+\node[right=of err1, text width=3cm] (ex1) {\begin{tikzpicture}[scale=0.8, every node/.style={draw, font=\small\ttfamily}]
+\node[fill=green!20] (v) {v: vec![1,2]};
+\node[fill=blue!20, below=of v] (v2) {v2: vec![1,2]};
+\draw[->, thick] (v) -- (v2) node[midway, right, font=\footnotesize] {move};
+\node[draw=red, fill=red!10, below=of v2, font=\footnotesize\bfseries, color=red] {SỬ DỤNG SAU KHI DI CHUYỂN};
+\end{tikzpicture}};
+
+% ConflictingBorrow
+\node[stage3, below=of err1, text width=5cm] (err2) {\textbf{Lỗi 2: ConflictingBorrow}\\$\text{let } r1 = \&x; \text{ // Shared borrow}$\\$\text{let } r3 = \&\mut x; \text{ // LỖI: conflict}$};
+\node[right=of err2, text width=3cm] (ex2) {\begin{tikzpicture}[scale=0.8, every node/.style={draw, font=\small\ttfamily}]
+\node[fill=yellow!30] (x) {x};
+\node[fill=green!20, above left=of x, xshift=-1cm] (r1) {r1: \&x (shared)};
+\node[fill=red!20, above right=of x, xshift=1cm] (r3) {r3: \&mut x (exclusive)};
+\node[draw=red, fill=red!10, below=of x, font=\footnotesize\bfseries, color=red, text width=3cm, align=center] {XUNG ĐỘT:\\Shared + Exclusive};
+\end{tikzpicture}};
+
+% DoubleMutableBorrow
+\node[stage3, below=of err2, text width=5cm] (err3) {\textbf{Lỗi 3: DoubleMutableBorrow}\\$\text{let } r1 = \&\mut x;$\\$\text{let } r2 = \&\mut x; \text{ // LỖI: 2 mutable}$};
+\node[right=of err3, text width=3cm] (ex3) {\begin{tikzpicture}[scale=0.8, every node/.style={draw, font=\small\ttfamily}]
+\node[fill=yellow!30] (x) {x};
+\node[fill=red!20, above left=of x, xshift=-1cm] (r1) {r1: \&mut x};
+\node[fill=red!20, above right=of x, xshift=1cm] (r2) {r2: \&mut x};
+\node[draw=red, fill=red!10, below=of x, font=\footnotesize\bfseries, color=red, text width=3cm, align=center] {XUNG ĐỘT:\\2 Mutable Borrow};
+\end{tikzpicture}};
+\end{tikzpicture}
+\caption{Ví dụ trực quan 3 loại lỗi Borrow Checker}
+\end{figure}
+
+\clearpage
+
+\section{Giai đoạn 5: Backend --- Bộ sinh mã}
+
+Backend nhận AST đã kiểm tra đầy đủ và sinh mã thực thi cho một hoặc nhiều nền tảng đích.
+
+\begin{center}
+\begin{tabular}{cp{0.5\textwidth}p{0.15\textwidth}}
+\toprule
+\textbf{Backend} & \textbf{Mô tả chi tiết} & \textbf{Trạng thái} \\
+\midrule
+\textbf{Interpreter} & Tree-Walking: chạy trực tiếp trên AST, mặc định, nhanh để phát triển & Ổn định \\
+\textbf{JVM Bytecode} & Biên dịch sang bytecode JVM, tốc độ ngang Java, gọi được thư viện Java & Ổn định \\
+\textbf{C Code Gen} & Sinh mã C thuần, biên dịch bằng GCC/Clang, tốc độ ngang C & Ổn định \\
+\textbf{LLVM JIT} & Sinh machine code trực tiếp, tối ưu hóa cao & Đang phát triển \\
+\textbf{WASM} & Chạy trong trình duyệt, kích thước nhỏ & Đang phát triển \\
+\textbf{.NET CLR} & Sinh IL code, gọi được thư viện C\# & Đang phát triển \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+Điểm nổi bật của WClang: cho phép chọn backend tùy theo nhu cầu. Một file \texttt{.wc} có thể được chạy trên interpreter để debug nhanh, hoặc biên dịch sang C để production.
+
+\bigskip
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1cm and 2cm, font=\small]
+% Single AST input
+\node[stage1] (ast) {\textbf{AST đã kiểm tra}};
+
+% Multiple backends
+\node[stage3, below left=of ast] (interp) {Interpreter\\\footnotesize Chạy trên AST};
+\node[stage2, below=of ast] (jvm) {JVM Bytecode\\\footnotesize Biên dịch sang .class};
+\node[stage4, below right=of ast] (cgen) {C Code Gen\\\footnotesize Sinh mã C};
+
+% Backend outputs
+\node[io, below=of interp, yshift=-0.3cm] (out1) {Thực thi trực tiếp};
+\node[io, below=of jvm, yshift=-0.3cm] (out2) {Java Virtual Machine};
+\node[io, below=of cgen, yshift=-0.3cm] (out3) {GCC/Clang $\rightarrow$ Binary};
+
+\draw[arrow] (ast) -- (interp);
+\draw[arrow] (ast) -- (jvm);
+\draw[arrow] (ast) -- (cgen);
+\draw[arrow] (interp) -- (out1);
+\draw[arrow] (jvm) -- (out2);
+\draw[arrow] (cgen) -- (out3);
+\end{tikzpicture}
+\caption{Một file nguồn, nhiều nền tảng đích}
+\end{figure}
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 3: EMSE PROOF ENGINE
+% ============================================================
+\chapter{EMSE PROOF ENGINE VÀ SAFETY CERTIFICATE}
+
+EMSE Proof Engine là hệ thống chứng minh định lý tích hợp, tạo ra Safety Certificate (chứng chỉ an toàn) có thể kiểm chứng bằng máy. Khác với Rust chỉ đơn thuần báo lỗi, WClang cung cấp proof tree (cây chứng minh) hoàn chỉnh như một bài toán toán học.
+
+\section{3 tiên đề được chứng minh}
+
+\begin{nguyenTac}[EXCLUSIVITY --- Tính độc quyền]
+
+\[
+\forall p, v: \text{ExclusiveBorrow}(p, v) \rightarrow \neg \exists q \neq p: \text{SharedBorrow}(q, v)
+\]
+
+\textbf{Giải thích bằng ngôn ngữ tự nhiên:} Với mọi con trỏ $p$ và giá trị $v$, nếu $p$ đang borrow độc quyền (mutable) trên $v$, thì không tồn tại bất kỳ con trỏ $q$ nào khác $p$ đang borrow chia sẻ (immutable) trên $v$.
+\end{nguyenTac}
+
+\bigskip
+\begin{nguyenTac}[MOVE SEMANTICS --- Ngữ nghĩa di chuyển]
+
+\[
+\forall p, v: \text{Moved}(v) \rightarrow \neg \exists p: \text{Used}(p, v)
+\]
+
+\textbf{Giải thích bằng ngôn ngữ tự nhiên:} Với mọi giá trị $v$, nếu $v$ đã bị di chuyển (move), thì không tồn tại bất kỳ con trỏ $p$ nào có thể sử dụng $v$.
+\end{nguyenTac}
+
+\bigskip
+\begin{nguyenTac}[LIFETIME BOUNDS --- Giới hạn thời gian sống]
+
+\[
+\forall p, v: \text{Borrow}(p, v) \rightarrow \text{Lifetime}(p) \subseteq \text{Lifetime}(v)
+\]
+
+\textbf{Giải thích bằng ngôn ngữ tự nhiên:} Với mọi con trỏ $p$ và giá trị $v$, nếu $p$ đang borrow $v$, thì thời gian sống của $p$ phải nằm trong thời gian sống của $v$. Borrow không thể tồn tại lâu hơn owner.
+\end{nguyenTac}
+
+\clearpage
+
+\section{Cấu trúc Safety Certificate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.6cm and 3.5cm, font=\small]
+% SafetyCertificate
+\node[stage1, text width=6cm] (cert) {\textbf{SafetyCertificate}\\\texttt{function\_name: String}\\\texttt{rules: Vec<String>} \text{ (các axioms đã kiểm tra)}\\\texttt{proof\_tree: ProofTree}\\\texttt{metadata: CertificateMeta}};
+
+% ProofTree
+\node[stage2, below=of cert, text width=6cm] (tree) {\textbf{ProofTree}\\\texttt{function\_name: String}\\\texttt{steps: Vec<ProofStep>} \text{ (danh sách bước chứng minh)}\\\texttt{result: ProofResult} \text{ (ProvedSafe / ProofFailed)}};
+
+% ProofStep examples
+\node[stage3, below=of tree, text width=3cm] (step1) {\textbf{ProofStep 1}\\\texttt{AxiomSatisfied}\\\texttt{EXCLUSIVITY}};
+\node[stage3, right=of step1, text width=3cm] (step2) {\textbf{ProofStep 2}\\\texttt{AxiomSatisfied}\\\texttt{MOVE\_SEMANTICS}};
+\node[stage3, right=of step2, text width=3cm] (step3) {\textbf{ProofStep 3}\\\texttt{AxiomFailed}\\\texttt{LIFETIME\_BOUNDS}};
+
+\draw[arrow] (cert) -- (tree);
+\draw[arrow] (tree) -- (step1);
+\draw[arrow] (tree) -- (step2);
+\draw[arrow] (tree) -- (step3);
+\end{tikzpicture}
+\caption{Sơ đồ cấu trúc Safety Certificate}
+\end{figure}
+
+\bigskip
+Mỗi \texttt{ProofStep} ghi lại một bước chứng minh: giả thiết (trạng thái ownership tại step đó), luật suy diễn (quy tắc toán học được áp dụng), và kết luận (thỏa mãn hay vi phạm axiom).
+
+\clearpage
+
+\section{Cách hoạt động --- Quy trình 4 bước}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1cm and 1cm, font=\small]
+% Step 1
+\node[stage1, text width=5.5cm] (step1) {\textbf{Bước 1: Ghi nhận trạng thái ban đầu}\\$\text{Function Entrance} \xrightarrow{} \{\text{parameters}, \text{locals}\}$\\Ghi nhận ownership ban đầu của tất cả biến trong hàm.};
+
+% Step 2
+\node[stage2, right=of step1, text width=5.5cm] (step2) {\textbf{Bước 2: Duyệt từng câu lệnh}\\$\text{for each statement} \xrightarrow{} \text{cập nhật OwnershipGraph}$\\Với mỗi: borrow ($\&x$), move, drop, gọi hàm.};
+
+% Step 3
+\node[stage3, below=of step1, text width=5.5cm] (step3) {\textbf{Bước 3: Kiểm tra từng bước}\\$\text{Step } i \xrightarrow{} \text{kiểm tra 3 axioms}$\\Đọc OwnershipGraph $\Rightarrow$ áp dụng luật $\Rightarrow$ ghi ProofStep.};
+
+% Step 4
+\node[stage4, below=of step3, text width=5.5cm] (step4) {\textbf{Bước 4: Tạo Safety Certificate}\\$\text{ProofTree} \xrightarrow{} \text{SafetyCertificate}$\\Ghép tất cả ProofStep, gắn metadata, xuất kết quả.};
+
+% Result
+\node[stage5, below=of step2, text width=5.5cm] (result) {\textbf{Output: ProvedSafe hoặc ProofFailed}\\$\text{Kết quả} = \text{And}(\text{Step}_1, \text{Step}_2, ..., \text{Step}_n)$\\Tất cả axioms thỏa mãn $\Rightarrow$ ProvedSafe.};
+
+\draw[arrow] (step1) -- (step2);
+\draw[arrow] (step2) -- (step3);
+\draw[arrow] (step3) -- (step4);
+\draw[arrow] (step4) -- (result);
+\end{tikzpicture}
+\caption{Quy trình sinh Safety Certificate}
+\end{figure}
+
+\clearpage
+
+\section{Lệnh xuất chứng chỉ}
+
+\begin{lstlisting}
+wclang check file.wc --explain
+\end{lstlisting}
+
+\bigskip
+Output gồm:
+\begin{itemize}
+    \item Safety Certificate với danh sách các axioms đã kiểm tra
+    \item Proof tree với từng bước chứng minh (giả thiết, luật, kết luận)
+    \item Trạng thái: \texttt{ProvedSafe} hoặc \texttt{ProofFailed}
+\end{itemize}
+
+\bigskip
+Điều này cho phép bất kỳ ai (không chỉ lập trình viên) cũng có thể kiểm chứng tính an toàn bộ nhớ của một chương trình WClang bằng chứng toán học, chứ không chỉ dựa vào thông báo lỗi.
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 4: TÍNH NĂNG NỔI BẬT
+% ============================================================
+\chapter{TÍNH NĂNG NỔI BẬT}
+
+\section{Hệ thống kiểu tự động suy luận kiểu}
+
+WClang sử dụng thuật toán \textbf{Hindley-Milner}, cùng thuật toán mà Haskell và ML sử dụng. Người dùng không cần khai báo kiểu tường minh trong hầu hết trường hợp, compiler tự động suy ra kiểu chính xác.
+
+\begin{lstlisting}
+// Không cần khai báo kiểu --- compiler tự suy ra
+let x = 10;               // Compiler suy ra: x: Int
+let y = 3.14;             // Compiler suy ra: y: Float
+let name = "WClang";      // Compiler suy ra: name: String
+
+// Compiler tự suy ra kiểu hàm
+fn add(a, b) { a + b }    // fn(Int, Int) -> Int
+fn first(arr) { arr[0] }  // fn(Array<T>, N) -> T
+
+// Có thể khai báo tường minh khi cần
+fn add_explicit(a: Int, b: Int) -> Int { a + b }
+\end{lstlisting}
+
+\bigskip
+\textbf{Ví dụ về generic type inference:}
+
+\[
+\text{let } \text{identity}(x) = x \quad \Longrightarrow \quad \forall \alpha: \alpha \to \alpha
+\]
+
+Khi gọi \texttt{identity(42)}, compiler tạo biến kiểu $\alpha$, gặp literal $42$ suy ra $\alpha = \text{Int}$, cho kết quả $\text{Int} \to \text{Int}$.
+
+\section{Borrow Checker nâng cao}
+
+Tương tự Rust nhưng với \textbf{AST-walking approach}, cho phép phân tích chính xác thời gian sống thông qua step-based intervals. Phát hiện 4 loại lỗi tại compile-time với thông báo chi tiết và gợi ý sửa.
+
+Các lỗi được phát hiện:
+\begin{itemize}
+    \item \texttt{UseAfterMove} --- biến được sử dụng sau khi di chuyển
+    \item \texttt{ConflictingBorrow} --- borrow xung đột giữa shared và exclusive
+    \item \texttt{DoubleMutableBorrow} --- hai mutable borrow đồng thời
+    \item \texttt{MoveWhileBorrowed} --- di chuyển khi đang có borrow active
+\end{itemize}
+
+\section{Auto-Fix Engine --- Tự động sửa lỗi}
+
+Khi gặp lỗi, WClang có thể tự động sửa nếu biết cách. Hai chế độ:
+
+\bigskip
+\begin{minipage}{\linewidth}
+\textbf{Chế độ 1: Rule-based (18+ quy tắc)}\\
+\begin{lstlisting}
+wclang fix file.wc
+\end{lstlisting}
+Các quy tắc bao gồm: thiếu import $\rightarrow$ tự động thêm import; gõ sai tên hàm $\rightarrow$ đề xuất tên gần đúng (Levenshtein distance); thiếu dấu chấm phẩy $\rightarrow$ tự động chèn; sai thụt lề $\rightarrow$ format lại.
+\end{minipage}
+
+\bigskip
+\begin{minipage}{\linewidth}
+\textbf{Chế độ 2: LLM-powered}\\
+\begin{lstlisting}
+wclang fix --ai file.wc
+\end{lstlisting}
+Sử dụng Groq/xAI API để sửa lỗi phức tạp mà rule-based không xử lý được. Có chế độ offline fallback khi không có API key.
+\end{minipage}
+
+\clearpage
+
+\section{Computer Vision tích hợp}
+
+Không cần OpenCV! Tất cả đều là built-in sử dụng thư viện \texttt{image} của Rust.
+
+\bigskip
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.8cm and 3.5cm, font=\small]
+% Input image
+\node[io] (img) {\textbf{Ảnh đầu vào}\\$640 \times 480$ pixels};
+
+% Operations
+\node[stage1, right=of img, text width=4cm] (op1) {\textbf{Xử lý ảnh cơ bản}\\resize, grayscale, blur,\\edge\_detection, threshold,\\crop, flip, rotate};
+
+\node[stage2, below=of op1, text width=4cm] (op2) {\textbf{Xử lý webcam real-time}\\webcam\_stream, frames(),\\show (hiển thị real-time)\\30--60 fps};
+
+\node[stage3, below=of op2, text width=4cm] (op3) {\textbf{Nhận diện đối tượng}\\detect\_faces (Haar Cascade)\\detect\_objects (CNN)\\Pre-trained models tích hợp};
+
+% Output
+\node[io, right=of op1] (out1) {\textbf{Ảnh đã xử lý}\\edge\_detection $\Rightarrow$ contours\\\texttt{threshold} $\Rightarrow$ binary};
+\node[io, right=of op2] (out2) {\textbf{Frame đã xử lý}\\Processed video stream};
+\node[io, right=of op3] (out3) {\textbf{Kết quả nhận diện}\\Danh sách bounding box};
+
+\draw[arrow] (img) -- (op1);
+\draw[arrow] (img) -- (op2);
+\draw[arrow] (img) -- (op3);
+\draw[arrow] (op1) -- (out1);
+\draw[arrow] (op2) -- (out2);
+\draw[arrow] (op3) -- (out3);
+\end{tikzpicture}
+\caption{Sơ đồ hệ thống Computer Vision}
+\end{figure}
+
+\bigskip
+\textbf{Giải thích thuật toán của các hàm xử lý ảnh:}
+
+\begin{itemize}
+    \item \texttt{grayscale}: Chuyển đổi từ không gian màu RGB sang grayscale dùng hệ số luminance theo công thức:
+          \[
+          Y = 0.299R + 0.587G + 0.114B
+          \]
+          Hệ số này phản ánh độ nhạy của mắt người với từng kênh màu (mắt nhạy nhất với green, sau đó red, ít nhất với blue).
+
+    \item \texttt{blur}: Áp dụng Gaussian blur với kernel 2D:
+          \[
+          G(x, y) = \frac{1}{2\pi\sigma^2} e^{-\frac{x^2 + y^2}{2\sigma^2}}
+          \]
+          Độ mờ được điều khiển bởi kích thước kernel và độ lệch chuẩn $\sigma$.
+
+    \item \texttt{edge\_detection}: Sử dụng Sobel operator kết hợp Canny edge detection. Sobel tính gradient theo hai hướng $G_x$ (theo x) và $G_y$ (theo y):
+          \[
+          G = \sqrt{G_x^2 + G_y^2}, \quad \theta = \arctan\frac{G_y}{G_x}
+          \]
+          Sau đó Canny dùng non-maximum suppression và hysteresis thresholding để tìm edges sắc nét.
+
+    \item \texttt{threshold}: So sánh giá trị pixel với ngưỡng $T$: nếu $> T$ thì đặt 255 (trắng), ngược lại 0 (đen). Phân tách foreground/background trong ảnh nhị phân.
+\end{itemize}
+
+\clearpage
+
+\section{Tensor và Trí tuệ nhân tạo tích hợp}
+
+Tính toán tensor tích hợp với autograd (tính đạo hàm tự động) cho deep learning, hoàn toàn không cần PyTorch hay TensorFlow.
+
+\bigskip
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.8cm and 3.5cm, font=\small]
+% Tensor creation
+\node[stage1, text width=4.5cm] (create) {\textbf{Tạo Tensor}\\tensor\_zeros, tensor\_ones,\\tensor\_rand, tensor\_eye,\\tensor\_from (từ mảng)\\Layout: row-major};
+
+% Operations
+\node[stage2, right=of create, text width=4.5cm] (ops) {\textbf{Phép toán Tensor}\\Matrix multiply: $C_{ij} = \sum_k A_{ik} \cdot B_{kj}$\\sum, mean, transpose,\\reshape, slice (cắt ma trận)\\$O(n^3)$ với tiling cache-optimized};
+
+% Autograd
+\node[stage3, below=of ops, text width=4.5cm] (ag) {\textbf{Autograd}\\$\text{Forward pass} \xrightarrow{\text{lưu graph}} \text{Backward pass}$\\Chain rule: $\frac{dL}{dx} = \frac{dL}{dy} \cdot \frac{dy}{dx}$\\Mỗi op định nghĩa gradient riêng.};
+
+% Layers
+\node[stage4, below=of create, text width=4.5cm] (layers) {\textbf{Layers Deep Learning}\\Dense (FC), Conv2D, MaxPool2D\\BatchNorm2D, LayerNorm, Dropout\\Activation: ReLU, Sigmoid, GELU, Softmax};
+
+% Output
+\node[io, right=of ops, text width=3cm] (output) {\textbf{Training Loop}\\$\text{forward} \Rightarrow \text{loss}$\\$\text{backward} \Rightarrow \text{gradient}$\\$\text{optimizer.step()}$};
+
+\draw[arrow] (create) -- (ops);
+\draw[arrow] (ops) -- (output);
+\draw[arrow] (ops) -- (ag);
+\draw[arrow] (ag) -- (output);
+\draw[arrow] (create) -- (layers);
+\draw[arrow] (layers) -- ++(1.5cm, 0) -- (output);
+\end{tikzpicture}
+\caption{Sơ đồ hệ thống Tensor và AI}
+\end{figure}
+
+\bigskip
+\textbf{Các phép toán cốt lõi:}
+
+\begin{itemize}
+    \item \textbf{Matrix multiplication} với công thức:
+          \[
+          C_{ij} = \sum_{k=0}^{K-1} A_{ik} \cdot B_{kj}
+          \]
+          Độ phức tạp $O(n^3)$ cho ma trận $n \times n$, sử dụng tiling để optimize cache locality.
+
+    \item \textbf{Autograd (Automatic Differentiation)} cho phép tính đạo hàm tự động bằng reverse-mode autodiff. Thuật toán gồm:
+          \begin{enumerate}
+              \item \textbf{Forward pass:} Tính giá trị và lưu computational graph.
+              \item \textbf{Backward pass:} Áp dụng chain rule từ output ngược về input.
+          \end{enumerate}
+          Với chain rule: $\dfrac{dL}{dx} = \dfrac{dL}{dy} \cdot \dfrac{dy}{dx}$
+
+    \item \textbf{Các activation functions:}
+          \[
+          \text{ReLU}(x) = \max(0, x), \quad
+          \sigma(x) = \frac{1}{1 + e^{-x}}, \quad
+          \tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}
+          \]
+          \[
+          \text{softmax}(x_i) = \frac{e^{x_i}}{\sum_j e^{x_j}}, \quad
+          \text{GELU}(x) = 0.5x\left(1 + \tanh\left(\sqrt{\frac{2}{\pi}}(x + 0.044715x^3)\right)\right)
+          \]
+\end{itemize}
+
+\clearpage
+
+\section{Polyglot Engine --- Gọi hàm từ 13 ngôn ngữ}
+
+Một trong những tính năng độc đáo nhất của WClang: gọi hàm từ 13 ngôn ngữ khác như gọi hàm bình thường trong WClang.
+
+\bigskip
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.6cm and 3cm, font=\small]
+% WClang center
+\node[stage1, ellipse, minimum width=3.5cm] (wc) {\textbf{WClang}};
+
+% Languages
+\node[stage2, above left=of wc] (py) {Python\\\footnotesize (PyO3 gọi CPython)};
+\node[stage3, above=of wc] (c) {C\\\footnotesize (libffi)};
+\node[stage4, above right=of wc] (java) {Java\\\footnotesize (JNI)};
+\node[stage5, right=of wc] (wasm) {WASM\\\footnotesize (wasm-bindgen)};
+\node[stage6, below right=of wc] (rust) {Rust\\\footnotesize (Direct linking)};
+\node[stage1, below=of wc] (lua) {Lua\\\footnotesize (luaffi)};
+\node[stage2, below left=of wc] (go) {Go\\\footnotesize (cgo)};
+\node[stage3, left=of wc] (cs) {C\#\\\footnotesize (.NET interop)};
+
+% + 5 more
+\node[right=of wasm, font=\small\itshape, text width=2cm] (more) {+ 5 ngôn ngữ khác\\(Julia, MATLAB, R, Zig, Swift)};
+
+\draw[arrow] (wc) -- (py);
+\draw[arrow] (wc) -- (c);
+\draw[arrow] (wc) -- (java);
+\draw[arrow] (wc) -- (wasm);
+\draw[arrow] (wc) -- (rust);
+\draw[arrow] (wc) -- (lua);
+\draw[arrow] (wc) -- (go);
+\draw[arrow] (wc) -- (cs);
+\end{tikzpicture}
+\caption{Sơ đồ Polyglot Engine --- 13 ngôn ngữ}
+\end{figure}
+
+\bigskip
+\textbf{Ví dụ sử dụng:}
+
+\begin{minipage}{\linewidth}
+\begin{lstlisting}
+// Python
+import python:numpy as np
+let arr = np.array([[1, 2], [3, 4]]);
+
+// C
+import c:"mylib.h" as lib
+let result = lib.calculate(10);
+
+// Java
+import java:java.util.HashMap
+let map = HashMap::new();
+\end{lstlisting}
+\end{minipage}
+
+\clearpage
+
+\section{Async Runtime --- Xử lý bất đồng bộ}
+
+Xây dựng trên \textbf{Tokio}, cùng runtime được dùng trong các sản phẩm Rust production như Discord, AWS, Cloudflare.
+
+\bigskip
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.8cm and 3.5cm, font=\small]
+% Main task
+\node[stage1, text width=4.5cm] (main) {\textbf{main() --- Task chính}\\$\text{let } r = \text{spawn}(\text{fetch}(url));$\\$\text{let } data = r.\text{await};$};
+
+% Spawned tasks
+\node[stage2, right=of main, text width=4.5cm] (tasks) {\textbf{Các Task được spawn}\\$\text{async fn fetch}(url) \Rightarrow \text{http\_get}.\text{await}$\\$\text{async fn process}(data) \Rightarrow ...$};
+
+% Channels
+\node[stage3, below=of main, text width=4.5cm] (chan) {\textbf{Channels (kênh giao tiếp)}\\$\text{let } (tx, rx) = \text{channel}();$\\$tx.\text{send}(value);\ rx.\text{recv}()$};
+
+% Tokio runtime
+\node[stage4, below=of chan, text width=4.5cm] (runtime) {\textbf{Tokio Runtime}\\$\text{Multi-threaded}, \text{work-stealing}$\\Hỗ trợ: spawn, join, select\\Đảm bảo: AsyncBorrowEscape check};
+
+\draw[arrow] (main) -- (tasks);
+\draw[arrow] (main) -- (chan);
+\draw[arrow] (chan) -- (runtime);
+\draw[arrow] (tasks) -- (runtime);
+\end{tikzpicture}
+\caption{Sơ đồ Async Runtime}
+\end{figure}
+
+\bigskip
+Borrow Checker có kiểm tra \texttt{AsyncBorrowEscape} để đảm bảo borrow không bị ``thoát'' ra khỏi task. Ví dụ, nếu một \texttt{\&T} được capture vào một async block mà owner đã drop trước khi async chạy, Borrow Checker sẽ báo lỗi tại thời điểm biên dịch.
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 5: HỆ SINH THÁI VÀ CÔNG CỤ
+% ============================================================
+\chapter{HỆ SINH THÁI VÀ CÔNG CỤ}
+
+WClang đi kèm một bộ công cụ đầy đủ phục vụ phát triển phần mềm:
+
+\bigskip
+\begin{center}
+\begin{tabular}{cp{0.45\textwidth}p{0.25\textwidth}}
+\toprule
+\textbf{Công cụ} & \textbf{Chức năng} & \textbf{Lệnh} \\
+\midrule
+\textbf{REPL} & Console tương tác, multi-line, history, auto-complete & \texttt{wclang repl} \\
+\textbf{Formatter} & Tự động định dạng code theo chuẩn WClang & \texttt{wclang fmt file.wc} \\
+\textbf{Linter} & Phát hiện code smell, unused variables, deprecated API & \texttt{wclang lint file.wc} \\
+\textbf{Debugger} & Debug với breakpoint, step-in/out, print variables & \texttt{wclang debug file.wc} \\
+\textbf{Profiler} & Đo hiệu suất, xuất flamegraph JSON & \texttt{wclang profile file.wc} \\
+\textbf{AI Agent} & Trợ lý AI viết code, sửa lỗi, giải thích & \texttt{wclang agent "..."} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\textbf{Ví dụ REPL:}
+
+\begin{lstlisting}
+wclang repl
+> let x = 10 + 20 * 3
+70
+> fn square(n: Int) -> Int { n * n }
+> square(5)
+25
+> let greet = |name| "Chao ban, " + name + "!";
+> greet("WClang")
+Chao ban, WClang!
+\end{lstlisting}
+
+\bigskip
+\textbf{Ví dụ Debugger:}
+
+\begin{lstlisting}
+wclang debug file.wc
+(wclang) break main
+(wclang) run
+(wclang) print x
+x = 42
+(wclang) step
+(wclang) backtrace
+#0  main() at file.wc:5
+#1  ...
+\end{lstlisting}
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 6: SỐ LIỆU DỰ ÁN
+% ============================================================
+\chapter{SỐ LIỆU DỰ ÁN}
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+\textbf{Chỉ số} & \textbf{Giá trị} \\
+\midrule
+Người phát triển & 1 người (Nguyễn Minh Đức) \\
+Tổng số file Rust & $\sim$198 files \\
+Dòng code Rust & $\sim$15.000+ dòng \\
+Ví dụ mẫu & 79 files (.wc) \\
+Module chính & 24 modules \\
+Hàm built-in & 150+ \\
+Token Lexer & 58+ loại \\
+AST Node types & 35+ statements, 40+ expressions \\
+WCType variants & 24 types \\
+Test cases & 127+ \\
+Ngôn ngữ bridge (Polyglot) & 13 ngôn ngữ \\
+Backend & 6 (3 ổn định, 3 đang xây dựng) \\
+Cargo dependencies & 35+ crates \\
+Phiên bản spec & v4.0 \\
+Phiên bản Cargo.toml & v0.5.0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 7: SO SÁNH VỚI CÁC NGÔN NGỮ KHÁC
+% ============================================================
+\chapter{SO SÁNH VỚI CÁC NGÔN NGỮ KHÁC}
+
+\section{Bảng so sánh tổng hợp}
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & \textbf{WClang} & \textbf{Rust} & \textbf{Python} & \textbf{JavaScript} \\
+\midrule
+An toàn bộ nhớ & Compile-time & Compile-time & Garbage Collector & Garbage Collector \\
+Hiệu năng & Trung bình & Cao & Thấp & Trung bình \\
+Suy luận kiểu & Có & Có & Có & Có \\
+Kiểu generic & Có & Có & Không & Có \\
+Async runtime & Có & Có & Có & Có \\
+CV tích hợp & Có & Không & Không & Không \\
+Tensor tích hợp & Có & Thư viện ngoài & Có & Thư viện ngoài \\
+Web Server DSL & Có & Không & Không & Có \\
+Nhiều backend & Có & Không & Không & Không \\
+Polyglot & 13 ngôn ngữ & Hạn chế & Có & Không \\
+Chứng minh hình thức & EMSE Engine & Không & Không & Không \\
+Thời gian phát triển & Thấp & Cao & Rất thấp & Thấp \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\section{So sánh chi tiết WClang vs Rust}
+
+\textbf{Giống nhau:}
+\begin{itemize}
+    \item An toàn bộ nhớ compile-time, ownership model, borrow semantics
+    \item Cú pháp tương tự (let, fn, struct, match)
+    \item Hiệu năng cao, zero-cost abstraction
+\end{itemize}
+
+\textbf{Khác nhau:}
+
+\begin{center}
+\begin{tabular}{cp{0.4\textwidth}p{0.3\textwidth}}
+\toprule
+\textbf{Tiêu chí} & \textbf{WClang} & \textbf{Rust} \\
+\midrule
+Tính năng tích hợp & CV, Tensor, Web DSL, WebSocket sẵn có & Cần thư viện bên ngoài (crates) \\
+Chứng minh hình thức & EMSE Proof Engine + Safety Certificate & Không có \\
+Backend & JVM, C, WASM, .NET CLR & Chỉ LLVM \\
+Hệ sinh thái & Đang phát triển & Rất lớn (crates.io) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\section{So sánh chi tiết WClang vs Python}
+
+\textbf{Giống nhau:}
+\begin{itemize}
+    \item Suy luận kiểu tự động, dễ viết, có REPL
+    \item Thư viện chuẩn phong phú
+    \item Phát triển tương tác
+\end{itemize}
+
+\textbf{Khác nhau:}
+
+\begin{center}
+\begin{tabular}{cp{0.4\textwidth}p{0.3\textwidth}}
+\toprule
+\textbf{Tiêu chí} & \textbf{WClang} & \textbf{Python} \\
+\midrule
+An toàn bộ nhớ & Compile-time (Borrow Checker) & Garbage Collector (runtime) \\
+Hiệu năng & Nhanh hơn 2--10x & Thường chậm hơn \\
+Kiểu dữ liệu & Tĩnh (static typing có inference) & Động (dynamic typing) \\
+Hệ sinh thái & Đang phát triển & Cực lớn (PyPI) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 8: HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG
+% ============================================================
+\chapter{HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG}
+
+\section{Yêu cầu hệ thống}
+
+\begin{center}
+\begin{tabular}{cp{0.5\textwidth}}
+\toprule
+\textbf{Thành phần} & \textbf{Yêu cầu chi tiết} \\
+\midrule
+Rust toolchain & rustup, cargo phiên bản 1.70 trở lên \\
+Hệ điều hành & Windows, macOS, Linux \\
+RAM & Tối thiểu 4GB, khuyến nghị 8GB trở lên \\
+Ổ cứng & 500MB cho mã nguồn và bản build \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\section{Cài đặt từ mã nguồn}
+
+\bigskip
+\begin{minipage}{\linewidth}
+\textbf{Bước 1: Clone repository}
+\begin{lstlisting}
+git clone https://github.com/minhducck/WClang.git
+cd WClang
+\end{lstlisting}
+\end{minipage}
+
+\bigskip
+\begin{minipage}{\linewidth}
+\textbf{Bước 2: Build}
+\begin{lstlisting}
+# Build mặc định (Interpreter + JVM + C Backend)
+cargo build --release
+
+# Build với Python bridge
+cargo build --release --features python
+
+# Build với tất cả bridges (13 ngôn ngữ)
+cargo build --release --features polyglot
+\end{lstlisting}
+\end{minipage}
+
+\bigskip
+\section{Các lệnh sử dụng thường dùng}
+
+\begin{center}
+\begin{tabular}{cp{0.5\textwidth}p{0.15\textwidth}}
+\toprule
+\textbf{Lệnh} & \textbf{Chức năng chi tiết} & \textbf{Ví dụ} \\
+\midrule
+\texttt{wclang run} & Chạy chương trình (dùng Interpreter) & \texttt{wclang run hello.wc} \\
+\texttt{wclang check} & Kiểm tra kiểu & \texttt{wclang check hello.wc} \\
+\texttt{wclang check --explain} & Xuất Safety Certificate & \texttt{wclang check --explain hello.wc} \\
+\texttt{wclang fix} & Tự sửa lỗi (rule-based) & \texttt{wclang fix hello.wc} \\
+\texttt{wclang fix --ai} & Tự sửa lỗi (LLM-powered) & \texttt{wclang fix --ai hello.wc} \\
+\texttt{wclang repl} & Chạy REPL tương tác & \texttt{wclang repl} \\
+\texttt{wclang fmt} & Định dạng code tự động & \texttt{wclang fmt hello.wc} \\
+\texttt{wclang lint} & Phân tích code, tìm code smell & \texttt{wclang lint hello.wc} \\
+\texttt{wclang debug} & Debug với breakpoint & \texttt{wclang debug hello.wc} \\
+\texttt{wclang profile} & Đo hiệu suất chương trình & \texttt{wclang profile hello.wc} \\
+\texttt{wclang compile-jvm} & Biên dịch sang JVM bytecode & \texttt{wclang compile-jvm hello.wc} \\
+\texttt{wclang compile-c} & Biên dịch sang mã C & \texttt{wclang compile-c hello.wc} \\
+\texttt{wclang lower} & Xuất Intermediate Representation & \texttt{wclang lower hello.wc} \\
+\texttt{wclang test} & Chạy bộ test & \texttt{wclang test} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+
+\section{Ví dụ chương trình đầu tiên}
+
+\bigskip
+\begin{minipage}{\linewidth}
+\textbf{Tạo file \texttt{hello.wc}:}
+\begin{lstlisting}
+func main() {
+    print("Xin chao, WClang!");
+    let x = 42;
+    let y = x * 2;
+    print("x =", x, ", y =", y);
+}
+\end{lstlisting}
+\end{minipage}
+
+\bigskip
+\begin{minipage}{\linewidth}
+\textbf{Chạy chương trình:}
+\begin{lstlisting}
+wclang run hello.wc
+\end{lstlisting}
+
+\textbf{Kết quả xuất ra:}
+\begin{verbatim}
+Xin chao, WClang!
+x = 42, y = 84
+\end{verbatim}
+\end{minipage}
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 9: ROADMAP PHÁT TRIỂN
+% ============================================================
+\chapter{ROADMAP PHÁT TRIỂN}
+
+\section{v0.5.0 (HIỆN TẠI) --- Đã ổn định}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Thành phần} & \textbf{Trạng thái} \\
+\midrule
+Lexer, Parser, Type Checker & Hoàn thành \\
+Borrow Checker & Hoàn thành \\
+Interpreter, JVM, C Backend & Hoàn thành \\
+150+ hàm built-in & Hoàn thành \\
+Computer Vision, Async Runtime & Hoàn thành \\
+Auto-Fix Engine (rule-based) & Hoàn thành \\
+EMSE Proof Engine & Hoàn thành \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{v0.6.0 --- Đang phát triển}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Tính năng} & \textbf{Trạng thái} \\
+\midrule
+Package Manager (phong cách NPM) & Đang phát triển \\
+Thông báo lỗi cải thiện & Đang phát triển \\
+Auto-Fix với LLM & Đang phát triển \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{v0.7.0 --- Lên kế hoạch}
+
+\begin{itemize}
+    \item LLVM JIT Backend (hoàn chỉnh)
+    \item IR Optimizer (bộ tối ưu hóa trung gian)
+\end{itemize}
+
+\section{v0.8.0 --- Lên kế hoạch}
+
+\begin{itemize}
+    \item WASM Backend (chạy trong trình duyệt)
+    \item Web-based editor/demo
+\end{itemize}
+
+\section{v0.9.0 --- Lên kế hoạch}
+
+\begin{itemize}
+    \item GPU Acceleration (CUDA/OpenCL)
+    \item Full LSP (IntelliSense, go-to-definition)
+\end{itemize}
+
+\section{v1.0.0 --- Lên kế hoạch}
+
+\begin{itemize}
+    \item Stable specification (đặc tả ổn định)
+    \item Production-ready (sẵn sàng sản xuất)
+\end{itemize}
+
+\clearpage
+
+% ============================================================
+% CHƯƠNG 10: HỎI ĐÁP KỸ THUẬT
+% ============================================================
+\chapter{HỎI ĐÁP KỸ THUẬT}
+
+\section{Câu hỏi 1: Hệ thống kiểu hoạt động như thế nào?}
+
+WClang sử dụng \textbf{Bidirectional Type Checking} kết hợp \textbf{Hindley-Milner Let-Polymorphism}. Gồm 2 chế độ hoạt động song song:
+
+\begin{itemize}
+    \item \textbf{Infer mode (Bottom-up):} Compiler tự suy ra kiểu từ các thành phần con. Ví dụ: \texttt{10 + 20} $\rightarrow$ Int + Int $\rightarrow$ Int.
+    \item \textbf{Check mode (Top-down):} Compiler kiểm tra kiểu đối số có khớp tham số. Ví dụ: \texttt{print("hello")} $\Rightarrow$ kiểm tra: String $\Rightarrow$ OK.
+\end{itemize}
+
+Có 24 biến thể WCType, bao gồm kiểu cơ bản, tham chiếu, generic, tensor, function, và kiểu với lifetime. Đặc biệt có occurs-check để ngăn kiểu vô hạn như $\alpha = \text{Vec}(\alpha)$.
+
+\bigskip
+\section{Câu hỏi 2: Borrow Checker khác gì so với Rust?}
+
+Nguyên tắc giống nhau: tại mỗi thời điểm chỉ một writer hoặc nhiều readers. Cách thức khác nhau:
+
+\begin{center}
+\begin{tabular}{cp{0.35\textwidth}p{0.35\textwidth}}
+\toprule
+\textbf{Tiêu chí} & \textbf{Rust} & \textbf{WClang} \\
+\midrule
+Cơ chế & Lifetime annotation (\&'a T) tích hợp sau phân tích lifetime & AST-walking với OwnershipGraph \\
+Mô hình lifetime & Syntactic region (vùng cú pháp) & Step-based intervals (khoảng dựa trên bước thực thi) \\
+Đầu ra & Thông báo lỗi & Thông báo lỗi + Safety Certificate \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Đặc biệt, WClang có EMSE Proof Engine sinh Safety Certificate với 3 axioms toán học, cho phép kiểm chứng bằng máy tính.
+
+\bigskip
+\section{Câu hỏi 3: Interpreter có nhanh không?}
+
+Tree-Walking Interpreter nhanh hơn Python khoảng 2--5 lần cho các tác vụ tính toán thông thường, nhờ dùng direct enum matching thay vì PyObject dispatch.
+
+Tuy nhiên, nó chậm hơn C/Rust vì phải interpret từng AST node. Để tăng tốc, sử dụng C Code Generator hoặc JVM Backend:
+
+\begin{lstlisting}
+wclang compile-c examples/demo.wc     // Tốc độ ngang C
+wclang compile-jvm examples/demo.wc   // Tốc độ ngang Java
+\end{lstlisting}
+
+\bigskip
+\section{Câu hỏi 4: EMSE Proof Engine có ý nghĩa gì?}
+
+EMSE Proof Engine là hệ thống chứng minh định lý tích hợp, tạo ra Safety Certificate có thể kiểm chứng bằng máy. Khác với Rust chỉ báo lỗi, WClang xuất proof tree như bài toán toán học, chứng minh 3 axioms:
+
+\begin{enumerate}
+    \item \textbf{EXCLUSIVITY:} mutable \&\& shared = false
+    \item \textbf{MOVE SEMANTICS:} moved \&\& used = false
+    \item \textbf{LIFETIME\_BOUNDS:} borrow\_lifetime $\subseteq$ owner\_lifetime
+\end{enumerate}
+
+Lệnh xuất chứng chỉ:
+\begin{lstlisting}
+wclang check file.wc --explain
+\end{lstlisting}
+
+\bigskip
+\section{Câu hỏi 5: Tại sao cần thêm ngôn ngữ khi đã có Rust/Python?}
+
+\begin{enumerate}
+    \item Không ngôn ngữ nào gộp 7 lĩnh vực trong 1 ngôn ngữ duy nhất.
+    \item An toàn bộ nhớ without GC: An toàn như Python nhưng không có garbage collector overhead.
+    \item Polyglot tự nhiên: Gọi 13 ngôn ngữ khác như gọi hàm thường trong WClang.
+    \item Bài học thiết kế ngôn ngữ: Xây dựng compiler hoàn chỉnh từ đầu để hiểu sâu cách ngôn ngữ lập trình hoạt động.
+\end{enumerate}
+
+\bigskip
+\section{Câu hỏi 6: Computer Vision không cần OpenCV?}
+
+Đúng! WClang có built-in Computer Vision sử dụng thư viện \texttt{image} của Rust. Không cần cài đặt OpenCV, không cần Python.
+
+\begin{lstlisting}
+let img = img_read("photo.jpg");
+let edges = edge_detection(resize(img, 640, 480));
+img_write("out.png", edges);
+\end{lstlisting}
+
+Chạy demo:
+\begin{lstlisting}
+wclang run examples/webcam_demo.wc
+wclang run examples/face_detection.wc
+\end{lstlisting}
+
+\bigskip
+\section{Câu hỏi 7: Async runtime có đáng tin cậy?}
+
+Có! Async runtime dựa trên Tokio, cùng runtime được dùng trong các sản phẩm Rust production như Discord, AWS, Cloudflare.
+
+Borrow Checker có kiểm tra \texttt{AsyncBorrowEscape} để đảm bảo borrow không bị ``thoát'' ra khỏi task:
+
+\begin{lstlisting}
+async fn demo() {
+    let data = vec![1, 2, 3];   // owned
+    let borrowed = &data;         // borrow
+    spawn(|| {
+        print(borrowed);          // LỖI: borrow thoát khỏi owner
+    }).await;
+}
+\end{lstlisting}
+
+\bigskip
+\section{Câu hỏi 8: Polyglot Engine gọi 13 ngôn ngữ như thế nào?}
+
+Mỗi ngôn ngữ dùng cơ chế FFI (Foreign Function Interface) khác nhau:
+
+\begin{center}
+\begin{tabular}{cp{0.35\textwidth}p{0.35\textwidth}}
+\toprule
+\textbf{Ngôn ngữ} & \textbf{Cơ chế FFI} & \textbf{Chi tiết} \\
+\midrule
+Python & PyO3 & Gọi CPython interpreter trực tiếp từ Rust \\
+C & libffi & Gọi hàm C lúc runtime bằng libffi \\
+Java & JNI & Java Native Interface \\
+WASM & wasm-bindgen & Gọi WebAssembly module \\
+Rust & Direct linking & Liên kết trực tiếp tại compile-time \\
+Lua & luaffi & Gọi hàm Lua qua FFI \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+
+% ============================================================
+% KẾT LUẬN
+% ============================================================
+\chapter{KẾT LUẬN}
+
+WClang là một dự án thử nghiệm về thiết kế ngôn ngữ lập trình, cho thấy rằng có thể xây dựng một ngôn ngữ đa paradigm gồm nhiều lĩnh vực trong khi vẫn duy trì an toàn bộ nhớ tuyệt đối tại thời điểm biên dịch.
+
+Dự án vẫn đang trong giai đoạn phát triển (v0.5.0) và cần thêm thời gian để trở thành production-ready. Tuy nhiên, các thành phần cốt lõi đã hoạt động ổn định và có thể sử dụng cho mục đích học tập và nghiên cứu.
+
+\bigskip
+\begin{center}
+\begin{tabular}{l}
+\textbf{Mã nguồn:} github.com/minhducck/WClang \\
+\textbf{Tài liệu:} docs/SPECIFICATION.md \\
+\textbf{Giấy phép:} MIT License \\
+\end{tabular}
+\end{center}
+
+\bigskip
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+
+bibitem{rust}
+The Rust Team. \textit{The Rust Programming Language}. rust-lang.org, 2024.
+
+bibitem{dragon}
+Aho, A., Lam, M., Sethi, R., Ullman, J. \textit{Compilers: Principles, Techniques, and Tools} (2nd Edition). Addison-Wesley, 2006.
+
+bibitem{tapl}
+Pierce, B. C. \textit{Types and Programming Languages}. MIT Press, 2002.
+
+bibitem{ml}
+Milner, R. \textit{A Theory of Type Polymorphism in Programming}. Journal of Computer and System Sciences, 1978.
+
+bibitem{sobel}
+Sobel, I. \textit{An Isotropic 3x3 Image Gradient Operator}. 1968.
+
+bibitem{canny}
+Canny, J. \textit{A Computational Approach to Edge Detection}. IEEE Transactions on Pattern Analysis and Machine Intelligence, 1986.
+
+bibitem{tokio}
+Tokio Contributors. \textit{Tokio: A runtime for writing reliable network applications without compromising speed}. tokio.rs, 2024.
+
+bibitem{llvm}
+Lattner, C., Adve, V. \textit{LLVM: A Compilation Framework for Lifelong Program Analysis \& Transformation}. CGO, 2004.
+\end{thebibliography}
+
+% ============================================================
+\end{document}

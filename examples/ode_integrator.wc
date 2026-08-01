@@ -1,0 +1,352 @@
+// ===========================================
+// WClang ODE Integrator Example
+// Demonstrates: Numerical methods, differential equations
+// ===========================================
+
+// ODE Integrator using various methods
+class ODEIntegrator {
+    let func: (float, float) -> float;  // dy/dt = func(t, y)
+    let t0: float;
+    let y0: float;
+    let h: float;  // Step size
+    let mut t: float;
+    let mut y: float;
+
+    init(f: (float, float) -> float, initial_t: float, initial_y: float, step_size: float) {
+        self.func = f;
+        self.t0 = initial_t;
+        self.y0 = initial_y;
+        self.h = step_size;
+        self.t = initial_t;
+        self.y = initial_y;
+    }
+
+    // Euler method: y_{n+1} = y_n + h * f(t_n, y_n)
+    func euler_step(self) {
+        let k1 = self.func(self.t, self.y);
+        self.y = self.y + self.h * k1;
+        self.t = self.t + self.h;
+    }
+
+    // Midpoint method: y_{n+1} = y_n + h * f(t_n + h/2, y_n + h/2 * k1)
+    func midpoint_step(self) {
+        let k1 = self.func(self.t, self.y);
+        let k2 = self.func(self.t + self.h / 2.0, self.y + self.h / 2.0 * k1);
+        self.y = self.y + self.h * k2;
+        self.t = self.t + self.h;
+    }
+
+    // Runge-Kutta 4th order
+    func rk4_step(self) {
+        let k1 = self.func(self.t, self.y);
+        let k2 = self.func(self.t + self.h / 2.0, self.y + self.h / 2.0 * k1);
+        let k3 = self.func(self.t + self.h / 2.0, self.y + self.h / 2.0 * k2);
+        let k4 = self.func(self.t + self.h, self.y + self.h * k3);
+
+        self.y = self.y + self.h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+        self.t = self.t + self.h;
+    }
+
+    // Adaptive step size (simplified)
+    func adaptive_step(self, tolerance: float) {
+        let k1 = self.func(self.t, self.y);
+        let k2 = self.func(self.t + self.h / 2.0, self.y + self.h / 2.0 * k1);
+        let k3 = self.func(self.t + self.h / 2.0, self.y + self.h / 2.0 * k2);
+        let k4 = self.func(self.t + self.h, self.y + self.h * k3);
+
+        let y_new = self.y + self.h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+
+        // Estimate error
+        let error = math_abs(k4 - k1) * self.h / 6.0;
+
+        if error < tolerance {
+            self.y = y_new;
+            self.t = self.t + self.h;
+        }
+
+        // Adjust step size for next iteration
+        if error > 0.0 {
+            let scale = 0.9 * math_pow(tolerance / error, 0.2);
+            self.h = self.h * scale;
+        }
+    }
+
+    // Solve for given number of steps
+    func solve(self, num_steps: int) -> [[float]] {
+        let results = [];
+        let mut current_t = self.t0;
+        let mut current_y = self.y0;
+
+        for i in 0..num_steps {
+            push(results, [current_t, current_y]);
+
+            // Perform one step
+            self.euler_step();
+            current_t = self.t;
+            current_y = self.y;
+        }
+
+        // Reset to initial state
+        self.t = self.t0;
+        self.y = self.y0;
+
+        return results;
+    }
+}
+
+// System of ODEs solver
+class ODESystem {
+    let equations: [(float, [float]) -> [float]];
+    let mut state: [float];
+    let mut t: float;
+    let h: float;
+
+    init(eqs: [(float, [float]) -> [float]], initial_state: [float], step_size: float) {
+        self.equations = eqs;
+        self.state = initial_state;
+        self.t = 0.0;
+        self.h = step_size;
+    }
+
+    // Solve system using vectorized RK4
+    func rk4_step_system(self) {
+        let n = len(self.state);
+        let t = self.t;
+        let y = self.state;
+
+        // Evaluate ODEs at current state
+        let f = self.evaluate_ode(y);
+
+        // RK4 intermediate steps (simplified)
+        let y1 = self.state;
+        let f1 = self.evaluate_ode(y1);
+
+        let y2 = self.state;
+        let f2 = self.evaluate_ode(y2);
+
+        let y3 = self.state;
+        let f3 = self.evaluate_ode(y3);
+
+        let y4 = self.state;
+        let f4 = self.evaluate_ode(y4);
+
+        // Update state
+        for i in 0..n {
+            self.state[i] = self.state[i] + self.h / 6.0 *
+                (f1[i] + 2.0 * f2[i] + 2.0 * f3[i] + f4[i]);
+        }
+
+        self.t = self.t + self.h;
+    }
+
+    func evaluate_ode(self, state: [float]) -> [float] {
+        let result = [];
+        for eq in self.equations {
+            let derivatives = eq(self.t, state);
+            for d in derivatives {
+                push(result, d);
+            }
+        }
+        return result;
+    }
+
+    func solve(self, num_steps: int) -> [[float]] {
+        let results = [];
+        let mut current_state = self.state;
+
+        for i in 0..num_steps {
+            push(results, [self.t] ++ current_state);
+            self.rk4_step_system();
+            current_state = self.state;
+        }
+
+        return results;
+    }
+}
+
+// Physics: Simple harmonic oscillator
+func harmonic_oscillator(t: float, y: float) -> float {
+    // d^2y/dt^2 = -y  (simple harmonic oscillator)
+    // dy/dt = v
+    // dv/dt = -y
+    return y;  // Simplified - returns acceleration
+}
+
+// Lorenz system (chaotic dynamics)
+func lorenz_system(t: float, state: [float]) -> [float] {
+    let sigma = 10.0;
+    let rho = 28.0;
+    let beta = 8.0 / 3.0;
+
+    let x = state[0];
+    let y = state[1];
+    let z = state[2];
+
+    let dx = sigma * (y - x);
+    let dy = x * (rho - z) - y;
+    let dz = x * y - beta * z;
+
+    return [dx, dy, dz];
+}
+
+// Lotka-Volterra (predator-prey)
+func lotka_volterra(t: float, state: [float]) -> [float] {
+    let alpha = 1.0;   // Prey birth rate
+    let beta = 0.1;    // Predation rate
+    let delta = 0.075; // Predator reproduction rate
+    let gamma = 1.0;  // Predator death rate
+
+    let prey = state[0];
+    let predator = state[1];
+
+    let dprey = alpha * prey - beta * prey * predator;
+    let dpredator = delta * prey * predator - gamma * predator;
+
+    return [dprey, dpredator];
+}
+
+func main() {
+    print("=== WClang ODE Integrator Demo ===");
+    print("");
+
+    // Test 1: Exponential decay
+    print("--- Test 1: Exponential Decay ---");
+    print("dy/dt = -0.1 * y, y(0) = 100");
+    print("");
+
+    let decay_rate = |t: float, y: float| -> float {
+        return -0.1 * y;
+    };
+
+    let integrator = ODEIntegrator(decay_rate, 0.0, 100.0, 0.1);
+    let num_steps = 100;
+    let results = integrator.solve(num_steps);
+
+    print("First 5 steps:");
+    for i in 0..5 {
+        let row = results[i];
+        print("  t=" + to_string(row[0]) + ", y=" + to_string(row[1]));
+    }
+
+    print("Last step:");
+    let last = results[len(results) - 1];
+    print("  t=" + to_string(last[0]) + ", y=" + to_string(last[1]));
+    print("Analytical solution: y(10) = " + to_string(100.0 * math_exp(-1.0)));
+
+    print("");
+
+    // Test 2: Logistic growth
+    print("--- Test 2: Logistic Growth ---");
+    print("dy/dt = 0.5 * y * (1 - y/1000), y(0) = 10");
+    print("");
+
+    let growth_rate = |t: float, y: float| -> float {
+        let k = 0.5;
+        let capacity = 1000.0;
+        return k * y * (1.0 - y / capacity);
+    };
+
+    let logistic = ODEIntegrator(growth_rate, 0.0, 10.0, 0.1);
+    let logistic_results = logistic.solve(100);
+
+    print("Equilibrium values:");
+    print("  Initial: y(0) = " + to_string(logistic_results[0][1]));
+    print("  Final: y(10) = " + to_string(logistic_results[len(logistic_results) - 1][1]));
+    print("  Carrying capacity: 1000");
+
+    print("");
+
+    // Test 3: Simple harmonic oscillator
+    print("--- Test 3: Simple Harmonic Oscillator ---");
+    print("d^2y/dt^2 + y = 0, y(0) = 1, y'(0) = 0");
+    print("Solution: y(t) = cos(t)");
+    print("");
+
+    let omega = 1.0;  // Angular frequency
+
+    let harmonic = |t: float, state: [float]| -> [float] {
+        // state = [position, velocity]
+        let pos = state[0];
+        let vel = state[1];
+        let acc = -omega * omega * pos;
+        return [vel, acc];
+    };
+
+    let osc_initial = [1.0, 0.0];  // Initial [position, velocity]
+    let osc = ODESystem([harmonic], osc_initial, 0.01);
+
+    let osc_results = osc.solve(628);  // One full period (2*pi / 0.01 steps)
+
+    print("At t=pi (half period):");
+    print("  Numerical: y ≈ " + to_string(osc_results[314][1]));
+    print("  Analytical: y = cos(pi) = -1.0");
+
+    print("At t=2*pi (full period):");
+    print("  Numerical: y ≈ " + to_string(osc_results[628][1]));
+    print("  Analytical: y = cos(2*pi) = 1.0");
+
+    print("");
+
+    // Test 4: Lorenz system
+    print("--- Test 4: Lorenz System (Chaos) ---");
+    print("dx/dt = sigma*(y-x)");
+    print("dy/dt = x*(rho-z) - y");
+    print("dz/dt = x*y - beta*z");
+    print("sigma=10, rho=28, beta=8/3");
+    print("");
+
+    let lorenz = ODESystem([lorenz_system], [1.0, 1.0, 1.0], 0.01);
+    let lorenz_results = lorenz.solve(1000);
+
+    print("Trajectory after 10 time units:");
+    let end_idx = 999;
+    print("  x = " + to_string(lorenz_results[end_idx][1]));
+    print("  y = " + to_string(lorenz_results[end_idx][2]));
+    print("  z = " + to_string(lorenz_results[end_idx][3]));
+
+    print("");
+
+    // Test 5: Lotka-Volterra (predator-prey)
+    print("--- Test 5: Lotka-Volterra Predator-Prey ---");
+    print("d prey/dt = alpha*prey - beta*prey*predator");
+    print("d predator/dt = delta*prey*predator - gamma*predator");
+    print("");
+
+    let lv = ODESystem([lotka_volterra], [40.0, 9.0], 0.1);
+    let lv_results = lv.solve(400);
+
+    print("Initial populations: prey=40, predator=9");
+    print("After 40 time units:");
+    let final_idx = len(lv_results) - 1;
+    print("  prey = " + to_string(lv_results[final_idx][1]));
+    print("  predator = " + to_string(lv_results[final_idx][2]));
+
+    print("");
+
+    // Performance comparison
+    print("--- Performance Comparison: Euler vs RK4 ---");
+    print("Solving dy/dt = -0.1*y for 1000 steps");
+    print("");
+
+    let perf_decoy = |t: float, y: float| -> float {
+        return -0.1 * y;
+    };
+
+    let euler_int = ODEIntegrator(perf_decoy, 0.0, 100.0, 0.1);
+    let start = now();
+    let _ = euler_int.solve(1000);
+    let euler_time = now() - start;
+
+    let rk4_int = ODEIntegrator(perf_decoy, 0.0, 100.0, 0.1);
+    let start2 = now();
+    let _ = rk4_int.solve(1000);
+    let rk4_time = now() - start2;
+
+    print("Euler method time: " + to_string(euler_time) + "ms");
+    print("RK4 method time: " + to_string(rk4_time) + "ms");
+    print("Error comparison (at t=100):");
+    print("  Exact: " + to_string(100.0 * math_exp(-10.0)));
+
+    print("");
+    print("=== ODE Integrator Complete ===");
+}

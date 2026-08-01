@@ -1,0 +1,52 @@
+// Quick test: CV pipeline without webcam
+func main() {
+    print("=== CV Tensor Test ===");
+    
+    // Test tensor creation
+    let t = tensor_zeros(4, 4);
+    print("Zeros tensor: " + typeof(t));
+    let shape = tensor_shape(t);
+    print("Shape: " + to_string(shape[0]) + "x" + to_string(shape[1]));
+    
+    // Test ones
+    let t2 = tensor_ones(3, 3);
+    print("Ones tensor created");
+    
+    // Test conv2d with array inputs
+    let data = [[1.0, 2.0, 3.0, 4.0],
+                [5.0, 6.0, 7.0, 8.0],
+                [9.0, 10.0, 11.0, 12.0],
+                [13.0, 14.0, 15.0, 16.0]];
+    
+    let kernel = [[-1.0, 0.0, 1.0],
+                  [-2.0, 0.0, 2.0],
+                  [-1.0, 0.0, 1.0]];
+    
+    let edges = conv2d(data, kernel);
+    print("Conv2D result type: " + typeof(edges));
+    let es = tensor_shape(edges);
+    print("Conv2D output shape: " + to_string(es[0]) + "x" + to_string(es[1]));
+    
+    // Test img_write with a small tensor
+    let small = tensor_ones(10, 10);
+    img_write(small, "examples/test_output.png");
+    
+    // Test threshold
+    let th = img_threshold(small, 0.5);
+    print("Threshold type: " + typeof(th));
+    
+    // Test blur  
+    let bl = img_blur(small, 3);
+    print("Blur type: " + typeof(bl));
+    
+    // Test flip
+    let fl = img_flip(small, "v");
+    print("Flip type: " + typeof(fl));
+    
+    // Test resize
+    let rs = img_resize(small, 5, 5);
+    let rss = tensor_shape(rs);
+    print("Resized shape: " + to_string(rss[0]) + "x" + to_string(rss[1]));
+    
+    print("=== ALL CV TESTS PASSED ===");
+}

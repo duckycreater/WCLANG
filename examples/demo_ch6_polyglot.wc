@@ -1,0 +1,167 @@
+// demo_ch6_polyglot.wc - Polyglot Syntax Demo
+// This demo showcases WClang syntax inspired by multiple languages
+
+func main() -> int {
+    print("=== DEMO: POLYGLOT SYNTAX ===");
+
+    // ============ STRINGS WITH SPACES ============
+    print("Strings with spaces work correctly!");
+
+    // ============ VARIABLES AND ASSIGNMENTS ============
+    let name = "WClang";
+    let version = 1;
+    let version_str = "version 1";
+
+    print("Hello from");
+    print(name);
+    print("Welcome to");
+    print(version_str);
+
+    // ============ ARITHMETIC EXPRESSIONS ============
+    let a = 10;
+    let b = 3;
+
+    let sum = a + b;
+    let diff = a - b;
+    let prod = a * b;
+    let quot = a / b;
+    let eq = 5 == 5;
+    let neq = 5 != 3;
+
+    print("Arithmetic results:");
+    print("a + b =");
+    print(sum);
+    print("a - b =");
+    print(diff);
+    print("a * b =");
+    print(prod);
+    print("a / b =");
+    print(quot);
+    print("5 == 5:");
+    print(eq);
+    print("5 != 3:");
+    print(neq);
+
+    // ============ IF/ELSE STATEMENTS ============
+    if sum > 10 {
+        print("Sum is greater than 10");
+    } else {
+        print("Sum is not greater than 10");
+    }
+
+    if diff == 7 {
+        print("Difference equals 7");
+    } else {
+        print("Difference does not equal 7");
+    }
+
+    // ============ WHILE LOOPS ============
+    let i = 0;
+    while i < 3 {
+        print("Loop iteration");
+        print(i);
+        i = i + 1;
+    }
+
+    // ============ ARRAY LITERALS ============
+    let numbers = [1, 2, 3, 4, 5];
+    let names = ["alpha", "beta", "gamma"];
+
+    print("Numbers array:");
+    print(numbers);
+    print("Names array:");
+    print(names);
+
+    // ============ MAP LITERALS ============
+    let person = {"name": "Alice", "age": 30, "city": "Hanoi"};
+
+    print("Person map:");
+    print(person);
+
+    // ============ PATTERN MATCHING WITH STRINGS ============
+    let lang = "Python";
+
+    print("Matching language:");
+    print(lang);
+
+    if lang == "Python" {
+        print("Matched Python - dynamically typed");
+    } else {
+        if lang == "Rust" {
+            print("Matched Rust - memory safe");
+        } else {
+            if lang == "WClang" {
+                print("Matched WClang - polyglot!");
+            } else {
+                print("Unknown language");
+            }
+        }
+    }
+
+    // ============ MATCH EXPRESSIONS ============
+    let num = 2;
+
+    print("Match expression result:");
+    let result = match num {
+        case 1 => "one"
+        case 2 => "two"
+        case 3 => "three"
+        default => "other"
+    };
+    print(result);
+
+    // ============ POLYGLOT SYNTAX COMMENTS ============
+    // From Python:   # single line comment
+    // From C:        // single line comment
+    // From Rust:     // single line comment (same as C)
+    // From Java:     // single line comment
+    // From Go:       // single line comment
+    // From JS:       // single line comment
+    // From Ruby:     # single line comment
+    // From Shell:    # single line comment
+
+    // ============ NESTED MATCH ============
+    let status = "ok";
+    let code = 200;
+
+    if status == "ok" {
+        if code == 200 {
+            print("Success with 200");
+        } else {
+            if code == 201 {
+                print("Created with 201");
+            } else {
+                print("OK but unknown code");
+            }
+        }
+    } else {
+        if status == "error" {
+            print("Error occurred");
+        } else {
+            print("Unknown status");
+        }
+    }
+
+    // ============ FUNCTION CALLS ============
+    print("Calling helper functions...");
+    let msg = get_greeting();
+    print(msg);
+
+    let calc = add(5, 3);
+    print("5 + 3 =");
+    print(calc);
+
+    print("=== DEMO COMPLETE ===");
+    print("All polyglot features work!");
+    return 0;
+}
+
+// Helper function demonstrating function syntax
+func add(x: int, y: int) -> int {
+    return x + y;
+}
+
+// Another helper function
+func get_greeting() -> string {
+    return "Hello from WClang!";
+}

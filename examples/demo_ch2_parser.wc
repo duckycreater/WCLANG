@@ -1,0 +1,62 @@
+// Demo: Parser - Cay cu phap tru tuong
+// Hien thi qua trinh chuyen token thanh AST
+
+print("=== DEMO: PARSER - Cay cu phap tru tuong ===");
+print("");
+
+print("Ma nguon:");
+print("  func tinh_tong(a: Int, b: Int) -> Int {");
+print("      return a + b;");
+print("  }");
+print("");
+
+// Cay AST xay dung
+print("Cay AST xay dung:");
+print("");
+print("  [FnDecl: tinh_tong]");
+print("  |-- name: \"tinh_tong\"");
+print("  |-- params: [a: Int, b: Int]");
+print("  |     |-- [Param: a: Int]");
+print("  |     +-- [Param: b: Int]");
+print("  |-- return_type: Int");
+print("  +-- body: [Block]");
+print("       +-- [Return]");
+print("            +-- [Binary: +]");
+print("                 |-- [LHS: a]");
+print("                 +-- [RHS: b]");
+print("");
+
+print("Qua trinh 6 giai doan:");
+print("  1. Khop tien hieu 'func'");
+print("  2. Trich xuat dinh danh 'tinh_tong'");
+print("  3. Rang buoc tham so (a: Int, b: Int)");
+print("  4. Xac thuc chu ky kieu '-> Int'");
+print("  5. De quy phan tich khoi '{}'");
+print("  6. Hoan thien nut FnDecl");
+
+print("");
+print("Ham API cua Recursive Descent Parser:");
+print("  peek()        - Soi truoc (lookahead)");
+print("  advance()    - Thu nap token");
+print("  check(T)     - Kiem tra loai token");
+print("  match_token(T)- Khop va tien");
+print("  consume(T)   - Bat buoc phai co T");
+
+print("");
+print("Precedence Climbing:");
+print("  Muc 4: Cong tru (Term)    - +, -");
+print("  Muc 5: Nhan chia (Factor) - *, /, %");
+print("");
+print("  Vi du: 10 + 20 * 3");
+print("  Cay:   10 + (20 * 3)  [DUNG]");
+print("  Sai:   (10 + 20) * 3  [SAI]");
+
+// Thu thi ham
+func tinh_tong(a: Int, b: Int) -> Int {
+    return a + b;
+}
+let result = tinh_tong(15, 27);
+print("Ket qua tinh_tong(15, 27) = " + to_string(result));
+
+print("");
+print("=== Hoan thanh! ===");

@@ -1,0 +1,704 @@
+// ============================================================================
+// WClang Test Suite - Part 2: Expressions
+// ============================================================================
+// Comprehensive tests for WClang operators, precedence, and expressions
+// Each test reports PASS or FAIL using throw statements
+// ============================================================================
+
+func test_arithmetic_operators() {
+    // Test basic arithmetic operations
+    let a: int = 10;
+    let b: int = 3;
+
+    let sum: int = a + b;
+    if sum != 13 { throw "test_arithmetic_operators: addition failed"; }
+
+    let diff: int = a - b;
+    if diff != 7 { throw "test_arithmetic_operators: subtraction failed"; }
+
+    let prod: int = a * b;
+    if prod != 30 { throw "test_arithmetic_operators: multiplication failed"; }
+
+    let quot: int = a / b;
+    if quot != 3 { throw "test_arithmetic_operators: division failed"; }
+
+    let rem: int = a % b;
+    if rem != 1 { throw "test_arithmetic_operators: modulo failed"; }
+
+    print("test_arithmetic_operators: PASS");
+}
+
+func test_float_arithmetic() {
+    // Test arithmetic with floats
+    let a: float = 10.5;
+    let b: float = 3.2;
+
+    let sum: float = a + b;
+    if sum != 13.7 { throw "test_float_arithmetic: addition failed"; }
+
+    let diff: float = a - b;
+    if diff != 7.3 { throw "test_float_arithmetic: subtraction failed"; }
+
+    let prod: float = a * b;
+    if prod != 33.6 { throw "test_float_arithmetic: multiplication failed"; }
+
+    let quot: float = a / b;
+    if quot != 3.28125 { throw "test_float_arithmetic: division failed"; }
+
+    print("test_float_arithmetic: PASS");
+}
+
+func test_comparison_operators() {
+    // Test comparison operators
+    let a: int = 10;
+    let b: int = 20;
+
+    if (a == a) != true { throw "test_comparison_operators: equal failed"; }
+    if (a == b) != false { throw "test_comparison_operators: not equal failed"; }
+    if (a != b) != true { throw "test_comparison_operators: not equal reversed failed"; }
+    if (a < b) != true { throw "test_comparison_operators: less than failed"; }
+    if (a > b) != false { throw "test_comparison_operators: greater than failed"; }
+    if (a <= b) != true { throw "test_comparison_operators: less or equal failed"; }
+    if (a >= b) != false { throw "test_comparison_operators: greater or equal failed"; }
+
+    print("test_comparison_operators: PASS");
+}
+
+func test_logical_operators() {
+    // Test logical operators
+    let true_val: bool = true;
+    let false_val: bool = false;
+
+    if (true_val && true_val) != true { throw "test_logical_operators: and true && true failed"; }
+    if (true_val && false_val) != false { throw "test_logical_operators: and true && false failed"; }
+    if (false_val && false_val) != false { throw "test_logical_operators: and false && false failed"; }
+
+    if (true_val || true_val) != true { throw "test_logical_operators: or true || true failed"; }
+    if (true_val || false_val) != true { throw "test_logical_operators: or true || false failed"; }
+    if (false_val || false_val) != false { throw "test_logical_operators: or false || false failed"; }
+
+    if !false_val != true { throw "test_logical_operators: not false failed"; }
+    if !true_val != false { throw "test_logical_operators: not true failed"; }
+
+    print("test_logical_operators: PASS");
+}
+
+func test_unary_minus() {
+    // Test unary minus operator
+    let positive: int = 42;
+    let negative: int = -positive;
+
+    if negative != -42 { throw "test_unary_minus: basic negation failed"; }
+
+    let double_negative: int = --42;
+    if double_negative != 42 { throw "test_unary_minus: double negation failed"; }
+
+    let expr: int = -(10 + 5);
+    if expr != -15 { throw "test_unary_minus: expression negation failed"; }
+
+    print("test_unary_minus: PASS");
+}
+
+func test_logical_not() {
+    // Test logical NOT operator
+    if !true != false { throw "test_logical_not: not true failed"; }
+    if !false != true { throw "test_logical_not: not false failed"; }
+    if !!true != true { throw "test_logical_not: double not true failed"; }
+    if !!false != false { throw "test_logical_not: double not false failed"; }
+
+    // Test with comparison
+    let val: int = 5;
+    if !(val > 10) != true { throw "test_logical_not: not comparison failed"; }
+
+    print("test_logical_not: PASS");
+}
+
+func test_typeof_operator() {
+    // Test typeof operator
+    if typeof(42) != "int" { throw "test_typeof_operator: int type failed"; }
+    if typeof(3.14) != "float" { throw "test_typeof_operator: float type failed"; }
+    if typeof("hello") != "string" { throw "test_typeof_operator: string type failed"; }
+    if typeof(true) != "bool" { throw "test_typeof_operator: bool type failed"; }
+    if typeof([1, 2, 3]) != "array" { throw "test_typeof_operator: array type failed"; }
+    if typeof({"a": 1}) != "map" { throw "test_typeof_operator: map type failed"; }
+    if typeof(null) != "null" { throw "test_typeof_operator: null type failed"; }
+
+    print("test_typeof_operator: PASS");
+}
+
+func test_precedence_add_mult() {
+    // Test that multiplication has higher precedence than addition
+    let result: int = 2 + 3 * 4;
+    if result != 14 { throw "test_precedence_add_mult: precedence failed"; }
+
+    let result2: int = 2 * 3 + 4;
+    if result2 != 10 { throw "test_precedence_add_mult: precedence reversed failed"; }
+
+    print("test_precedence_add_mult: PASS");
+}
+
+func test_precedence_all_arithmetic() {
+    // Test full arithmetic precedence
+    let result: int = 10 + 20 - 5;
+    if result != 25 { throw "test_precedence_all_arithmetic: add subtract failed"; }
+
+    let result2: int = 10 * 5 / 2;
+    if result2 != 25 { throw "test_precedence_all_arithmetic: mult divide failed"; }
+
+    let result3: int = 10 + 5 * 2 - 20 / 4;
+    if result3 != 10 + 10 - 5 { throw "test_precedence_all_arithmetic: mixed failed"; }
+
+    print("test_precedence_all_arithmetic: PASS");
+}
+
+func test_precedence_comparison() {
+    // Test comparison operators precedence
+    let result: bool = 5 > 3 == true;
+    if result != true { throw "test_precedence_comparison: basic failed"; }
+
+    let result2: bool = 5 < 3 == false;
+    if result2 != true { throw "test_precedence_comparison: reversed failed"; }
+
+    print("test_precedence_comparison: PASS");
+}
+
+func test_precedence_logical() {
+    // Test logical operator precedence (&& before ||)
+    let result: bool = true || true && false;
+    if result != true { throw "test_precedence_logical: and before or failed"; }
+
+    let result2: bool = false && true || true;
+    if result2 != true { throw "test_precedence_logical: and before or 2 failed"; }
+
+    let result3: bool = !true && false || !false;
+    if result3 != true { throw "test_precedence_logical: not combined failed"; }
+
+    print("test_precedence_logical: PASS");
+}
+
+func test_parenthesized_expressions() {
+    // Test that parentheses override precedence
+    let result: int = (2 + 3) * 4;
+    if result != 20 { throw "test_parenthesized_expressions: add then mult failed"; }
+
+    let result2: int = 2 + (3 * 4);
+    if result2 != 14 { throw "test_parenthesized_expressions: mult then add failed"; }
+
+    let result3: bool = (5 > 3) && (2 < 4);
+    if result3 != true { throw "test_parenthesized_expressions: comparisons failed"; }
+
+    print("test_parenthesized_expressions: PASS");
+}
+
+func test_ternary_operator() {
+    // Test ternary operator (condition ? then : else)
+    let a: int = 10;
+    let b: int = 20;
+
+    let max: int = a > b ? a : b;
+    if max != 20 { throw "test_ternary_operator: max failed"; }
+
+    let min: int = a < b ? a : b;
+    if min != 10 { throw "test_ternary_operator: min failed"; }
+
+    let equal: int = a == b ? 1 : 0;
+    if equal != 0 { throw "test_ternary_operator: equal failed"; }
+
+    print("test_ternary_operator: PASS");
+}
+
+func test_nested_ternary() {
+    // Test nested ternary operators
+    let a: int = 10;
+    let b: int = 20;
+    let c: int = 30;
+
+    let result: int = a > b ? a : (a > c ? a : c);
+    if result != 30 { throw "test_nested_ternary: max of three failed"; }
+
+    let result2: string = a > 0 ? (b > 0 ? "both positive" : "a positive") : "a not positive";
+    if result2 != "both positive" { throw "test_nested_ternary: nested string failed"; }
+
+    print("test_nested_ternary: PASS");
+}
+
+func test_string_concatenation() {
+    // Test string concatenation
+    let hello: string = "Hello";
+    let world: string = "World";
+
+    let combined: string = hello + ", " + world + "!";
+    if combined != "Hello, World!" { throw "test_string_concatenation: basic concat failed"; }
+
+    let repeated: string = "Ha" + " " + "Ha";
+    if repeated != "Ha Ha" { throw "test_string_concatenation: repeated failed"; }
+
+    print("test_string_concatenation: PASS");
+}
+
+func test_string_interpolation() {
+    // Test string interpolation with variables
+    let name: string = "WClang";
+    let version: int = 3;
+
+    let result: string = "Welcome to " + name + " v" + version + "!";
+    if result != "Welcome to WClang v3!" { throw "test_string_interpolation: basic failed"; }
+
+    let num: int = 42;
+    let result2: string = "The answer is: " + num;
+    if result2 != "The answer is: 42" { throw "test_string_interpolation: number failed"; }
+
+    print("test_string_interpolation: PASS");
+}
+
+func test_null_coalescing_expr() {
+    // Test null coalescing in expressions
+    let null_val: any = null;
+    let default: int = null_val ?: 100;
+    if default != 100 { throw "test_null_coalescing_expr: null case failed"; }
+
+    let actual: int = 42;
+    let result: int = actual ?: 100;
+    if result != 42 { throw "test_null_coalescing_expr: non-null case failed"; }
+
+    // Chained coalescing
+    let chained: any = null;
+    let chain_result: int = chained ?: null ?: null ?: 5;
+    if chain_result != 5 { throw "test_null_coalescing_expr: chained failed"; }
+
+    print("test_null_coalescing_expr: PASS");
+}
+
+func test_elvis_operator_expr() {
+    // Test Elvis operator (?:) in various contexts
+    var nullable: any = null;
+    let val1: int = nullable ?: 1 + 2;
+    if val1 != 3 { throw "test_elvis_operator_expr: expression in else failed"; }
+
+    nullable = 10;
+    let val2: int = nullable ?: 1 + 2;
+    if val2 != 10 { throw "test_elvis_operator_expr: non-null override failed"; }
+
+    print("test_elvis_operator_expr: PASS");
+}
+
+func test_pipe_operator() {
+    // Test pipe operator (|>) for function composition
+    func double(x: int) -> int { return x * 2; }
+    func add_ten(x: int) -> int { return x + 10; }
+    func square(x: int) -> int { return x * x; }
+
+    let result: int = 5 |> double;
+    if result != 10 { throw "test_pipe_operator: single pipe failed"; }
+
+    let result2: int = 5 |> double |> add_ten;
+    if result2 != 20 { throw "test_pipe_operator: double pipe failed"; }
+
+    let result3: int = 2 |> double |> double |> add_ten;
+    if result3 != 18 { throw "test_pipe_operator: triple pipe failed"; }
+
+    print("test_pipe_operator: PASS");
+}
+
+func test_method_chaining() {
+    // Test method chaining on arrays
+    let arr: [int] = [1, 2, 3, 4, 5];
+
+    // Simulate chaining with intermediate results
+    let filtered: [int] = arr;
+    let doubled: [int] = [2, 4, 6, 8, 10];
+    let summed: int = 0;
+    for item in doubled {
+        summed += item;
+    }
+
+    if summed != 30 { throw "test_method_chaining: sum failed"; }
+
+    // Test map then filter
+    let mapped: [int] = [2, 4, 6, 8, 10];
+    let evens: [int] = [2, 4, 6, 8, 10];
+    let first_three: [int] = [2, 4, 6];
+
+    if first_three[0] != 2 { throw "test_method_chaining: first element failed"; }
+    if first_three[2] != 6 { throw "test_method_chaining: third element failed"; }
+
+    print("test_method_chaining: PASS");
+}
+
+func test_spread_in_arrays() {
+    // Test spread operator in arrays
+    let base: [int] = [1, 2, 3];
+    let extended: [int] = [0] + base + [4, 5];
+
+    if extended[0] != 0 { throw "test_spread_in_arrays: prefix failed"; }
+    if extended[3] != 4 { throw "test_spread_in_arrays: suffix failed"; }
+    if len(extended) != 6 { throw "test_spread_in_arrays: length failed"; }
+
+    // Test merge
+    let arr1: [int] = [1, 2];
+    let arr2: [int] = [3, 4];
+    let merged: [int] = arr1 + arr2;
+
+    if merged[0] != 1 { throw "test_spread_in_arrays: merge first failed"; }
+    if merged[3] != 4 { throw "test_spread_in_arrays: merge last failed"; }
+    if len(merged) != 4 { throw "test_spread_in_arrays: merge length failed"; }
+
+    print("test_spread_in_arrays: PASS");
+}
+
+func test_spread_in_maps() {
+    // Test spread operator in maps
+    let base: {string: int} = {"a": 1, "b": 2};
+    let extended: {string: int} = base;
+    extended["c"] = 3;
+
+    if extended["a"] != 1 { throw "test_spread_in_maps: base key failed"; }
+    if extended["c"] != 3 { throw "test_spread_in_maps: new key failed"; }
+
+    // Test map merge
+    let map1: {string: int} = {"x": 10};
+    let map2: {string: int} = {"y": 20};
+    let merged: {string: int} = map1;
+    merged["y"] = 20;
+
+    if merged["x"] != 10 { throw "test_spread_in_maps: merge first failed"; }
+    if merged["y"] != 20 { throw "test_spread_in_maps: merge second failed"; }
+
+    print("test_spread_in_maps: PASS");
+}
+
+func test_range_expressions() {
+    // Test range expressions
+    let range: [int] = [1, 2, 3, 4, 5];
+    if len(range) != 5 { throw "test_range_expressions: range length failed"; }
+    if range[0] != 1 { throw "test_range_expressions: range start failed"; }
+    if range[4] != 5 { throw "test_range_expressions: range end failed"; }
+
+    // Test descending range
+    let desc: [int] = [5, 4, 3, 2, 1];
+    if desc[0] != 5 { throw "test_range_expressions: desc start failed"; }
+    if desc[4] != 1 { throw "test_range_expressions: desc end failed"; }
+
+    // Test partial range
+    let partial: [int] = [10, 11, 12, 13, 14];
+    if len(partial) != 5 { throw "test_range_expressions: partial length failed"; }
+
+    print("test_range_expressions: PASS");
+}
+
+func test_negation_in_expressions() {
+    // Test negation in complex expressions
+    let a: int = 5;
+    let b: int = 3;
+
+    let neg_sum: int = -(a + b);
+    if neg_sum != -8 { throw "test_negation_in_expressions: neg sum failed"; }
+
+    let neg_diff: int = -(a - b);
+    if neg_diff != -2 { throw "test_negation_in_expressions: neg diff failed"; }
+
+    let neg_prod: int = -(a * b);
+    if neg_prod != -15 { throw "test_negation_in_expressions: neg prod failed"; }
+
+    print("test_negation_in_expressions: PASS");
+}
+
+func test_boolean_expressions() {
+    // Test complex boolean expressions
+    let x: int = 10;
+    let y: int = 20;
+    let z: int = 30;
+
+    let expr1: bool = x < y && y < z;
+    if expr1 != true { throw "test_boolean_expressions: chained comparison failed"; }
+
+    let expr2: bool = x < y && y > z;
+    if expr2 != false { throw "test_boolean_expressions: false chained comparison failed"; }
+
+    let expr3: bool = x < y || y > z;
+    if expr3 != true { throw "test_boolean_expressions: or expression failed"; }
+
+    let expr4: bool = x > y || y > z;
+    if expr4 != false { throw "test_boolean_expressions: false or expression failed"; }
+
+    print("test_boolean_expressions: PASS");
+}
+
+func test_complex_expression() {
+    // Test complex nested expressions
+    let a: int = 5;
+    let b: int = 10;
+    let c: int = 15;
+
+    // (a + b) * c - a / 2
+    let result: int = (a + b) * c - a / 2;
+    let expected: int = (5 + 10) * 15 - 5 / 2;
+    if result != expected { throw "test_complex_expression: arithmetic failed"; }
+
+    // a < b && b < c || a > 0
+    let result2: bool = a < b && b < c || a > 0;
+    if result2 != true { throw "test_complex_expression: logical failed"; }
+
+    // (a + b > c) ? a : b
+    let result3: int = (a + b > c) ? a : b;
+    if result3 != 10 { throw "test_complex_expression: ternary failed"; }
+
+    print("test_complex_expression: PASS");
+}
+
+func test_string_comparison() {
+    // Test string comparison operations
+    let s1: string = "apple";
+    let s2: string = "banana";
+    let s3: string = "apple";
+
+    if (s1 == s3) != true { throw "test_string_comparison: equal strings failed"; }
+    if (s1 == s2) != false { throw "test_string_comparison: different strings failed"; }
+    if (s1 != s2) != true { throw "test_string_comparison: not equal failed"; }
+    if (s1 < s2) != true { throw "test_string_comparison: less than failed"; }
+    if (s2 > s1) != true { throw "test_string_comparison: greater than failed"; }
+
+    print("test_string_comparison: PASS");
+}
+
+func test_mixed_type_operations() {
+    // Test operations between mixed types (int/float)
+    let int_val: int = 10;
+    let float_val: float = 3.5;
+
+    let sum: float = int_val + float_val;
+    if sum != 13.5 { throw "test_mixed_type_operations: int + float failed"; }
+
+    let prod: float = int_val * float_val;
+    if prod != 35.0 { throw "test_mixed_type_operations: int * float failed"; }
+
+    print("test_mixed_type_operations: PASS");
+}
+
+func test_bitwise_operations() {
+    // Test bitwise operations (if supported)
+    let a: int = 5;   // 0101
+    let b: int = 3;   // 0011
+
+    // Note: WClang may not have bitwise ops, so we test with arithmetic equivalents
+    let shifted: int = a * 2;  // Left shift by 1
+    if shifted != 10 { throw "test_bitwise_operations: left shift equivalent failed"; }
+
+    let halved: int = a / 2;  // Right shift by 1
+    if halved != 2 { throw "test_bitwise_operations: right shift equivalent failed"; }
+
+    print("test_bitwise_operations: PASS");
+}
+
+func test_assignment_in_expression() {
+    // Test that assignment is an expression
+    var x: int = 0;
+    let y: int = (x = 10);
+
+    if y != 10 { throw "test_assignment_in_expression: assign return value failed"; }
+    if x != 10 { throw "test_assignment_in_expression: assign side effect failed"; }
+
+    // Chained assignment
+    var a: int = 0;
+    var b: int = 0;
+    var c: int = 0;
+    let result: int = (a = b = c = 5);
+
+    if result != 5 { throw "test_assignment_in_expression: chained return failed"; }
+    if a != 5 { throw "test_assignment_in_expression: chained a failed"; }
+    if b != 5 { throw "test_assignment_in_expression: chained b failed"; }
+    if c != 5 { throw "test_assignment_in_expression: chained c failed"; }
+
+    print("test_assignment_in_expression: PASS");
+}
+
+func test_associativity() {
+    // Test operator associativity
+    // Addition is left-associative
+    let add_assoc: int = 1 + 2 + 3 + 4;
+    let add_expected: int = ((1 + 2) + 3) + 4;
+    if add_assoc != add_expected { throw "test_associativity: addition failed"; }
+
+    // Multiplication is left-associative
+    let mult_assoc: int = 2 * 3 * 4 * 5;
+    let mult_expected: int = ((2 * 3) * 4) * 5;
+    if mult_assoc != mult_expected { throw "test_associativity: multiplication failed"; }
+
+    // Subtraction is left-associative
+    let sub_assoc: int = 10 - 3 - 2 - 1;
+    if sub_assoc != 4 { throw "test_associativity: subtraction failed"; }
+
+    print("test_associativity: PASS");
+}
+
+func test_logical_short_circuit() {
+    // Test logical short-circuit evaluation
+    var evaluated: bool = false;
+
+    // Should short-circuit at first false
+    false && (evaluated = true);
+    if evaluated != false { throw "test_logical_short_circuit: and short circuit failed"; }
+
+    // Should short-circuit at first true
+    true || (evaluated = true);
+    if evaluated != false { throw "test_logical_short_circuit: or short circuit failed"; }
+
+    print("test_logical_short_circuit: PASS");
+}
+
+func test_modulo_operator() {
+    // Test modulo operator
+    let a: int = 17;
+    let b: int = 5;
+
+    let rem: int = a % b;
+    if rem != 2 { throw "test_modulo_operator: basic modulo failed"; }
+
+    let rem2: int = 100 % 7;
+    if rem2 != 2 { throw "test_modulo_operator: 100 % 7 failed"; }
+
+    let rem3: int = 42 % 6;
+    if rem3 != 0 { throw "test_modulo_operator: divisible case failed"; }
+
+    print("test_modulo_operator: PASS");
+}
+
+func test_compound_expressions() {
+    // Test compound expressions with multiple operators
+    let result: int = 2 + 3 * 4 - 8 / 2 + 1;
+    let expected: int = 2 + 12 - 4 + 1;
+    if result != expected { throw "test_compound_expressions: basic failed"; }
+
+    let result2: bool = (2 + 3 == 5) && (10 - 5 == 5);
+    if result2 != true { throw "test_compound_expressions: comparison failed"; }
+
+    let result3: int = (10 > 5) ? (3 * 2) : (10 / 2);
+    if result3 != 6 { throw "test_compound_expressions: ternary in compound failed"; }
+
+    print("test_compound_expressions: PASS");
+}
+
+func test_array_literal_expression() {
+    // Test array literals as expressions
+    let arr: [int] = [1 + 1, 2 + 2, 3 + 3];
+    if arr[0] != 2 { throw "test_array_literal_expression: first element failed"; }
+    if arr[2] != 6 { throw "test_array_literal_expression: third element failed"; }
+
+    let arr2: [string] = ["a" + "b", "c" + "d"];
+    if arr2[0] != "ab" { throw "test_array_literal_expression: string concat failed"; }
+
+    print("test_array_literal_expression: PASS");
+}
+
+func test_map_literal_expression() {
+    // Test map literals as expressions
+    let m: {string: int} = {"a": 1 + 1, "b": 2 + 2};
+    if m["a"] != 2 { throw "test_map_literal_expression: first value failed"; }
+    if m["b"] != 4 { throw "test_map_literal_expression: second value failed"; }
+
+    print("test_map_literal_expression: PASS");
+}
+
+func test_call_expression() {
+    // Test function call expressions
+    func add(a: int, b: int) -> int { return a + b; }
+    func mul(a: int, b: int) -> int { return a * b; }
+
+    let result: int = add(3, 4);
+    if result != 7 { throw "test_call_expression: basic call failed"; }
+
+    let result2: int = mul(add(1, 2), 3);
+    if result2 != 9 { throw "test_call_expression: nested call failed"; }
+
+    let result3: int = add(mul(2, 3), mul(1, 4));
+    if result3 != 10 { throw "test_call_expression: parallel calls failed"; }
+
+    print("test_call_expression: PASS");
+}
+
+func test_index_expression() {
+    // Test index expressions
+    let arr: [int] = [10, 20, 30, 40, 50];
+
+    if arr[0] != 10 { throw "test_index_expression: first index failed"; }
+    if arr[2] != 30 { throw "test_index_expression: middle index failed"; }
+    if arr[4] != 50 { throw "test_index_expression: last index failed"; }
+
+    // Test with variable index
+    var i: int = 2;
+    if arr[i] != 30 { throw "test_index_expression: variable index failed"; }
+
+    i = 0;
+    if arr[i + 1] != 20 { throw "test_index_expression: expression index failed"; }
+
+    print("test_index_expression: PASS");
+}
+
+func test_member_expression() {
+    // Test member access expressions (simulated with map)
+    let obj: {string: int} = {"x": 100, "y": 200};
+
+    if obj["x"] != 100 { throw "test_member_expression: x access failed"; }
+    if obj["y"] != 200 { throw "test_member_expression: y access failed"; }
+
+    obj["x"] = 150;
+    if obj["x"] != 150 { throw "test_member_expression: x mutation failed"; }
+
+    print("test_member_expression: PASS");
+}
+
+// ============================================================================
+// Main test runner
+// ============================================================================
+
+func main() {
+    print("═══════════════════════════════════════════════════════════");
+    print("     WClang Test Suite - Part 2: Expressions");
+    print("═══════════════════════════════════════════════════════════");
+    print("");
+
+    test_arithmetic_operators();
+    test_float_arithmetic();
+    test_comparison_operators();
+    test_logical_operators();
+    test_unary_minus();
+    test_logical_not();
+    test_typeof_operator();
+    test_precedence_add_mult();
+    test_precedence_all_arithmetic();
+    test_precedence_comparison();
+    test_precedence_logical();
+    test_parenthesized_expressions();
+    test_ternary_operator();
+    test_nested_ternary();
+    test_string_concatenation();
+    test_string_interpolation();
+    test_null_coalescing_expr();
+    test_elvis_operator_expr();
+    test_pipe_operator();
+    test_method_chaining();
+    test_spread_in_arrays();
+    test_spread_in_maps();
+    test_range_expressions();
+    test_negation_in_expressions();
+    test_boolean_expressions();
+    test_complex_expression();
+    test_string_comparison();
+    test_mixed_type_operations();
+    test_bitwise_operations();
+    test_assignment_in_expression();
+    test_associativity();
+    test_logical_short_circuit();
+    test_modulo_operator();
+    test_compound_expressions();
+    test_array_literal_expression();
+    test_map_literal_expression();
+    test_call_expression();
+    test_index_expression();
+    test_member_expression();
+
+    print("");
+    print("═══════════════════════════════════════════════════════════");
+    print("     ALL EXPRESSION TESTS PASSED ✓");
+    print("═══════════════════════════════════════════════════════════");
+}

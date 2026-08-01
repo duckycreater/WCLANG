@@ -1,0 +1,43 @@
+// avc.wc
+// Demo: Vision Lab with AI classification
+
+signal last_output = "none";
+signal last_label = "none";
+
+// Simple classifier
+func classify(score: int) -> string {
+    match score {
+        0 => "DARK_OBJECT",
+        1 => "NORMAL_OBJECT",
+        _ => "BRIGHT_OBJECT"
+    };
+}
+
+// Process pipeline
+func process_image(input: string, output: string) -> string {
+    print("Processing: " + input);
+    let result = "processed_" + output;
+    last_label = classify(1);
+    return result;
+}
+
+// Dashboard
+func dashboard() -> string {
+    return "<html><body><h1>WClang Vision Lab</h1></body></html>";
+}
+
+effect {
+    print("Output: " + last_output + " | Label: " + last_label);
+}
+
+server {
+    route "GET" "/" {
+        return dashboard();
+    }
+}
+
+func main() {
+    let result = process_image("input.png", "output.png");
+    print("Last label: " + last_label);
+    print("=== AVC Demo Complete ===");
+}

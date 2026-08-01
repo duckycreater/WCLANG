@@ -1,0 +1,104 @@
+signal last_output = "none";
+signal last_label = "none";
+
+
+// ============================
+// CV + AI Pipeline
+// ============================
+
+func process(input: string, output: string) -> string {
+
+    let img = img_read(input);
+
+    // ===== pipeline mới (v4) =====
+    let gray = img_grayscale(img);
+    let blur = img_blur(gray, 3);
+    let th = img_threshold(blur, 100);
+
+    // fake "object detection"
+    let pixel = th[0][0];
+
+    let label =
+        match pixel {
+            x if x < 50 => "DARK_OBJ",
+            x if x < 150 => "MID_OBJ",
+            _ => "BRIGHT_OBJ"
+        };
+
+    // vẽ bounding box giả lập
+    let boxed = img_draw_rect(th, 20, 20, 100, 100, tensor[255, 0, 0]);
+
+    img_write(boxed, output);
+
+    last_label = label;
+
+    return output;
+}
+
+
+// ============================
+// UI
+// ============================
+
+func home() -> string {
+
+    return
+        "<html>"
+        + "<body style='font-family:Arial;background:#0f172a;color:white;text-align:center;padding-top:60px;'>"
+
+        + "<h1>🧠 WClang Vision PRO</h1>"
+
+        + "<form action='/run' method='POST'>"
+        + "<button style='padding:12px 24px;font-size:16px;background:#22c55e;border:none;border-radius:6px;'>Run CV AI</button>"
+        + "</form>"
+
+        + "<p>Last Output: " + last_output + "</p>"
+        + "<p>Detected: " + last_label + "</p>"
+
+        + "</body>"
+        + "</html>";
+
+}
+
+
+// ============================
+// Reactive debug
+// ============================
+
+effect {
+    print("OUT: " + last_output + " | LABEL: " + last_label);
+}
+
+
+// ============================
+// Server
+// ============================
+
+server {
+
+    route "GET" "/" {
+        return home();
+    }
+
+
+    route "POST" "/run" {
+
+        let input = "input.png";
+        let output = "output.png";
+
+        let out = process(input, output);
+
+        last_output = out;
+
+        return
+            "<html>"
+            + "<body style='font-family:Arial;text-align:center;margin-top:60px;'>"
+            + "<h2>✅ Done</h2>"
+            + "<p>Saved: " + out + "</p>"
+            + "<p>Detected: " + last_label + "</p>"
+            + "<a href='/'>Back</a>"
+            + "</body>"
+            + "</html>";
+    }
+
+}

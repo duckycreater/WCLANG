@@ -1,0 +1,31 @@
+// OPERATORS TESTS
+
+func double_val(x: int) { return x * 2; }
+func half_val(x: int) { return x / 2; }
+
+func main() -> int {
+    var a: int = 1500;
+    var b: int = 250;
+    
+    // Arithmetic
+    print(a + b);
+    print(a - b);
+    print(a * b);
+    print(a / b);
+    
+    // Mutation
+    a += 500;
+    b *= 4;
+    print(a);
+    print(b);
+
+    // Logic
+    print((a >= 2000) && (b == 1000));
+    print((a < 0) || (b != 1000));
+    print(!(a < 0));
+
+    // Pipe
+    print(6400 |> double_val |> half_val);
+
+    return 0;
+}

@@ -1,0 +1,643 @@
+// ============================================================================
+// WClang Test Suite - Part 4: Strings
+// ============================================================================
+// Comprehensive tests for WClang string operations and manipulation
+// Each test reports PASS or FAIL using throw statements
+// ============================================================================
+
+func test_string_literals() {
+    // Test string literals with single quotes
+    let single: string = 'Hello';
+    if single != "Hello" { throw "test_string_literals: single quotes failed"; }
+
+    // Test string literals with double quotes
+    let double: string = "World";
+    if double != "World" { throw "test_string_literals: double quotes failed"; }
+
+    // Test empty string
+    let empty: string = "";
+    if empty != "" { throw "test_string_literals: empty string failed"; }
+
+    print("test_string_literals: PASS");
+}
+
+func test_string_concatenation() {
+    // Test basic string concatenation
+    let a: string = "Hello";
+    let b: string = "World";
+
+    let combined: string = a + ", " + b + "!";
+    if combined != "Hello, World!" { throw "test_string_concatenation: basic concat failed"; }
+
+    // Test concatenation with numbers (implicit conversion)
+    let with_num: string = "Value: " + 42;
+    if with_num != "Value: 42" { throw "test_string_concatenation: with number failed"; }
+
+    // Test multiple concatenations
+    let result: string = "a" + "b" + "c" + "d";
+    if result != "abcd" { throw "test_string_concatenation: multiple concat failed"; }
+
+    print("test_string_concatenation: PASS");
+}
+
+func test_string_length() {
+    // Test string length
+    let empty: string = "";
+    if len(empty) != 0 { throw "test_string_length: empty string length failed"; }
+
+    let short: string = "abc";
+    if len(short) != 3 { throw "test_string_length: short string length failed"; }
+
+    let long: string = "Hello, World!";
+    if len(long) != 13 { throw "test_string_length: longer string length failed"; }
+
+    let unicode: string = "こんにちは";  // Japanese greeting
+    if len(unicode) != 5 { throw "test_string_length: unicode string length failed"; }
+
+    print("test_string_length: PASS");
+}
+
+func test_string_indexing() {
+    // Test string indexing (character access)
+    let str: string = "Hello";
+
+    if str[0] != "H" { throw "test_string_indexing: first char failed"; }
+    if str[1] != "e" { throw "test_string_indexing: second char failed"; }
+    if str[4] != "o" { throw "test_string_indexing: last char failed"; }
+
+    // Test with variable index
+    var i: int = 2;
+    if str[i] != "l" { throw "test_string_indexing: variable index failed"; }
+
+    print("test_string_indexing: PASS");
+}
+
+func test_substring() {
+    // Test substring extraction
+    let str: string = "Hello, World!";
+
+    let sub1: string = str.substring(0, 5);
+    if sub1 != "Hello" { throw "test_substring: from start failed"; }
+
+    let sub2: string = str.substring(7, 12);
+    if sub2 != "World" { throw "test_substring: middle failed"; }
+
+    let sub3: string = str.substring(7);
+    if sub3 != "World!" { throw "test_substring: to end failed"; }
+
+    // Test negative indices
+    let sub4: string = str.substring(0, -1);
+    if sub4 != "Hello, World" { throw "test_substring: negative end failed"; }
+
+    print("test_substring: PASS");
+}
+
+func test_string_slice() {
+    // Test string slicing
+    let str: string = "Hello, World!";
+
+    let slice1: string = str[0..5];
+    if slice1 != "Hello" { throw "test_string_slice: first slice failed"; }
+
+    let slice2: string = str[7..12];
+    if slice2 != "World" { throw "test_string_slice: second slice failed"; }
+
+    let slice3: string = str[0..];
+    if slice3 != "Hello, World!" { throw "test_string_slice: full slice failed"; }
+
+    let slice4: string = str[..5];
+    if slice4 != "Hello" { throw "test_string_slice: to index slice failed"; }
+
+    print("test_string_slice: PASS");
+}
+
+func test_string_comparison() {
+    // Test string comparison
+    let a: string = "apple";
+    let b: string = "banana";
+    let c: string = "apple";
+
+    if (a == c) != true { throw "test_string_comparison: equal strings failed"; }
+    if (a == b) != false { throw "test_string_comparison: different strings failed"; }
+    if (a != b) != true { throw "test_string_comparison: not equal failed"; }
+    if (a < b) != true { throw "test_string_comparison: less than failed"; }
+    if (b > a) != true { throw "test_string_comparison: greater than failed"; }
+    if (a <= c) != true { throw "test_string_comparison: less or equal failed"; }
+    if (a >= c) != true { throw "test_string_comparison: greater or equal failed"; }
+
+    print("test_string_comparison: PASS");
+}
+
+func test_to_upper_lower() {
+    // Test case conversion
+    let str: string = "Hello, World!";
+
+    let upper: string = str.to_upper();
+    if upper != "HELLO, WORLD!" { throw "test_to_upper_lower: to_upper failed"; }
+
+    let lower: string = str.to_lower();
+    if lower != "hello, world!" { throw "test_to_upper_lower: to_lower failed"; }
+
+    // Test already uppercase
+    let all_upper: string = "ALREADY UPPER";
+    if all_upper.to_lower() != "already upper" { throw "test_to_upper_lower: already upper to lower failed"; }
+
+    // Test already lowercase
+    let all_lower: string = "already lower";
+    if all_lower.to_upper() != "ALREADY LOWER" { throw "test_to_upper_lower: already lower to upper failed"; }
+
+    print("test_to_upper_lower: PASS");
+}
+
+func test_trim() {
+    // Test trim operations
+    let str: string = "   Hello   ";
+
+    let trimmed: string = str.trim();
+    if trimmed != "Hello" { throw "test_trim: trim failed"; }
+
+    let trimmed_start: string = str.trim_start();
+    if trimmed_start != "Hello   " { throw "test_trim: trim_start failed"; }
+
+    let trimmed_end: string = str.trim_end();
+    if trimmed_end != "   Hello" { throw "test_trim: trim_end failed"; }
+
+    // Test no whitespace
+    let no_ws: string = "NoWhitespace";
+    if no_ws.trim() != "NoWhitespace" { throw "test_trim: no whitespace failed"; }
+
+    // Test only whitespace
+    let only_ws: string = "     ";
+    if len(only_ws.trim()) != 0 { throw "test_trim: only whitespace failed"; }
+
+    print("test_trim: PASS");
+}
+
+func test_split() {
+    // Test string splitting
+    let str: string = "apple,banana,cherry";
+
+    let parts: [string] = str.split(",");
+    if len(parts) != 3 { throw "test_split: parts count failed"; }
+    if parts[0] != "apple" { throw "test_split: first part failed"; }
+    if parts[2] != "cherry" { throw "test_split: last part failed"; }
+
+    // Test split by space
+    let space_str: string = "Hello World Test";
+    let space_parts: [string] = space_str.split(" ");
+    if len(space_parts) != 3 { throw "test_split: space split count failed"; }
+
+    // Test split on non-existent delimiter
+    let no_split: string = "nodelimiter";
+    let no_split_parts: [string] = no_split.split(",");
+    if len(no_split_parts) != 1 { throw "test_split: no delimiter count failed"; }
+
+    print("test_split: PASS");
+}
+
+func test_join() {
+    // Test joining strings
+    let parts: [string] = ["apple", "banana", "cherry"];
+
+    let joined: string = parts.join(", ");
+    if joined != "apple, banana, cherry" { throw "test_join: comma join failed"; }
+
+    let joined_space: string = parts.join(" ");
+    if joined_space != "apple banana cherry" { throw "test_join: space join failed"; }
+
+    let joined_empty: string = parts.join("");
+    if joined_empty != "applebananacherry" { throw "test_join: empty join failed"; }
+
+    // Test joining empty array
+    let empty_parts: [string] = [];
+    let joined_empty_arr: string = empty_parts.join(", ");
+    if joined_empty_arr != "" { throw "test_join: empty array join failed"; }
+
+    print("test_join: PASS");
+}
+
+func test_contains() {
+    // Test string contains
+    let str: string = "Hello, World!";
+
+    if str.contains("Hello") != true { throw "test_contains: contains true case failed"; }
+    if str.contains("World") != true { throw "test_contains: contains middle failed"; }
+    if str.contains("Goodbye") != false { throw "test_contains: contains false case failed"; }
+    if str.contains("hello") != false { throw "test_contains: contains case sensitive failed"; }
+
+    // Test empty substring
+    if str.contains("") != true { throw "test_contains: empty substring failed"; }
+
+    print("test_contains: PASS");
+}
+
+func test_starts_with() {
+    // Test starts_with
+    let str: string = "Hello, World!";
+
+    if str.starts_with("Hello") != true { throw "test_starts_with: true case failed"; }
+    if str.starts_with("World") != false { throw "test_starts_with: false case failed"; }
+    if str.starts_with("") != true { throw "test_starts_with: empty prefix failed"; }
+
+    // Test full string
+    if str.starts_with("Hello, World!") != true { throw "test_starts_with: full string failed"; }
+
+    print("test_starts_with: PASS");
+}
+
+func test_ends_with() {
+    // Test ends_with
+    let str: string = "Hello, World!";
+
+    if str.ends_with("!") != true { throw "test_ends_with: exclamation failed"; }
+    if str.ends_with("World!") != true { throw "test_ends_with: world! failed"; }
+    if str.ends_with("Hello") != false { throw "test_ends_with: hello should fail"; }
+    if str.ends_with("") != true { throw "test_ends_with: empty suffix failed"; }
+
+    // Test full string
+    if str.ends_with("Hello, World!") != true { throw "test_ends_with: full string failed"; }
+
+    print("test_ends_with: PASS");
+}
+
+func test_replace() {
+    // Test string replace
+    let str: string = "Hello, World! Hello, World!";
+
+    let replaced: string = str.replace("World", "WClang");
+    if replaced != "Hello, WClang! Hello, World!" { throw "test_replace: first replace failed"; }
+
+    let replaced_all: string = str.replace_all("World", "WClang");
+    if replaced_all != "Hello, WClang! Hello, WClang!" { throw "test_replace: replace_all failed"; }
+
+    // Test replace non-existent
+    let replaced_none: string = str.replace("Goodbye", "WClang");
+    if replaced_none != str { throw "test_replace: replace none failed"; }
+
+    print("test_replace: PASS");
+}
+
+func test_replace_all() {
+    // Test replace_all
+    let str: string = "aaa bbb aaa ccc aaa";
+
+    let result: string = str.replace_all("aaa", "xxx");
+    if result != "xxx bbb xxx ccc xxx" { throw "test_replace_all: basic failed"; }
+
+    // Test replace with different length
+    let str2: string = "ab ab ab";
+    let result2: string = str2.replace_all("ab", "hello");
+    if result2 != "hello hello hello" { throw "test_replace_all: different length failed"; }
+
+    print("test_replace_all: PASS");
+}
+
+func test_index_of() {
+    // Test index_of
+    let str: string = "Hello, World!";
+
+    if str.index_of("Hello") != 0 { throw "test_index_of: first found at 0 failed"; }
+    if str.index_of("World") != 7 { throw "test_index_of: middle found failed"; }
+    if str.index_of("Goodbye") != -1 { throw "test_index_of: not found should be -1"; }
+
+    // Test duplicate occurrences
+    let str2: string = "Hello Hello Hello";
+    if str2.index_of("Hello") != 0 { throw "test_index_of: first occurrence failed"; }
+
+    print("test_index_of: PASS");
+}
+
+func test_last_index_of() {
+    // Test last_index_of
+    let str: string = "Hello Hello Hello";
+
+    if str.last_index_of("Hello") != 12 { throw "test_last_index_of: last occurrence failed"; }
+
+    let str2: string = "Hello, World!";
+    if str2.last_index_of("o") != 8 { throw "test_last_index_of: single occurrence failed"; }
+
+    if str2.last_index_of("X") != -1 { throw "test_last_index_of: not found should be -1"; }
+
+    print("test_last_index_of: PASS");
+}
+
+func test_repeat() {
+    // Test string repeat
+    let str: string = "Ha";
+
+    let repeated: string = str.repeat(3);
+    if repeated != "HaHaHa" { throw "test_repeat: basic repeat failed"; }
+
+    let repeated_1: string = str.repeat(1);
+    if repeated_1 != "Ha" { throw "test_repeat: repeat 1 failed"; }
+
+    let repeated_0: string = str.repeat(0);
+    if repeated_0 != "" { throw "test_repeat: repeat 0 should be empty"; }
+
+    let repeated_5: string = "ab".repeat(5);
+    if repeated_5 != "ababababab" { throw "test_repeat: multi-char repeat failed"; }
+
+    print("test_repeat: PASS");
+}
+
+func test_pad() {
+    // Test string padding
+    let str: string = "42";
+
+    let padded_right: string = str.pad(6, "0", false);
+    if padded_right != "42000" { throw "test_pad: pad right (simulated) failed"; }
+
+    let padded_left: string = str.pad(6, "0", true);
+    if padded_left != "00042" { throw "test_pad: pad left (simulated) failed"; }
+
+    // Test already longer
+    let long_str: string = "1234567";
+    let padded_long: string = long_str.pad(5, "0", true);
+    if padded_long != "1234567" { throw "test_pad: already longer failed"; }
+
+    print("test_pad: PASS");
+}
+
+func test_string_builder() {
+    // Test string builder pattern
+    var builder: string = "";
+
+    builder = builder + "Hello";
+    builder = builder + ", ";
+    builder = builder + "World";
+    builder = builder + "!";
+
+    if builder != "Hello, World!" { throw "test_string_builder: basic builder failed"; }
+
+    // Test with loop
+    var loop_builder: string = "";
+    for i in [1, 2, 3, 4, 5] {
+        loop_builder = loop_builder + i;
+    }
+    if loop_builder != "12345" { throw "test_string_builder: loop builder failed"; }
+
+    print("test_string_builder: PASS");
+}
+
+func test_string_interpolation() {
+    // Test string interpolation
+    let name: string = "Alice";
+    let age: int = 30;
+
+    let result: string = "Name: " + name + ", Age: " + age;
+    if result != "Name: Alice, Age: 30" { throw "test_string_interpolation: basic failed"; }
+
+    // Test with expressions
+    let x: int = 5;
+    let y: int = 3;
+    let expr_result: string = x + " + " + y + " = " + (x + y);
+    if expr_result != "5 + 3 = 8" { throw "test_string_interpolation: expression failed"; }
+
+    print("test_string_interpolation: PASS");
+}
+
+func test_escape_sequences() {
+    // Test escape sequences
+    let newline: string = "Line1\nLine2";
+    if newline.contains("\n") != true { throw "test_escape_sequences: newline failed"; }
+
+    let tab: string = "col1\tcol2";
+    if tab.contains("\t") != true { throw "test_escape_sequences: tab failed"; }
+
+    let quote: string = "He said \"Hello\"";
+    if quote != "He said \"Hello\"" { throw "test_escape_sequences: escaped quote failed"; }
+
+    let backslash: string = "path\\to\\file";
+    if backslash != "path\\to\\file" { throw "test_escape_sequences: backslash failed"; }
+
+    print("test_escape_sequences: PASS");
+}
+
+func test_multiline_strings() {
+    // Test multiline strings
+    let multiline: string = "Line 1\nLine 2\nLine 3";
+
+    if !multiline.contains("Line 1") { throw "test_multiline_strings: first line failed"; }
+    if !multiline.contains("Line 3") { throw "test_multiline_strings: last line failed"; }
+
+    // Count lines
+    let lines: [string] = multiline.split("\n");
+    if len(lines) != 3 { throw "test_multiline_strings: line count failed"; }
+
+    print("test_multiline_strings: PASS");
+}
+
+func test_raw_strings() {
+    // Test raw strings (if supported)
+    let raw: string = r"path\to\network";
+    if raw != "path\\to\\network" { throw "test_raw_strings: basic raw failed"; }
+
+    // Test string length with backslashes
+    let path: string = "C:\\Users\\Test";
+    if len(path) != 12 { throw "test_raw_strings: windows path length failed"; }
+
+    print("test_raw_strings: PASS");
+}
+
+func test_string_reverse() {
+    // Test string reversal
+    let str: string = "Hello";
+
+    func reverse_string(s: string) -> string {
+        var result: string = "";
+        let chars: [string] = s.split("");
+        for i in [4, 3, 2, 1, 0] {
+            if i < len(chars) {
+                result = result + chars[i];
+            }
+        }
+        return result;
+    }
+
+    let reversed: string = reverse_string(str);
+    if reversed != "olleH" { throw "test_string_reverse: basic reverse failed"; }
+
+    // Test empty and single char
+    let empty_rev: string = reverse_string("");
+    if empty_rev != "" { throw "test_string_reverse: empty string failed"; }
+
+    let single_rev: string = reverse_string("a");
+    if single_rev != "a" { throw "test_string_reverse: single char failed"; }
+
+    print("test_string_reverse: PASS");
+}
+
+func test_string_count() {
+    // Test counting occurrences
+    func count_occurrences(s: string, sub: string) -> int {
+        if len(sub) == 0 { return 0; }
+        var count: int = 0;
+        var pos: int = 0;
+
+        while pos < len(s) {
+            let idx: int = s.index_of(sub);
+            if idx == -1 { break; }
+            count += 1;
+            pos = idx + 1;
+        }
+
+        return count;
+    }
+
+    let str: string = "hello hello HELLO hello";
+    let hello_count: int = count_occurrences(str, "hello");
+    if hello_count != 3 { throw "test_string_count: case sensitive count failed"; }
+
+    let single: string = "banana";
+    let a_count: int = count_occurrences(single, "a");
+    if a_count != 3 { throw "test_string_count: single char count failed"; }
+
+    print("test_string_count: PASS");
+}
+
+func test_string_starts_ends() {
+    // Test starts_with and ends_with combinations
+    let filename: string = "document.txt";
+
+    if !filename.starts_with("doc") { throw "test_string_starts_ends: starts_with doc failed"; }
+    if filename.starts_with("txt") { throw "test_string_starts_ends: should not start with txt"; }
+
+    if !filename.ends_with(".txt") { throw "test_string_starts_ends: ends_with .txt failed"; }
+    if filename.ends_with(".pdf") { throw "test_string_starts_ends: should not end with .pdf"; }
+
+    // Test extension extraction
+    if !filename.contains(".txt") { throw "test_string_starts_ends: contains extension failed"; }
+
+    print("test_string_starts_ends: PASS");
+}
+
+func test_string_substrings() {
+    // Test extracting substrings between delimiters
+    let str: string = "[start]content[end]";
+
+    let start_idx: int = str.index_of("[start]");
+    let end_idx: int = str.index_of("[end]");
+
+    if start_idx != 0 { throw "test_string_substrings: start marker position failed"; }
+    if end_idx != 17 { throw "test_string_substrings: end marker position failed"; }
+
+    let content: string = str.substring(7, 17);
+    if content != "content" { throw "test_string_substrings: content extraction failed"; }
+
+    print("test_string_substrings: PASS");
+}
+
+func test_string_chaining() {
+    // Test chaining string operations
+    let str: string = "  Hello, World!  ";
+
+    let result: string = str.trim().to_upper().replace("WORLD", "WClang");
+    if result != "HELLO, WCLANG!" { throw "test_string_chaining: trim upper replace failed"; }
+
+    // Test split and join chain
+    let words: [string] = "one,two,three".split(",");
+    let joined: string = words.join(" - ");
+    if joined != "one - two - three" { throw "test_string_chaining: split join failed"; }
+
+    print("test_string_chaining: PASS");
+}
+
+func test_is_empty() {
+    // Test checking if string is empty
+    let empty: string = "";
+    let non_empty: string = "x";
+
+    if len(empty) != 0 { throw "test_is_empty: empty length check failed"; }
+    if len(non_empty) == 0 { throw "test_is_empty: non-empty length check failed"; }
+
+    // Test empty after trim
+    let whitespace: string = "   ";
+    if len(whitespace.trim()) != 0 { throw "test_is_empty: whitespace trim length failed"; }
+
+    print("test_is_empty: PASS");
+}
+
+func test_string_comparison_case_insensitive() {
+    // Test case-insensitive comparison
+    let s1: string = "HELLO";
+    let s2: string = "hello";
+    let s3: string = "Hello";
+
+    let lower1: string = s1.to_lower();
+    let lower2: string = s2.to_lower();
+
+    if lower1 != lower2 { throw "test_string_comparison_case_insensitive: lower comparison failed"; }
+
+    let upper1: string = s1.to_upper();
+    let upper3: string = s3.to_upper();
+    if upper1 != upper3 { throw "test_string_comparison_case_insensitive: upper comparison failed"; }
+
+    print("test_string_comparison_case_insensitive: PASS");
+}
+
+func test_string_word_count() {
+    // Test counting words in string
+    func word_count(s: string) -> int {
+        let trimmed: string = s.trim();
+        if len(trimmed) == 0 { return 0; }
+        let words: [string] = trimmed.split(" ");
+        return len(words);
+    }
+
+    if word_count("hello world") != 2 { throw "test_string_word_count: two words failed"; }
+    if word_count("one") != 1 { throw "test_string_word_count: one word failed"; }
+    if word_count("") != 0 { throw "test_string_word_count: empty string failed"; }
+    if word_count("   ") != 0 { throw "test_string_word_count: whitespace only failed"; }
+
+    print("test_string_word_count: PASS");
+}
+
+// ============================================================================
+// Main test runner
+// ============================================================================
+
+func main() {
+    print("═══════════════════════════════════════════════════════════");
+    print("     WClang Test Suite - Part 4: Strings");
+    print("═══════════════════════════════════════════════════════════");
+    print("");
+
+    test_string_literals();
+    test_string_concatenation();
+    test_string_length();
+    test_string_indexing();
+    test_substring();
+    test_string_slice();
+    test_string_comparison();
+    test_to_upper_lower();
+    test_trim();
+    test_split();
+    test_join();
+    test_contains();
+    test_starts_with();
+    test_ends_with();
+    test_replace();
+    test_replace_all();
+    test_index_of();
+    test_last_index_of();
+    test_repeat();
+    test_pad();
+    test_string_builder();
+    test_string_interpolation();
+    test_escape_sequences();
+    test_multiline_strings();
+    test_raw_strings();
+    test_string_reverse();
+    test_string_count();
+    test_string_starts_ends();
+    test_string_substrings();
+    test_string_chaining();
+    test_is_empty();
+    test_string_comparison_case_insensitive();
+    test_string_word_count();
+
+    print("");
+    print("═══════════════════════════════════════════════════════════");
+    print("     ALL STRING TESTS PASSED ✓");
+    print("═══════════════════════════════════════════════════════════");
+}

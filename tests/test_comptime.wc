@@ -1,6 +1,0 @@
-func main() {
-    let x = comptime { 1 + 2 * 3 }; // Should eval to 7
-    let y = comptime { 
-        if 10 > 5 { 100 } else { 0 } 
-    }; // Should eval to 100
-}

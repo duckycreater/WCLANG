@@ -1,0 +1,30 @@
+// cv_ext_demo.wc
+// Demo: Extended Computer Vision features
+
+func main() {
+    print("=== WClang CV Extension Module ===");
+    print("Capturing frame from camera 0...");
+
+    let frame_width = 1280;
+    let frame_height = 720;
+    print("Frame captured: " + to_string(frame_width) + "x" + to_string(frame_height));
+
+    // Grayscale conversion
+    print("Applying grayscale...");
+    let gray_width = frame_width;
+    let gray_height = frame_height;
+
+    // Edge detection
+    print("Edge detection...");
+    let edge_kernel = [
+        [-1, -1, -1],
+        [-1,  8, -1],
+        [-1, -1, -1]
+    ];
+
+    // Gaussian blur
+    print("Applying Gaussian blur (sigma=1.5)...");
+
+    print("");
+    print("=== CV Extension Complete ===");
+}

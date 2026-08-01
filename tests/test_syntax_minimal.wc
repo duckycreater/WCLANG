@@ -1,0 +1,7 @@
+func add(a: int, b: int) -> int {
+    return a + b;
+}
+
+func main() {
+    print(to_string(add(3, 4)));
+}

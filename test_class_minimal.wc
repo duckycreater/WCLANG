@@ -1,0 +1,10 @@
+class Test {
+    var x;
+
+    func init(self, val) {
+    }
+}
+
+func main() {
+    print("hello");
+}

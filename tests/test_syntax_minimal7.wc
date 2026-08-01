@@ -1,0 +1,9 @@
+enum Color {
+    Red,
+    Green,
+    Custom(int, int)
+}
+
+func main() {
+    print("OK");
+}

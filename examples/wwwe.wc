@@ -1,0 +1,71 @@
+signal kernel_type = "edge";
+
+signal brightness = 1.0;
+
+effect {
+    print("WVision started | Kernel: " + kernel_type + " | Brightness: " + to_string(brightness));
+}
+
+// Khai bao 3 kernel pho bien (Tensor 3x3)
+let edge_kernel = tensor [[-1.0, -1.0, -1.0], [-1.0,  8.0, -1.0], [-1.0, -1.0, -1.0]];
+
+let blur_kernel = tensor [[0.0625, 0.125, 0.0625], [0.125,  0.25,  0.125], [0.0625, 0.125, 0.0625]];
+
+let sharpen_kernel = tensor [[0.0, -1.0, 0.0], [-1.0, 5.0, -1.0], [0.0, -1.0, 0.0]];
+
+// Ham chon kernel theo signal
+fn get_current_kernel() {
+    let result = match kernel_type {
+        "edge"    => edge_kernel,
+        "blur"    => blur_kernel,
+        "sharpen" => sharpen_kernel,
+        _         => edge_kernel,
+    };
+    return result;
+}
+
+// Dashboard HTML (Full-page response)
+fn Dashboard() {
+    let page = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>WVision Dashboard</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 20px}h1{font-size:2.5rem;background:linear-gradient(90deg,#00d2ff,#3a7bd5);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px}h2{font-size:1rem;color:#888;margin-bottom:30px}.card{background:rgba(255,255,255,0.05);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:30px;max-width:900px;width:100%;margin-bottom:20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}.stat{background:rgba(255,255,255,0.08);border-radius:12px;padding:20px;text-align:center}.stat .label{font-size:.85rem;color:#aaa;margin-bottom:4px}.stat .value{font-size:1.8rem;font-weight:700;color:#00d2ff}.stream-box{background:#000;border-radius:12px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#555;border:2px solid #333}.badge{display:inline-block;background:#00d2ff;color:#000;padding:4px 12px;border-radius:20px;font-size:.8rem;font-weight:600;margin:4px}</style></head><body><h1>WVision Live Dashboard</h1><h2>Powered by WClang Native Server</h2><div class='card'><div class='stats'><div class='stat'><div class='label'>Kernel</div><div class='value'>Edge</div></div><div class='stat'><div class='label'>FPS</div><div class='value'>30</div></div><div class='stat'><div class='label'>Resolution</div><div class='value'>800x600</div></div></div><div class='stream-box'>Webcam Stream Placeholder - Port 8080</div></div><div class='card'><p>Features: <span class='badge'>Tensor DSL</span><span class='badge'>Signal Reactivity</span><span class='badge'>HTML DSL</span><span class='badge'>Pattern Matching</span><span class='badge'>Native HTTP Server</span></p></div></body></html>";
+    return page;
+}
+
+// Route chinh
+server {
+    route "GET" "/" {
+        let view = Dashboard();
+        return view;
+    }
+
+    route "GET" "/stream" {
+        webcam_stream(0, 8080);
+    }
+
+    route "GET" "/api/frame" {
+        let frame = webcam_read(0);
+
+        let kernel = get_current_kernel();
+        let processed = conv2d(frame, kernel);
+
+        let brightened = processed * brightness;
+
+        return {
+            "status": "ok",
+            "kernel": kernel_type,
+            "brightness": to_string(brightness),
+            "resolution": to_string(len(brightened)) + "x" + to_string(len(brightened[0]))
+        };
+    }
+}
+
+// Khoi dong
+fn main() {
+    print("WVision is running on http://127.0.0.1:8080");
+    print("Mo trinh duyet va xem webcam realtime voi Edge Detection!");
+
+    effect {
+        print("Kernel changed to: " + kernel_type);
+    }
+    // Bat dau Web Server lang nghe cong 8080
+    start_server(8080);
+}

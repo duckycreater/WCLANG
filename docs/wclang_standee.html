@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WClang — Research Standee — v4.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+  :root {
+    --bg: #0a0e17;
+    --bg2: #111827;
+    --bg3: #1e293b;
+    --bg4: #2d3a4f;
+    --accent1: #3b82f6;
+    --accent2: #8b5cf6;
+    --accent3: #06b6d4;
+    --accent4: #10b981;
+    --accent5: #f59e0b;
+    --accent6: #ef4444;
+    --accent7: #ec4899;
+    --text1: #f1f5f9;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --border: #334155;
+    --grad1: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    --grad2: linear-gradient(135deg, #06b6d4, #10b981);
+    --grad3: linear-gradient(135deg, #f59e0b, #ef4444);
+    --grad4: linear-gradient(135deg, #8b5cf6, #ec4899);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  @page {
+    size: A0 landscape;
+    margin: 0;
+  }
+
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  body {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text1);
+    width: 3300px;
+    height: 2300px;
+    overflow: hidden;
+    position: relative;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  /* ========== GRID BACKGROUND ========== */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    grid-template-rows: auto auto auto auto auto auto;
+    height: 100vh;
+    gap: 3px;
+    padding: 3px;
+  }
+
+  /* ========== COMMON STYLES ========== */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    overflow: hidden;
+  }
+
+  .card-accent-1 { border-color: rgba(59,130,246,0.4); }
+  .card-accent-2 { border-color: rgba(139,92,246,0.4); }
+  .card-accent-3 { border-color: rgba(6,182,212,0.4); }
+  .card-accent-4 { border-color: rgba(16,185,129,0.4); }
+  .card-accent-5 { border-color: rgba(245,158,11,0.4); }
+  .card-accent-6 { border-color: rgba(239,68,68,0.4); }
+  .card-accent-7 { border-color: rgba(236,72,153,0.4); }
+
+  h1, h2, h3, h4 { font-weight: 800; line-height: 1.2; }
+  h2 { font-size: 2em; margin-bottom: 16px; }
+  h3 { font-size: 1.4em; margin-bottom: 12px; }
+
+  .tag {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.75em;
+    font-weight: 600;
+    margin: 3px;
+  }
+  .tag-blue { background: rgba(59,130,246,0.15); color: #60a5fa; }
+  .tag-purple { background: rgba(139,92,246,0.15); color: #a78bfa; }
+  .tag-cyan { background: rgba(6,182,212,0.15); color: #22d3ee; }
+  .tag-green { background: rgba(16,185,129,0.15); color: #34d399; }
+  .tag-yellow { background: rgba(245,158,11,0.15); color: #fbbf24; }
+  .tag-red { background: rgba(239,68,68,0.15); color: #f87171; }
+  .tag-pink { background: rgba(236,72,153,0.15); color: #f472b6; }
+  .tag-gray { background: rgba(100,116,139,0.15); color: #94a3b8; }
+
+  .mono {
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+  }
+
+  pre, code {
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+  }
+
+  pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.85em;
+    overflow: hidden;
+    white-space: pre;
+    color: #93c5fd;
+  }
+
+  .code-block {
+    background: #060912;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 0.78em;
+    font-family: 'JetBrains Mono', monospace;
+    color: #93c5fd;
+    overflow: hidden;
+    line-height: 1.6;
+  }
+
+  .comment { color: #6b7a8f; }
+  .keyword { color: #c084fc; font-weight: 600; }
+  .string-literal { color: #86efac; }
+  .number-literal { color: #fbbf24; }
+  .function { color: #67e8f9; }
+  .type-name { color: #f9a8d4; }
+  .operator { color: #f472b6; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85em;
+  }
+  th {
+    background: var(--bg4);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 700;
+    border-bottom: 2px solid var(--border);
+    color: var(--text2);
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  td {
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(51,65,85,0.5);
+    vertical-align: top;
+  }
+  tr:hover td { background: rgba(59,130,246,0.05); }
+
+  .check { color: #10b981; font-weight: bold; }
+  .cross { color: #ef4444; font-weight: bold; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.8em;
+    font-weight: 700;
+  }
+  .badge-green { background: rgba(16,185,129,0.2); color: #34d399; }
+  .badge-blue { background: rgba(59,130,246,0.2); color: #60a5fa; }
+  .badge-yellow { background: rgba(245,158,11,0.2); color: #fbbf24; }
+  .badge-red { background: rgba(239,68,68,0.2); color: #f87171; }
+  .badge-purple { background: rgba(139,92,246,0.2); color: #a78bfa; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-number {
+    font-size: 2em;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 0.7em;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .progress-bar {
+    height: 8px;
+    background: var(--bg4);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 4px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s;
+  }
+
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 12px 0;
+  }
+
+  .glow-text {
+    text-shadow: 0 0 30px rgba(59,130,246,0.5), 0 0 60px rgba(139,92,246,0.3);
+  }
+
+  .gradient-text-1 { background: linear-gradient(135deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .gradient-text-2 { background: linear-gradient(135deg, #34d399, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .gradient-text-3 { background: linear-gradient(135deg, #fbbf24, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+  /* ========== HEADER ========== */
+  .header {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #060912 0%, #0d1525 50%, #111827 100%);
+    border: 1px solid rgba(59,130,246,0.3);
+    border-radius: 16px;
+    padding: 28px 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -10%;
+    width: 60%;
+    height: 200%;
+    background: radial-gradient(ellipse, rgba(59,130,246,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    top: -30%;
+    right: 0%;
+    width: 50%;
+    height: 160%;
+    background: radial-gradient(ellipse, rgba(139,92,246,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-left { position: relative; z-index: 1; }
+  .header-right { position: relative; z-index: 1; text-align: right; }
+
+  .main-title {
+    font-size: 4em;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    font-size: 1.5em;
+    color: var(--text2);
+    font-weight: 400;
+  }
+  .version-tag {
+    font-size: 1.2em;
+    font-weight: 800;
+    padding: 8px 20px;
+    border-radius: 8px;
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.4);
+    color: #60a5fa;
+    margin-bottom: 8px;
+    display: inline-block;
+  }
+  .author-info {
+    color: var(--text3);
+    font-size: 1em;
+  }
+  .header-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+
+  /* ========== SECTION HEADERS ========== */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 1.1em;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text2);
+  }
+  .section-title .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* ========== ARCHITECTURE ========== */
+  .pipeline-diagram {
+    background: #060912;
+    border: 1px solid #1e3a5f;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7em;
+    line-height: 1.4;
+    color: #93c5fd;
+    overflow: hidden;
+  }
+
+  /* ========== FLOW ARROWS ========== */
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+    font-size: 0.8em;
+  }
+  .flow-node {
+    background: var(--bg4);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+  .flow-arrow { color: var(--accent1); font-size: 1.2em; }
+
+  /* ========== FONT SIZE UTILITIES ========== */
+  .fs-sm { font-size: 0.75em; }
+  .fs-md { font-size: 0.9em; }
+  .fs-lg { font-size: 1.1em; }
+  .fs-xl { font-size: 1.3em; }
+  .fs-2xl { font-size: 1.6em; }
+  .text-muted { color: var(--text3); }
+  .text-dim { color: var(--text2); }
+  .text-bright { color: var(--text1); }
+  .text-accent { color: #60a5fa; }
+  .text-green { color: #34d399; }
+  .text-yellow { color: #fbbf24; }
+  .text-red { color: #f87171; }
+  .text-purple { color: #a78bfa; }
+  .text-cyan { color: #22d3ee; }
+  .text-pink { color: #f472b6; }
+  .text-orange { color: #fb923c; }
+
+  .mb-4 { margin-bottom: 16px; }
+  .mb-8 { margin-bottom: 24px; }
+  .gap-4 { gap: 16px; }
+  .flex { display: flex; }
+  .flex-wrap { flex-wrap: wrap; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .justify-center { justify-content: center; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .gap-8 { gap: 32px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .col-span-2 { grid-column: span 2; }
+  .col-span-3 { grid-column: span 3; }
+  .col-span-4 { grid-column: span 4; }
+  .row-span-2 { grid-row: span 2; }
+
+  .pillar-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(51,65,85,0.3);
+    font-size: 0.8em;
+  }
+  .pillar-icon {
+    font-size: 1.3em;
+    line-height: 1.4;
+  }
+  .pillar-text {
+    flex: 1;
+  }
+  .pillar-name {
+    font-weight: 700;
+    color: var(--text1);
+    display: block;
+  }
+  .pillar-desc {
+    color: var(--text3);
+    font-size: 0.9em;
+  }
+
+  .axiom-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .axiom-title {
+    font-weight: 800;
+    font-size: 0.8em;
+    margin-bottom: 4px;
+  }
+  .axiom-formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7em;
+    color: #fbbf24;
+    background: rgba(251,191,36,0.05);
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin: 4px 0;
+    overflow-x: auto;
+  }
+  .axiom-desc { font-size: 0.75em; color: var(--text3); }
+
+  .mini-table { font-size: 0.78em; }
+  .mini-table th { padding: 6px 10px; }
+  .mini-table td { padding: 5px 10px; }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .feature-item {
+    background: var(--bg);
+    border: 1px solid rgba(51,65,85,0.5);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8em;
+  }
+  .feature-icon { font-size: 1.2em; }
+  .feature-name { font-weight: 600; }
+  .feature-count { color: var(--text3); font-size: 0.85em; }
+
+  .timeline {
+    position: relative;
+    padding-left: 20px;
+    font-size: 0.8em;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--accent1), var(--accent4));
+    border-radius: 1px;
+  }
+  .timeline-item {
+    position: relative;
+    padding: 6px 0 12px 16px;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -17px;
+    top: 10px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent1);
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 8px rgba(59,130,246,0.5);
+  }
+  .timeline-version {
+    font-weight: 800;
+    color: #60a5fa;
+    display: inline-block;
+    min-width: 50px;
+  }
+  .timeline-desc { color: var(--text3); }
+
+  .comparison-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 3px;
+    font-size: 0.75em;
+  }
+  .comparison-col {
+    background: var(--bg2);
+    border-radius: 10px;
+    padding: 12px;
+    overflow: hidden;
+  }
+  .comparison-header {
+    background: var(--bg4);
+    padding: 8px 12px;
+    font-weight: 800;
+    text-align: center;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 0.9em;
+  }
+  .comparison-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 6px;
+    border-radius: 4px;
+  }
+  .comparison-row:nth-child(even) { background: rgba(255,255,255,0.02); }
+  .comparison-label { color: var(--text2); }
+  .comparison-wclang { color: #60a5fa; font-weight: 700; }
+
+  .lib-category {
+    background: var(--bg);
+    border: 1px solid rgba(51,65,85,0.5);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .lib-cat-title {
+    font-weight: 700;
+    font-size: 0.8em;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(51,65,85,0.5);
+  }
+  .lib-funcs {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7em;
+    color: #93c5fd;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .lib-func {
+    background: rgba(59,130,246,0.08);
+    border: 1px solid rgba(59,130,246,0.15);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .benchmark-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0;
+    font-size: 0.8em;
+  }
+  .benchmark-label {
+    min-width: 100px;
+    color: var(--text2);
+    font-weight: 600;
+  }
+  .benchmark-track {
+    flex: 1;
+    height: 24px;
+    background: var(--bg4);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  .benchmark-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 8px;
+    font-weight: 700;
+    font-size: 0.75em;
+    min-width: 30px;
+  }
+  .benchmark-value {
+    min-width: 50px;
+    text-align: right;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+  }
+
+  .tech-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--bg);
+    border-radius: 6px;
+    font-size: 0.8em;
+    margin: 3px 0;
+  }
+  .tech-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .small-code {
+    font-size: 0.75em;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ====== HEADER ====== -->
+  <div class="header" style="grid-column: 1 / -1;">
+    <div class="header-left">
+      <div class="main-title gradient-text-1 glow-text">WClang</div>
+      <div class="subtitle">W Compiler Language — Multi-Paradigm Programming Language</div>
+      <div class="version-tag mono">v4.0 &nbsp;|&nbsp; May 2026</div>
+    </div>
+    <div class="header-right">
+      <div class="author-info">
+        <strong style="color: var(--text1);">Author:</strong> Nguyễn Minh Đức (duckycreator)<br>
+        <strong style="color: var(--text1);">Repository:</strong> github.com/duckycreater/WCLANG<br>
+        <strong style="color: var(--text1);">License:</strong> MIT &nbsp;|&nbsp; <strong style="color: var(--text1);">Language:</strong> 100% Rust
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-blue">100% Rust</span>
+        <span class="badge badge-green">MIT License</span>
+        <span class="badge badge-purple">7 Pillars</span>
+        <span class="badge badge-yellow">150+ Builtins</span>
+        <span class="badge badge-red">Automated Tests</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MISSION ====== -->
+  <div class="card card-accent-1" style="grid-column: 1 / 3; grid-row: 2;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent1);"></span>
+      Sứ Mệnh &amp; Triết Lý
+    </div>
+    <h2 class="gradient-text-1">Toán Học Giải Nghĩa — Explainable Formalism</h2>
+    <p style="color: var(--text2); font-size: 0.85em; margin-bottom: 16px;">
+      WClang là ngôn ngữ lập trình đa mô hình thế hệ mới, được xây dựng hoàn toàn bằng <strong>Rust</strong>.
+      Thay vì đánh đổi giữa tốc độ (C/C++) và tính an toàn (Python/Java), WClang hướng đến
+      <strong>chứng minh tính an toàn bộ nhớ bằng toán học hình thức</strong> tại compile-time.
+    </p>
+
+    <div class="feature-grid">
+      <div class="feature-item">
+        <span class="feature-icon">🔒</span>
+        <div>
+          <div class="feature-name">An Toàn Bộ Nhớ Có Thể Chứng Minh</div>
+          <div class="feature-count">Borrow Checker + EMSE Proof Engine</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">🤖</span>
+        <div>
+          <div class="feature-name">Auto-Fix Compiler</div>
+          <div class="feature-count">18+ patterns + LLM (Groq/xAI)</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">📦</span>
+        <div>
+          <div class="feature-name">Zero-Dependency Stdlib</div>
+          <div class="feature-count">150+ built-in functions native Rust</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">🔀</span>
+        <div>
+          <div class="feature-name">Polyglot Compilation</div>
+          <div class="feature-count">Interpreter + JVM + C + LLVM (WIP)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3>7 Trụ Cột Kiến Trúc</h3>
+    <div class="grid-2 gap-4">
+      <div class="pillar-item">
+        <span class="pillar-icon">🖥️</span>
+        <div class="pillar-text">
+          <span class="pillar-name">Systems Programming</span>
+          <span class="pillar-desc">Ownership, Borrowing, Unsafe, RAII, Defer</span>
+        </div>
+      </div>
+      <div class="pillar-item">
+        <span class="pillar-icon">🧠</span>
+        <div class="pillar-text">
+          <span class="pillar-name">Tensor Math &amp; AI</span>
+          <span class="pillar-desc">Native tensors, matrix @, autograd, optimizers</span>
+        </div>
+      </div>
+      <div class="pillar-item">
+        <span class="pillar-icon">📷</span>
+        <div class="pillar-text">
+          <span class="pillar-name">Computer Vision</span>
+          <span class="pillar-desc">Native image/wecam, MJPEG streaming</span>
+        </div>
+      </div>
+      <div class="pillar-item">
+        <span class="pillar-icon">🌐</span>
+        <div class="pillar-text">
+          <span class="pillar-name">Web Server DSL</span>
+          <span class="pillar-desc">HTTP/WebSocket routes in language</span>
+        </div>
+      </div>
+      <div class="pillar-item">
+        <span class="pillar-icon">📊</span>
+        <div class="pillar-text">
+          <span class="pillar-name">Data Science</span>
+          <span class="pillar-desc">CSV/DataFrame, JSON, Statistics, Signal</span>
+        </div>
+      </div>
+      <div class="pillar-item">
+        <span class="pillar-icon">🔄</span>
+        <div class="pillar-text">
+          <span class="pillar-name">Functional Programming</span>
+          <span class="pillar-desc">Pipe |>, closures, traits, pattern matching</span>
+        </div>
+      </div>
+      <div class="pillar-item">
+        <span class="pillar-icon">⚛️</span>
+        <div class="pillar-text">
+          <span class="pillar-name">Reactive UI <span class="tag tag-yellow" style="font-size: 0.7em; margin-left: 4px;">WIP</span></span>
+          <span class="pillar-desc">Signals, Effects, HTML DSL</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== STATS ====== -->
+  <div class="card card-accent-3" style="grid-column: 3 / 5; grid-row: 2;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent3);"></span>
+      Thống Kê Dự Án
+    </div>
+    <div class="stat-grid mb-8">
+      <div class="stat-box">
+        <div class="stat-number gradient-text-1">7K+</div>
+        <div class="stat-label">Dòng Rust</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number gradient-text-2">48+</div>
+        <div class="stat-label">Files</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number gradient-text-3">127+</div>
+        <div class="stat-label">Automated Tests</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" style="color: #a78bfa;">150+</div>
+        <div class="stat-label">Built-in Functions</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" style="color: #f472b6;">58+</div>
+        <div class="stat-label">Token Types</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" style="color: #fbbf24;">7</div>
+        <div class="stat-label">Trụ Cột</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" style="color: #34d399;">3</div>
+        <div class="stat-label">Backends</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-number" style="color: #f87171;">18+</div>
+        <div class="stat-label">Auto-Fix Patterns</div>
+      </div>
+    </div>
+
+    <h3 style="font-size: 1em; margin-bottom: 10px;">Tổng Quan Module</h3>
+    <table class="mini-table">
+      <tr><td><span class="text-cyan">Frontend</span></td><td class="text-muted">Lexer, Parser, AST, Type Checker</td><td style="text-align:right;"><span class="badge badge-green">Hoàn chỉnh</span></td></tr>
+      <tr><td><span class="text-purple">Midend</span></td><td class="text-muted">IR Lowering, CFG Builder</td><td style="text-align:right;"><span class="badge badge-green">Hoàn chỉnh</span></td></tr>
+      <tr><td><span class="text-green">Backend</span></td><td class="text-muted">Interpreter, JVM, C Codegen</td><td style="text-align:right;"><span class="badge badge-green">Hoàn chỉnh</span></td></tr>
+      <tr><td><span class="text-yellow">Ownership</span></td><td class="text-muted">Borrow Checker, EMSE Engine</td><td style="text-align:right;"><span class="badge badge-green">Hoàn chỉnh</span></td></tr>
+      <tr><td><span class="text-pink">Runtime</span></td><td class="text-muted">Async, Tensor, GC, Networking</td><td style="text-align:right;"><span class="badge badge-green">Hoàn chỉnh</span></td></tr>
+      <tr><td><span class="text-accent">ML/CV</span></td><td class="text-muted">Neural networks, Image processing</td><td style="text-align:right;"><span class="badge badge-green">Hoàn chỉnh</span></td></tr>
+      <tr><td><span class="text-orange">LLVM/WASM</span></td><td class="text-muted">LLVM JIT, WebAssembly target</td><td style="text-align:right;"><span class="badge badge-yellow">WIP</span></td></tr>
+    </table>
+  </div>
+
+  <!-- ====== AXIOMS ====== -->
+  <div class="card card-accent-5" style="grid-column: 1 / 2; grid-row: 3;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent5);"></span>
+      3 Tiên Đề EMSE — Explainable Memory Safety Engine
+    </div>
+    <div class="axiom-box">
+      <div class="axiom-title"><span class="text-accent">AXIOM-1:</span> <span class="text-red">EXCLUSIVITY</span></div>
+      <div class="axiom-formula">∀b₁,b₂ ∈ B_active : (b₁.kind = Mut) ⟹ (b₂ = b₁ ∨ b₁ ∩ b₂ = ∅)</div>
+      <div class="axiom-desc">Không cho phép đồng thời shared + mutable borrow. Độc quyền tuyệt đối.</div>
+    </div>
+    <div class="axiom-box">
+      <div class="axiom-title"><span class="text-accent">AXIOM-2:</span> <span class="text-orange">MOVE SEMANTICS</span></div>
+      <div class="axiom-formula">Move(X → Y) ⟹ O_state(X) = ⊥</div>
+      <div class="axiom-desc">Khi quyền sở hữu bị move, biến gốc không còn valid. Ngăn Use-After-Free.</div>
+    </div>
+    <div class="axiom-box">
+      <div class="axiom-title"><span class="text-accent">AXIOM-3:</span> <span class="text-purple">LIFETIME BOUNDS</span></div>
+      <div class="axiom-formula">Lifetime(B) ⊆ Lifetime(X)</div>
+      <div class="axiom-desc">Borrow không được tồn tại lâu hơn owner. Cấm dangling pointers.</div>
+    </div>
+    <div style="margin-top: 12px; padding: 10px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); border-radius: 8px; font-size: 0.8em;">
+      <span class="check">✓</span> <strong class="text-green">Safety Certificate</strong> được sinh khi tất cả axioms được verify. <span class="text-red">CounterExample</span> chi tiết khi vi phạm.
+    </div>
+  </div>
+
+  <!-- ====== COMPILER PIPELINE ====== -->
+  <div class="card card-accent-2" style="grid-column: 2 / 5; grid-row: 3;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent2);"></span>
+      Compiler Architecture Pipeline — 7 Stages
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 16px;">
+      <div style="text-align: center;">
+        <div style="background: linear-gradient(135deg, rgba(59,130,246,0.3), rgba(59,130,246,0.1)); border: 1px solid rgba(59,130,246,0.5); border-radius: 10px; padding: 10px 6px; margin-bottom: 4px;">
+          <div style="font-size: 1.8em;">🔤</div>
+          <div style="font-weight: 800; font-size: 0.75em; color: #60a5fa;">LEXER</div>
+          <div style="font-size: 0.65em; color: var(--text3);">58+ Tokens</div>
+        </div>
+        <div style="font-size: 0.6em; color: #60a5fa;">lexer.rs</div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: center; font-size: 1.4em; color: var(--border);">→</div>
+      <div style="text-align: center;">
+        <div style="background: linear-gradient(135deg, rgba(139,92,246,0.3), rgba(139,92,246,0.1)); border: 1px solid rgba(139,92,246,0.5); border-radius: 10px; padding: 10px 6px; margin-bottom: 4px;">
+          <div style="font-size: 1.8em;">🌳</div>
+          <div style="font-weight: 800; font-size: 0.75em; color: #a78bfa;">PARSER</div>
+          <div style="font-size: 0.65em; color: var(--text3);">35+ Stmt / 40+ Expr</div>
+        </div>
+        <div style="font-size: 0.6em; color: #a78bfa;">4 modules</div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: center; font-size: 1.4em; color: var(--border);">→</div>
+      <div style="text-align: center;">
+        <div style="background: linear-gradient(135deg, rgba(6,182,212,0.3), rgba(6,182,212,0.1)); border: 1px solid rgba(6,182,212,0.5); border-radius: 10px; padding: 10px 6px; margin-bottom: 4px;">
+          <div style="font-size: 1.8em;">🏷️</div>
+          <div style="font-weight: 800; font-size: 0.75em; color: #22d3ee;">TYPE CHECKER</div>
+          <div style="font-size: 0.65em; color: var(--text3);">Hindley-Milner</div>
+        </div>
+        <div style="font-size: 0.6em; color: #22d3ee;">25+ WCType</div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: center; font-size: 1.4em; color: var(--border);">→</div>
+      <div style="text-align: center;">
+        <div style="background: linear-gradient(135deg, rgba(245,158,11,0.3), rgba(245,158,11,0.1)); border: 1px solid rgba(245,158,11,0.5); border-radius: 10px; padding: 10px 6px; margin-bottom: 4px;">
+          <div style="font-size: 1.8em;">🔍</div>
+          <div style="font-weight: 800; font-size: 0.75em; color: #fbbf24;">BORROW CK</div>
+          <div style="font-size: 0.65em; color: var(--text3);">4 Error Types</div>
+        </div>
+        <div style="font-size: 0.6em; color: #fbbf24;">borrow_checker.rs</div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: center; font-size: 1.4em; color: var(--border);">→</div>
+      <div style="text-align: center;">
+        <div style="background: linear-gradient(135deg, rgba(239,68,68,0.3), rgba(239,68,68,0.1)); border: 1px solid rgba(239,68,68,0.5); border-radius: 10px; padding: 10px 6px; margin-bottom: 4px;">
+          <div style="font-size: 1.8em;">⚙️</div>
+          <div style="font-weight: 800; font-size: 0.75em; color: #f87171;">IR LOWERING</div>
+          <div style="font-size: 0.65em; color: var(--text3);">SSA + CFG</div>
+        </div>
+        <div style="font-size: 0.6em; color: #f87171;">lowering.rs</div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: center; font-size: 1.4em; color: var(--border);">→</div>
+      <div style="text-align: center;">
+        <div style="background: linear-gradient(135deg, rgba(16,185,129,0.3), rgba(16,185,129,0.1)); border: 1px solid rgba(16,185,129,0.5); border-radius: 10px; padding: 10px 6px; margin-bottom: 4px;">
+          <div style="font-size: 1.8em;">🚀</div>
+          <div style="font-weight: 800; font-size: 0.75em; color: #34d399;">BACKENDS</div>
+          <div style="font-size: 0.65em; color: var(--text3);">Interpreter/JVM/C</div>
+        </div>
+        <div style="font-size: 0.6em; color: #34d399;">3 targets</div>
+      </div>
+    </div>
+
+    <div class="grid-3 gap-4">
+      <div style="background: var(--bg); border: 1px solid rgba(59,130,246,0.15); border-radius: 8px; padding: 10px;">
+        <div style="font-weight: 700; font-size: 0.8em; color: #60a5fa; margin-bottom: 6px;">Lexer — src/frontend/lexer.rs</div>
+        <div class="code-block small-code">
+<span class="keyword">pub</span> <span class="type-name">Token</span> { <span class="keyword">type</span>: <span class="type-name">TokenType</span>, value: <span class="type-name">String</span>, line: <span class="type-name">usize</span>, col: <span class="type-name">usize</span> }
+<span class="comment">// Keywords: let, var, const, fn, func, class, enum, async, await, ...</span>
+<span class="comment">// Operators: +, -, *, /, @, |>, .., &, &&, ||, ...</span>
+<span class="comment">// 40+ keywords, 58+ token types total</span></div>
+      </div>
+      <div style="background: var(--bg); border: 1px solid rgba(139,92,246,0.15); border-radius: 8px; padding: 10px;">
+        <div style="font-weight: 700; font-size: 0.8em; color: #a78bfa; margin-bottom: 6px;">AST — Stmt &amp; Expr Enums</div>
+        <div class="code-block small-code">
+<span class="keyword">pub enum</span> <span class="type-name">Stmt</span> {
+  <span class="function">Let</span>, <span class="function">Var</span>, <span class="function">Const</span>,
+  <span class="function">Fn</span>, <span class="function">Class</span>, <span class="function">Enum</span>,
+  <span class="function">Trait</span>, <span class="function">Impl</span>, <span class="function">Import</span>,
+  <span class="function">If</span>, <span class="function">While</span>, <span class="function">For</span>,
+  <span class="function">Return</span>, <span class="function">Match</span>, <span class="function">Try</span>, <span class="function">...</span>
+}
+<span class="comment">// 35+ statement variants</span></div>
+      </div>
+      <div style="background: var(--bg); border: 1px solid rgba(6,182,212,0.15); border-radius: 8px; padding: 10px;">
+        <div style="font-weight: 700; font-size: 0.8em; color: #22d3ee; margin-bottom: 6px;">Type Checker — Hindley-Milner</div>
+        <div class="code-block small-code">
+<span class="keyword">pub enum</span> <span class="type-name">WCType</span> {
+  <span class="function">Int</span>, <span class="function">Float</span>, <span class="function">String</span>,
+  <span class="function">Bool</span>, <span class="function">Array</span>, <span class="function">Tensor</span>,
+  <span class="function">Function</span>, <span class="function">Class</span>,
+  <span class="function">Enum</span>, <span class="function">Trait</span>,
+  <span class="function">Optional</span>, <span class="function">TypeVar</span>, <span class="function">...</span>
+}
+<span class="comment">// 25+ type variants, bidirectional inference</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px; background: var(--bg); border: 1px solid rgba(51,65,85,0.5); border-radius: 8px; padding: 10px;">
+      <div style="font-weight: 700; font-size: 0.8em; color: var(--text2); margin-bottom: 8px;">CFG Lowering — IR Instructions</div>
+      <div class="grid-3 gap-4">
+        <div style="font-size: 0.75em;">
+          <span class="text-yellow">If/Else → CFG:</span><br>
+          <span class="mono" style="color: var(--text3);">
+            cond_bb → br(then_bb, else_bb)<br>
+            then_bb → jump(merge_bb)<br>
+            else_bb → jump(merge_bb)<br>
+            merge_bb: ...
+          </span>
+        </div>
+        <div style="font-size: 0.75em;">
+          <span class="text-yellow">While → CFG:</span><br>
+          <span class="mono" style="color: var(--text3);">
+            loop_cond → br(body_bb, exit_bb)<br>
+            body_bb → jump(loop_cond)<br>
+            exit_bb: ...<br>
+            <span class="text-pink">// back-edge from body → cond</span>
+          </span>
+        </div>
+        <div style="font-size: 0.75em;">
+          <span class="text-yellow">Match → CFG:</span><br>
+          <span class="mono" style="color: var(--text3);">
+            switch(value) {<br>
+            &nbsp;&nbsp;v1 → block_1, v2 → block_2, ...<br>
+            &nbsp;&nbsp;default → block_default<br>
+            }
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== CODE EXAMPLES ====== -->
+  <div class="card card-accent-4" style="grid-column: 1 / 3; grid-row: 4;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent4);"></span>
+      Code Examples — OOP, Pattern Matching, Async, Tensor
+    </div>
+
+    <div class="grid-2 gap-4">
+      <div>
+        <div style="font-weight: 700; font-size: 0.8em; color: #34d399; margin-bottom: 6px;">Classes &amp; Inheritance</div>
+        <div class="code-block small-code">
+<span class="keyword">class</span> <span class="type-name">Animal</span> {
+  <span class="function">init</span>(<span class="keyword">name</span>: <span class="type-name">string</span>) { <span class="keyword">self</span>.name = name; }
+  <span class="keyword">fn</span> <span class="function">speak</span>(<span class="keyword">self</span>) -> <span class="type-name">string</span> { <span class="keyword">return</span> <span class="string-literal">"..."</span>; }
+}
+<span class="keyword">class</span> <span class="type-name">Dog</span> <span class="keyword">extends</span> <span class="type-name">Animal</span> {
+  <span class="function">init</span>(<span class="keyword">name</span>: <span class="type-name">string</span>) { <span class="keyword">super</span>.<span class="function">init</span>(name); }
+  <span class="keyword">override fn</span> <span class="function">speak</span>(<span class="keyword">self</span>) -> <span class="type-name">string</span> {
+    <span class="keyword">return</span> <span class="keyword">self</span>.name ++ <span class="string-literal">" says: Woof!"</span>; }
+}
+<span class="keyword">let</span> d = <span class="type-name">Dog</span>(<span class="string-literal">"Buddy"</span>);
+d.<span class="function">speak</span>(); <span class="comment">// "Buddy says: Woof!"</span></div>
+      </div>
+      <div>
+        <div style="font-weight: 700; font-size: 0.8em; color: #34d399; margin-bottom: 6px;">Pattern Matching — Exhaustive</div>
+        <div class="code-block small-code">
+<span class="keyword">enum</span> <span class="type-name">Shape</span> {
+  <span class="function">Circle</span>(radius: <span class="type-name">float</span>),
+  <span class="function">Rectangle</span>(width, height: <span class="type-name">float</span>),
+  <span class="function">Triangle</span>(base, height: <span class="type-name">float</span>),
+}
+<span class="keyword">fn</span> <span class="function">area</span>(s: <span class="type-name">Shape</span>) -> <span class="type-name">float</span> {
+  <span class="keyword">return</span> <span class="keyword">match</span> s {
+    <span class="type-name">Shape::Circle</span>(r) => <span class="number-literal">3.14159</span> * r * r,
+    <span class="type-name">Shape::Rectangle</span>(w, h) => w * h,
+    <span class="type-name">Shape::Triangle</span>(b, h) => <span class="number-literal">0.5</span> * b * h,
+  };
+}</div>
+      </div>
+      <div>
+        <div style="font-weight: 700; font-size: 0.8em; color: #34d399; margin-bottom: 6px;">Async / Await — Tokio Runtime</div>
+        <div class="code-block small-code">
+<span class="keyword">async fn</span> <span class="function">fetch_data</span>(url: <span class="type-name">string</span>) -> <span class="type-name">string</span> {
+  <span class="keyword">let</span> resp = <span class="keyword">await</span> <span class="function">http_get</span>(url);
+  <span class="keyword">return</span> resp[<span class="string-literal">"body"</span>];
+}
+<span class="keyword">async fn</span> <span class="function">main</span>() {
+  <span class="keyword">let</span> task = <span class="keyword">spawn</span> <span class="function">fetch_data</span>(<span class="string-literal">"https://api.example.com"</span>);
+  <span class="keyword">let</span> result = <span class="keyword">await</span> task;
+}</div>
+      </div>
+      <div>
+        <div style="font-weight: 700; font-size: 0.8em; color: #34d399; margin-bottom: 6px;">Tensor &amp; AI Operations</div>
+        <div class="code-block small-code">
+<span class="keyword">let</span> x = <span class="function">tensor_rand</span>([<span class="number-literal">64</span>, <span class="number-literal">784</span>]);
+<span class="keyword">let</span> w = <span class="function">tensor_randn</span>([<span class="number-literal">512</span>, <span class="number-literal">784</span>]) * <span class="number-literal">0.01</span>;
+<span class="keyword">let</span> b = <span class="function">tensor_zeros</span>([<span class="number-literal">512</span>]);
+
+<span class="keyword">let</span> z = x @ w.<span class="function">T</span> + b; <span class="comment">// matrix multiply @</span>
+<span class="keyword">let</span> a = <span class="function">relu</span>(z);
+<span class="keyword">let</span> probs = <span class="function">softmax</span>(a);
+<span class="keyword">let</span> edges = <span class="function">conv2d</span>(img, kernel);</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== AUTO-FIX ====== -->
+  <div class="card card-accent-6" style="grid-column: 3 / 5; grid-row: 4;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent6);"></span>
+      Auto-Fix Engine — Rule-Based + LLM Hybrid
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+      <div>
+        <div style="font-weight: 700; font-size: 0.85em; color: #f87171; margin-bottom: 10px;">Cơ Chế Hoạt Động</div>
+        <div style="background: #060912; border: 1px solid #1e3a5f; border-radius: 10px; padding: 12px; margin-bottom: 10px;">
+          <div style="font-size: 0.75em; line-height: 1.8; font-family: 'JetBrains Mono', monospace; color: #93c5fd;">
+┌─────────────────────┐<br>
+│  <span class="text-yellow">Broken Code</span> (.wc) │<br>
+└─────────┬───────────┘<br>
+          │<br>
+          ▼<br>
+┌─────────────────────┐<br>
+│  <span class="text-accent">Auto-Fix Engine</span>     │<br>
+│  src/tools/agent.rs │<br>
+└─────────┬───────────┘<br>
+          │<br>
+     ┌────┴────┐<br>
+     ▼         ▼<br>
+<span class="text-green">[ONLINE]</span>  <span class="text-yellow">[OFFLINE]</span><br>
+<span class="text-cyan">Groq API</span>   <span class="text-orange">18+ Rules</span><br>
+Llama-3    Heuristic<br>
+<span class="text-purple">Fallback</span> ← auto-switch<br>
+     │<br>
+     ▼<br>
+┌─────────────────────┐<br>
+│  <span class="text-green">Fixed Code</span> (.wc)   │<br>
+└─────────────────────┘
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-weight: 700; font-size: 0.85em; color: #f87171; margin-bottom: 10px;">18+ Rule Patterns</div>
+        <div class="code-block small-code" style="height: 340px; overflow-y: auto;">
+<span class="comment">// Syntax error patterns:</span>
+<span class="text-green">1.</span> Missing parentheses → add <span class="string-literal">()</span>
+<span class="text-green">2.</span> Missing braces → add <span class="string-literal">{}</span>
+<span class="text-green">3.</span> Missing colons in match arms
+<span class="text-green">4.</span> Incorrect indentation
+<span class="text-green">5.</span> Missing commas in arrays
+<span class="text-green">6.</span> Wrong token sequencing (<span class="string-literal">let = x</span>)
+<span class="text-green">7.</span> Unmatched delimiters
+<span class="text-green">8.</span> Keywords as identifiers
+<span class="text-green">9.</span> Missing type annotations
+<span class="text-green">10.</span> Wrong enum variant syntax
+<span class="text-green">11.</span> Incorrect import format
+<span class="text-green">12.</span> Malformed lambda expressions
+<span class="text-green">13.</span> Missing closing brackets (server DSL)
+<span class="text-green">14.</span> Invalid HTML DSL syntax
+<span class="text-green">15.</span> Incorrect async/await usage
+<span class="text-green">16.</span> Wrong match arm separator
+<span class="text-green">17.</span> Misplaced semicolons
+<span class="text-green">18.</span> Missing return statements</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 10px; background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.15); border-radius: 8px; padding: 10px; font-size: 0.8em;">
+      <span class="text-red">⚠️ Network Fault Tolerance:</span> Khi không có kết nối internet, engine tự động chuyển sang <strong class="text-yellow">Rule-Based Fallback</strong>. Không cần internet vẫn sửa được lỗi cú pháp phổ biến.
+    </div>
+  </div>
+
+  <!-- ====== STDLIB ====== -->
+  <div class="card card-accent-1" style="grid-column: 1 / 4; grid-row: 5;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent1);"></span>
+      Standard Library — 150+ Built-in Functions
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;">
+      <div class="lib-category">
+        <div class="lib-cat-title"><span style="color: #60a5fa;">📐</span> Tensor &amp; AI</div>
+        <div class="lib-funcs">
+          <span class="lib-func">tensor</span><span class="lib-func">tensor_zeros</span><span class="lib-func">tensor_ones</span><span class="lib-func">tensor_rand</span><span class="lib-func">tensor_randn</span><span class="lib-func">tensor_eye</span><span class="lib-func">@ matmul</span><span class="lib-func">relu</span><span class="lib-func">sigmoid</span><span class="lib-func">tanh</span><span class="lib-func">softmax</span><span class="lib-func">gelu</span><span class="lib-func">silu</span><span class="lib-func">mish</span><span class="lib-func">leaky_relu</span><span class="lib-func">conv2d</span><span class="lib-func">max_pool2d</span><span class="lib-func">avg_pool2d</span><span class="lib-func">batch_norm</span><span class="lib-func">dropout</span><span class="lib-func">requires_grad</span><span class="lib-func">backward()</span>
+        </div>
+      </div>
+      <div class="lib-category">
+        <div class="lib-cat-title"><span style="color: #a78bfa;">📷</span> Computer Vision</div>
+        <div class="lib-funcs">
+          <span class="lib-func">img_read</span><span class="lib-func">img_write</span><span class="lib-func">img_resize</span><span class="lib-func">img_grayscale</span><span class="lib-func">img_threshold</span><span class="lib-func">img_blur</span><span class="lib-func">img_flip</span><span class="lib-func">img_crop</span><span class="lib-func">img_rotate</span><span class="lib-func">img_invert</span><span class="lib-func">img_brightness</span><span class="lib-func">img_contrast</span><span class="lib-func">img_draw_rect</span><span class="lib-func">img_edge_detect</span><span class="lib-func">img_histogram</span><span class="lib-func">webcam_read</span><span class="lib-func">webcam_stream</span><span class="lib-func">mjpeg_stream</span><span class="lib-func">detect_faces</span><span class="lib-func">template_match</span>
+        </div>
+      </div>
+      <div class="lib-category">
+        <div class="lib-cat-title"><span style="color: #34d399;">📊</span> Data Science</div>
+        <div class="lib-funcs">
+          <span class="lib-func">csv_read</span><span class="lib-func">csv_write</span><span class="lib-func">df_filter</span><span class="lib-func">df_sort</span><span class="lib-func">df_group</span><span class="lib-func">df_select</span><span class="lib-func">df_describe</span><span class="lib-func">df_head</span><span class="lib-func">df_join</span><span class="lib-func">df_unique</span><span class="lib-func">df_count</span><span class="lib-func">json_parse</span><span class="lib-func">json_stringify</span><span class="lib-func">json_read</span><span class="lib-func">json_write</span><span class="lib-func">math_sum</span><span class="lib-func">math_mean</span><span class="lib-func">math_std</span><span class="lib-func">math_linspace</span><span class="lib-func">fft</span>
+        </div>
+      </div>
+      <div class="lib-category">
+        <div class="lib-cat-title"><span style="color: #fbbf24;">🌐</span> Web &amp; Networking</div>
+        <div class="lib-funcs">
+          <span class="lib-func">http_get</span><span class="lib-func">http_post</span><span class="lib-func">http_put</span><span class="lib-func">http_delete</span><span class="lib-func">request</span><span class="lib-func">http_download</span><span class="lib-func">websocket.accept</span><span class="lib-func">ws.send</span><span class="lib-func">ws.recv</span><span class="lib-func">ws.broadcast</span><span class="lib-func">redis_connect</span><span class="lib-func">redis_set</span><span class="lib-func">redis_get</span><span class="lib-func">redis_hset</span><span class="lib-func">redis_lpush</span><span class="lib-func">redis_publish</span><span class="lib-func">log_info</span><span class="lib-func">log_error</span><span class="lib-func">log.set_level</span>
+        </div>
+      </div>
+      <div class="lib-category">
+        <div class="lib-cat-title"><span style="color: #f472b6;">🔧</span> Core &amp; Utilities</div>
+        <div class="lib-funcs">
+          <span class="lib-func">print</span><span class="lib-func">input</span><span class="lib-func">to_int</span><span class="lib-func">to_float</span><span class="lib-func">to_string</span><span class="lib-func">typeof</span><span class="lib-func">clone</span><span class="lib-func">abs</span><span class="lib-func">sqrt</span><span class="lib-func">pow</span><span class="lib-func">sin</span><span class="lib-func">cos</span><span class="lib-func">floor</span><span class="lib-func">round</span><span class="lib-func">math_random</span><span class="lib-func">file_read</span><span class="lib-func">file_write</span><span class="lib-func">file_exists</span><span class="lib-func">array_map</span><span class="lib-func">array_filter</span><span class="lib-func">array_reduce</span><span class="lib-func">map_get</span><span class="lib-func">map_set</span><span class="lib-func">async_sleep</span><span class="lib-func">async.timeout</span><span class="lib-func">async.race</span><span class="lib-func">async.all</span><span class="lib-func">channel</span><span class="lib-func">test.run</span><span class="lib-func">assert_eq</span><span class="lib-func">time_now</span><span class="lib-func">time_format</span><span class="lib-func">env_get</span><span class="lib-func">sys_exec</span><span class="lib-func">panic</span><span class="lib-func">throw</span><span class="lib-func">try/catch</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== COMPARISON ====== -->
+  <div class="card card-accent-3" style="grid-column: 4 / 5; grid-row: 5;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent3);"></span>
+      So Sánh Với Sản Phẩm Tương Đương
+    </div>
+    <table class="mini-table">
+      <thead>
+        <tr>
+          <th>Đặc điểm</th>
+          <th style="color: #60a5fa;">WClang</th>
+          <th>Lox</th>
+          <th>Monkey</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Ngôn ngữ viết</td><td><span class="text-accent">Rust ⚡</span></td><td>Java/C</td><td>Go</td></tr>
+        <tr><td>Type checker</td><td><span class="text-green">Hindley-Milner (25+)</span></td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td>Borrow checker</td><td><span class="text-green">4 loại lỗi</span></td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td>IR pipeline</td><td><span class="text-green">AST→IR+CFG</span></td><td class="text-muted">—</td><td class="text-muted">Bytecode only</td></tr>
+        <tr><td>Auto-fix</td><td><span class="text-green">18+LLM</span></td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td>Built-ins</td><td><span class="text-purple">150+</span></td><td>~10</td><td>~5</td></tr>
+        <tr><td>Computer Vision</td><td><span class="text-green">Native</span></td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td>Pattern matching</td><td><span class="text-green">Exhaustive</span></td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td>EMSE proof</td><td><span class="text-green">3 axioms</span></td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td>Backends</td><td><span class="text-cyan">Int+JVM+C</span></td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td>IDE extension</td><td><span class="text-green">VS Code</span></td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td>Tests</td><td><span class="text-yellow">127+</span></td><td>~30</td><td>~20</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ====== CHANGELOG ====== -->
+  <div class="card card-accent-7" style="grid-column: 1 / 2; grid-row: 6;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent7);"></span>
+      Lịch Sử Phát Triển
+    </div>
+    <div class="timeline">
+      <div class="timeline-item">
+        <span class="timeline-version">v4.0</span>
+        <span class="text-accent">May 2026</span>
+        <div class="timeline-desc">7 Pillars, EMSE, Auto-Fix LLM, 150+ builtins, Type Checker, JVM/C backends</div>
+      </div>
+      <div class="timeline-item">
+        <span class="timeline-version">v3.0</span>
+        <span class="text-purple">Mar 2026</span>
+        <div class="timeline-desc">Ownership/Borrowing, Pattern Matching, Traits, Generics, Defer, Module System</div>
+      </div>
+      <div class="timeline-item">
+        <span class="timeline-version">v2.0</span>
+        <span class="text-green">Jan 2026</span>
+        <div class="timeline-desc">Immutability enforcement, Exhaustiveness checking, Stdlib: fs, net, io, Result type</div>
+      </div>
+      <div class="timeline-item">
+        <span class="timeline-version">v1.0</span>
+        <span class="text-yellow">Dec 2025</span>
+        <div class="timeline-desc">Lexer, Parser, Tree-walking Interpreter, Classes, Inheritance, Control flow, JSON, Math</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== KEYWORDS ====== -->
+  <div class="card card-accent-5" style="grid-column: 2 / 3; grid-row: 6;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent5);"></span>
+      Từ Khóa &amp; Toán Tử
+    </div>
+    <div class="grid-2 gap-3">
+      <div>
+        <div style="font-weight: 700; font-size: 0.75em; color: var(--text3); margin-bottom: 6px;">DECLARATION KEYWORDS</div>
+        <div class="flex-wrap" style="font-size: 0.72em;">
+          <span class="tag tag-blue">let</span><span class="tag tag-blue">var</span><span class="tag tag-blue">const</span>
+          <span class="tag tag-purple">fn</span><span class="tag tag-purple">func</span>
+          <span class="tag tag-cyan">class</span><span class="tag tag-cyan">extends</span><span class="tag tag-cyan">init</span><span class="tag tag-cyan">this</span><span class="tag tag-cyan">super</span>
+          <span class="tag tag-green">enum</span><span class="tag tag-green">match</span>
+          <span class="tag tag-yellow">trait</span><span class="tag tag-yellow">impl</span><span class="tag tag-yellow">static</span>
+          <span class="tag tag-red">async</span><span class="tag tag-red">await</span><span class="tag tag-red">spawn</span>
+          <span class="tag tag-pink">import</span><span class="tag tag-pink">from</span><span class="tag tag-pink">use</span><span class="tag tag-pink">export</span>
+          <span class="tag tag-gray">server</span><span class="tag tag-gray">route</span><span class="tag tag-gray">signal</span><span class="tag tag-gray">effect</span>
+          <span class="tag tag-blue">if</span><span class="tag tag-blue">else</span><span class="tag tag-blue">while</span><span class="tag tag-blue">for</span><span class="tag tag-blue">in</span><span class="tag tag-blue">break</span><span class="tag tag-blue">continue</span><span class="tag tag-blue">return</span>
+          <span class="tag tag-purple">try</span><span class="tag tag-purple">catch</span><span class="tag tag-purple">throw</span><span class="tag tag-purple">panic</span>
+          <span class="tag tag-cyan">move</span><span class="tag tag-cyan">borrow</span><span class="tag tag-cyan">defer</span><span class="tag tag-cyan">unsafe</span>
+          <span class="tag tag-green">sandbox</span><span class="tag tag-green">capability</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-weight: 700; font-size: 0.75em; color: var(--text3); margin-bottom: 6px;">OPERATORS</div>
+        <div class="flex-wrap" style="font-size: 0.72em;">
+          <span class="tag tag-blue">+ - * / %</span>
+          <span class="tag tag-purple">== != &lt; &gt; &lt;= &gt;=</span>
+          <span class="tag tag-cyan">&amp;&amp; || !</span>
+          <span class="tag tag-green">&amp; &amp;mut *</span>
+          <span class="tag tag-yellow">@ (matmul)</span>
+          <span class="tag tag-red">|></span>
+          <span class="tag tag-pink">.. ...</span>
+          <span class="tag tag-gray">=&gt; -&gt; ::</span>
+          <span class="tag tag-blue">++ --</span>
+          <span class="tag tag-purple">+= -= *= /=</span>
+          <span class="tag tag-cyan">. ?.</span>
+          <span class="tag tag-green">? :</span>
+          <span class="tag tag-yellow">as (cast)</span>
+        </div>
+        <div style="margin-top: 10px; font-weight: 700; font-size: 0.75em; color: var(--text3); margin-bottom: 6px;">TYPES</div>
+        <div class="flex-wrap" style="font-size: 0.72em;">
+          <span class="tag tag-blue">int</span><span class="tag tag-blue">float</span><span class="tag tag-blue">string</span><span class="tag tag-blue">bool</span><span class="tag tag-blue">char</span><span class="tag tag-blue">void</span><span class="tag tag-blue">never</span><span class="tag tag-purple">array</span><span class="tag tag-purple">tensor</span><span class="tag tag-cyan">map</span><span class="tag tag-cyan">function</span><span class="tag tag-green">null</span><span class="tag tag-green">any</span><span class="tag tag-green">dynamic</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== PERFORMANCE ====== -->
+  <div class="card card-accent-4" style="grid-column: 3 / 5; grid-row: 6;">
+    <div class="section-title">
+      <span class="dot" style="background: var(--accent4);"></span>
+      Performance &amp; Benchmarking
+    </div>
+    <div class="grid-2 gap-4">
+      <div>
+        <div style="font-weight: 700; font-size: 0.8em; color: var(--text2); margin-bottom: 8px;">Tốc Độ Thực Thi (relative, higher = faster)</div>
+        <div class="benchmark-bar">
+          <span class="benchmark-label">Rust AOT</span>
+          <div class="benchmark-track"><div class="benchmark-fill" style="width: 100%; background: linear-gradient(90deg, #3b82f6, #8b5cf6); color: #fff;">100%</div></div>
+          <span class="benchmark-value">baseline</span>
+        </div>
+        <div class="benchmark-bar">
+          <span class="benchmark-label">WClang C</span>
+          <div class="benchmark-track"><div class="benchmark-fill" style="width: 85%; background: linear-gradient(90deg, #10b981, #06b6d4); color: #fff;">85%</div></div>
+          <span class="benchmark-value">~1.2x</span>
+        </div>
+        <div class="benchmark-bar">
+          <span class="benchmark-label">WClang JVM</span>
+          <div class="benchmark-track"><div class="benchmark-fill" style="width: 70%; background: linear-gradient(90deg, #f59e0b, #f97316); color: #fff;">70%</div></div>
+          <span class="benchmark-value">~1.4x</span>
+        </div>
+        <div class="benchmark-bar">
+          <span class="benchmark-label">WClang Intp.</span>
+          <div class="benchmark-track"><div class="benchmark-fill" style="width: 25%; background: linear-gradient(90deg, #ef4444, #f87171); color: #fff;">25%</div></div>
+          <span class="benchmark-value">~4x slower</span>
+        </div>
+
+        <div style="margin-top: 12px; font-weight: 700; font-size: 0.8em; color: var(--text2); margin-bottom: 8px;">Performance Attributes</div>
+        <table class="mini-table">
+          <tr><td><span class="text-yellow">@inline</span></td><td class="text-muted">Force compiler inline</td></tr>
+          <tr><td><span class="text-yellow">@noalloc</span></td><td class="text-muted">Stack-only, no heap</td></tr>
+          <tr><td><span class="text-yellow">@pure</span></td><td class="text-muted">No side effects</td></tr>
+          <tr><td><span class="text-yellow">@comptime</span></td><td class="text-muted">Compile-time eval</td></tr>
+        </table>
+      </div>
+      <div>
+        <div style="font-weight: 700; font-size: 0.8em; color: var(--text2); margin-bottom: 8px;">Dependencies — Rust Crates</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #f97316;"></div><span class="text-orange">serde / serde_json</span> — IR serialization</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #22d3ee;"></div><span class="text-cyan">image</span> — Image processing (CV)</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #a78bfa;"></div><span class="text-purple">clap</span> — CLI parsing</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #34d399;"></div><span class="text-green">nokhwa</span> — Webcam access (MSMF)</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #fbbf24;"></div><span class="text-yellow">reqwest</span> — HTTP client</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #f87171;"></div><span class="text-red">tokio</span> — Async runtime</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #60a5fa;"></div><span class="text-accent">csv</span> — CSV parsing</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #f472b6;"></div><span class="text-pink">rand</span> — Random numbers</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #94a3b8;"></div><span class="text-muted">colored</span> — Colored terminal output</div>
+        <div class="tech-item"><div class="tech-dot" style="background: #64748b;"></div><span class="text-muted">miette</span> — Error diagnostics</div>
+        <div style="margin-top: 8px; padding: 8px; background: rgba(16,185,129,0.05); border: 1px solid rgba(16,185,129,0.15); border-radius: 6px; font-size: 0.72em; color: var(--text3);">
+          <span class="check">✓</span> Logic compiler (lexer, parser, borrow checker) hoàn toàn tự viết. Crates chỉ phục vụ I/O.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,26 @@
+// webcam_demo.wc
+// Demo: Webcam capture simulation in WClang
+
+func main() {
+    print("=== WClang Webcam Demo ===");
+    print("Initializing webcam (camera 0)...");
+
+    // Simulate webcam capture
+    let frame_width = 1280;
+    let frame_height = 720;
+    print("Captured frame: " + to_string(frame_width) + "x" + to_string(frame_height));
+    print("Format: Grayscale Tensor");
+
+    // Simulate edge detection
+    let kernel = [
+        [-1, -1, -1],
+        [-1,  8, -1],
+        [-1, -1, -1]
+    ];
+    print("Applied edge detection convolution");
+
+    print("");
+    print("Note: webcam_read requires camera hardware.");
+    print("This demo shows the WClang image processing API.");
+    print("=== Webcam Demo Complete ===");
+}

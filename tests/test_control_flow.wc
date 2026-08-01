@@ -1,0 +1,298 @@
+// ===========================================
+// WClang Control Flow Tests
+// ===========================================
+
+// ===========================================
+// If/Else
+// ===========================================
+func test_if_basic() {
+    var mut passed = 0;
+    if true {
+        passed = passed + 1;
+    }
+    if false {
+        passed = passed + 100;
+    }
+    if passed != 1 { throw "if basic failed"; }
+}
+
+func test_if_else() {
+    var mut result = "fail";
+    if 5 > 3 {
+        result = "pass";
+    } else {
+        result = "fail";
+    }
+    if result != "pass" { throw "if-else failed"; }
+}
+
+func test_if_else_if_else() {
+    let score = 85;
+    var mut grade = "";
+    if score >= 90 {
+        grade = "A";
+    } else if score >= 80 {
+        grade = "B";
+    } else if score >= 70 {
+        grade = "C";
+    } else {
+        grade = "F";
+    }
+    if grade != "B" { throw "if-else-if failed"; }
+}
+
+func test_nested_if() {
+    let a = 5;
+    let b = 10;
+    var mut level = 0;
+    if a > 0 {
+        if b > 5 {
+            if a < b {
+                level = 3;
+            }
+        }
+    }
+    if level != 3 { throw "nested if failed"; }
+}
+
+// Ternary not supported in WClang
+// ===========================================
+// While Loop
+// ===========================================
+func test_while_basic() {
+    var mut sum = 0;
+    var mut i = 0;
+    while i < 10 {
+        sum = sum + i;
+        i = i + 1;
+    }
+    if sum != 45 { throw "while sum 0..9 failed"; }
+}
+
+func test_while_false_at_start() {
+    var mut count = 0;
+    while false {
+        count = count + 1;
+    }
+    if count != 0 { throw "while false should not execute"; }
+}
+
+func test_while_break() {
+    var mut found = 0;
+    var mut i = 0;
+    while i < 100 {
+        if i == 42 {
+            found = i;
+            break;
+        }
+        i = i + 1;
+    }
+    if found != 42 { throw "while break failed"; }
+}
+
+func test_nested_while() {
+    var mut count = 0;
+    var mut i = 0;
+    while i < 3 {
+        var mut j = 0;
+        while j < 4 {
+            count = count + 1;
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    if count != 12 { throw "nested while failed"; }
+}
+
+// ===========================================
+// For Loop
+// ===========================================
+func test_for_array() {
+    var mut sum = 0;
+    for n in [1, 2, 3, 4, 5] {
+        sum = sum + n;
+    }
+    if sum != 15 { throw "for array sum failed"; }
+}
+
+func test_for_range() {
+    var mut sum = 0;
+    for n in 1..6 {
+        sum = sum + n;
+    }
+    if sum != 15 { throw "for range sum failed"; }
+}
+
+func test_for_range_reverse() {
+    var mut result = "";
+    for n in 5..0 {
+        result = result + to_string(n);
+    }
+    // Note: range direction may vary
+}
+
+func test_for_map() {
+    let m = {"a": 10, "b": 20, "c": 30};
+    var mut sum = 0;
+    for k in m {
+        sum = sum + m[k];
+    }
+    if sum != 60 { throw "for map sum failed"; }
+}
+
+func test_for_string() {
+    let s = "ABC";
+    var mut chars = "";
+    // for char in string may or may not be supported
+}
+
+func test_for_break() {
+    var mut found = 0;
+    for n in 0..100 {
+        if n == 50 {
+            found = n;
+            break;
+        }
+    }
+    if found != 50 { throw "for break failed"; }
+}
+
+func test_for_continue() {
+    var mut odd_count = 0;
+    for n in 1..20 {
+        if n % 2 == 0 {
+            continue;
+        }
+        odd_count = odd_count + 1;
+    }
+    if odd_count != 10 { throw "for continue failed"; }
+}
+
+func test_nested_for() {
+    var mut count = 0;
+    for i in 1..4 {
+        for j in 1..4 {
+            count = count + 1;
+        }
+    }
+    if count != 16 { throw "nested for failed"; }
+}
+
+// ===========================================
+// Match Expression
+// ===========================================
+func test_match_basic() {
+    let n = 3;
+    let result = match n {
+        1 => "one",
+        2 => "two",
+        3 => "three",
+        _ => "other"
+    };
+    if result != "three" { throw "match basic failed"; }
+}
+
+func test_match_wildcard() {
+    let n = 999;
+    let result = match n {
+        1 => "one",
+        _ => "not one"
+    };
+    if result != "not one" { throw "match wildcard failed"; }
+}
+
+func test_match_enum() {
+    enum Color { Red, Green, Blue }
+
+    func name(Color) -> string {
+        match c {
+            Color::Red => { return "Red"; },
+            Color::Green => { return "Green"; },
+            Color::Blue => { return "Blue"; }
+        }
+    }
+
+    if name(Color::Red) != "Red" { throw "match enum Red failed"; }
+    if name(Color::Blue) != "Blue" { throw "match enum Blue failed"; }
+}
+
+func test_match_with_block() {
+    let n = 5;
+    let result = match n {
+        1 => { 10 },
+        2 => { 20 },
+        _ => { 100 }
+    };
+    if result != 100 { throw "match block failed"; }
+}
+
+// ===========================================
+// Main
+// ===========================================
+func main() {
+    print("=== Testing Control Flow ===");
+
+    // If/Else
+    test_if_basic();
+    print("PASS: if basic");
+
+    test_if_else();
+    print("PASS: if-else");
+
+    test_if_else_if_else();
+    print("PASS: if-else-if-else");
+
+    test_nested_if();
+    print("PASS: nested if");
+
+    test_ternary();
+    print("PASS: ternary");
+
+    // While
+    test_while_basic();
+    print("PASS: while basic");
+
+    test_while_false_at_start();
+    print("PASS: while false at start");
+
+    test_while_break();
+    print("PASS: while break");
+
+    test_nested_while();
+    print("PASS: nested while");
+
+    // For
+    test_for_array();
+    print("PASS: for array");
+
+    test_for_range();
+    print("PASS: for range");
+
+    test_for_map();
+    print("PASS: for map");
+
+    test_for_break();
+    print("PASS: for break");
+
+    test_for_continue();
+    print("PASS: for continue");
+
+    test_nested_for();
+    print("PASS: nested for");
+
+    // Match
+    test_match_basic();
+    print("PASS: match basic");
+
+    test_match_wildcard();
+    print("PASS: match wildcard");
+
+    test_match_enum();
+    print("PASS: match enum");
+
+    test_match_with_block();
+    print("PASS: match with block");
+
+    print("");
+    print("ALL CONTROL FLOW TESTS PASSED!");
+}

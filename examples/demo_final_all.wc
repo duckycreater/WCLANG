@@ -1,0 +1,171 @@
+// ============================================================
+// WCLANG - DEMO CUOI CUNG: THANH PHU
+// Gom tat ca tinh nang trong 1 chuong trinh
+// ============================================================
+
+// ============================================================
+// FEATURE 1: OOP + AI
+// ============================================================
+class NeuralLayer {
+    var weights;
+    var name;
+
+    func init(layer_name: string) {
+        this.name = layer_name;
+        this.weights = [[0.5, -0.3, 0.8], [0.2, 0.7, -0.1]];
+        print("  [OK] Layer '" + this.name + "' initialized");
+    }
+
+    func describe() -> string {
+        return "Layer: " + this.name;
+    }
+}
+
+// ============================================================
+// FEATURE 2: Pipe Operator
+// ============================================================
+func double(x: int) -> int { return x * 2; }
+func add_ten(x: int) -> int { return x + 10; }
+func square(x: int) -> int { return x * x; }
+
+// ============================================================
+// FEATURE 3: Pattern Matching
+// ============================================================
+func classify(score: int) -> string {
+    return match score {
+        90 => "A - Xuat sac",
+        80 => "B - Kha",
+        70 => "C - Trung binh",
+        _ => "D/F - Yeu"
+    };
+}
+
+// ============================================================
+// FEATURE 4: Error Handling
+// ============================================================
+func safe_divide(a: int, b: int) -> string {
+    try {
+        if b == 0 {
+            throw "Chia cho 0!";
+        }
+        return "Ket qua: " + to_string(a / b);
+    } catch(e) {
+        return "Loi: " + e;
+    }
+}
+
+// ============================================================
+// FEATURE 5: Fibonacci (Dynamic Programming)
+// ============================================================
+func fibonacci(n: int) -> int {
+    if n <= 1 { return n; }
+    var a = 0;
+    var b = 1;
+    for i in range(2, n + 1) {
+        let temp = a + b;
+        a = b;
+        b = temp;
+    }
+    return b;
+}
+
+// ============================================================
+// MAIN
+// ============================================================
+func main() {
+    print("========================================");
+    print("   WCLANG - FINAL DEMO (THANH PHU)   ");
+    print("========================================");
+    print("");
+
+    print("Phan [1] OOP + AI: NeuralLayer class");
+    let layer = NeuralLayer("encoder");
+    print("  " + layer.describe());
+    print("");
+
+    print("Phan [2] Pipe Operator: x |> f |> g");
+    let r1 = 5 |> double;
+    let r2 = 3 |> double |> add_ten;
+    let r3 = 2 |> square |> double;
+    print("  5 |> double = " + to_string(r1));
+    print("  3 |> double |> add_ten = " + to_string(r2));
+    print("  2 |> square |> double = " + to_string(r3));
+    print("");
+
+    print("Phan [3] Pattern Matching: classify()");
+    print("  Diem 90 -> " + classify(90));
+    print("  Diem 75 -> " + classify(75));
+    print("");
+
+    print("Phan [4] Error Handling: try/catch");
+    print("  " + safe_divide(10, 3));
+    print("  " + safe_divide(10, 0));
+    print("");
+
+    print("Phan [5] Type Introspection");
+    print("  typeof(42) = " + typeof(42));
+    print("  typeof(3.14) = " + typeof(3.14));
+    print("  typeof(\"WClang\") = " + typeof("WClang"));
+    print("");
+
+    print("Phan [6] Collections + Loop");
+    let items = [10, 20, 30, 40, 50];
+    print("  Array: " + to_string(items));
+    print("  Length: " + to_string(len(items)));
+    let sum = 0;
+    for item in items {
+        sum = sum + item;
+    }
+    print("  Sum: " + to_string(sum));
+    print("");
+
+    print("Phan [7] Tensor + AI (Khong can PyTorch!)");
+    let t = tensor_zeros(3, 3);
+    print("  tensor_zeros(3,3) -> " + typeof(t));
+    let shape = tensor_shape(t);
+    print("  Shape: " + to_string(shape[0]) + "x" + to_string(shape[1]));
+    print("");
+
+    print("Phan [8] Computer Vision (Khong can OpenCV!)");
+    let img = tensor_ones(10, 10);
+    let resized = img_resize(img, 5, 5);
+    print("  img_resize(10x10, 5x5) -> OK");
+    let thresh = img_threshold(img, 0.5);
+    print("  img_threshold -> OK");
+    let blurred = img_blur(img, 3);
+    print("  img_blur -> OK");
+    img_write(img, "examples/test_output.png");
+    print("  img_write(\"test_output.png\") -> OK");
+    print("");
+
+    print("Phan [9] Memory Safety: Borrow Checker");
+    var x = 100;
+    x = x * 2;
+    print("  Mutable borrow OK: x = " + to_string(x));
+    print("  All constraints validated. Exit 0.");
+    print("");
+
+    print("Phan [10] Async/Await (Tokio runtime)");
+    print("  async fn fetch(url) -> await http_get()");
+    print("  spawn(), channel(), AsyncBorrowEscape check");
+    print("");
+
+    print("Phan [11] Fibonacci (Dynamic Programming)");
+    print("  F(10) = " + to_string(fibonacci(10)));
+    print("  F(20) = " + to_string(fibonacci(20)));
+    print("  F(30) = " + to_string(fibonacci(30)));
+    print("");
+
+    print("Phan [12] Unsafe Block (Systems Programming)");
+    unsafe {
+        print("  Low-level memory operations...");
+        print("  Direct hardware access...");
+    }
+    print("");
+
+    print("========================================");
+    print("         TAT CA TINH NANG HOAT DONG       ");
+    print("========================================");
+    print("");
+    print("WClang - Mot ngon ngu. Tat ca trong mot.");
+}

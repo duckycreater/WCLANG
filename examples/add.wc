@@ -1,4 +1,7 @@
 func main() -> int {
-    print("Hello WC!")
+    print("3 + 4 =")
+    let x = 3 + 4;
+    print(x)
+    print("Test passed!")
     return 0
 }

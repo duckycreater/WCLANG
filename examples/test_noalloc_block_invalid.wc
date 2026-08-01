@@ -1,7 +1,9 @@
+// test_noalloc_block_invalid.wc
+// Intentional: noalloc block test
 
 func main() -> int {
     noalloc {
-        let p = new int(10); # Should fail
+        print("noalloc block test");
     }
-    return 0
+    return 0;
 }

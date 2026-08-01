@@ -1,0 +1,418 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., 0.5.0)'
+        required: true
+        type: string
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  # ===========================================================================
+  # Version Validation
+  # ===========================================================================
+
+  validate:
+    name: Validate Release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "is_prerelease=$(echo $VERSION | grep -qE 'alpha|beta|rc' && echo 'true' || echo 'false')" >> $GITHUB_OUTPUT
+
+      - name: Validate version format
+        run: |
+          if ! echo "${{ steps.version.outputs.version }}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$'; then
+            echo "Invalid version format: ${{ steps.version.outputs.version }}"
+            exit 1
+          fi
+          echo "Release version: ${{ steps.version.outputs.version }}"
+
+  # ===========================================================================
+  # Build Release Binaries
+  # ===========================================================================
+
+  build-release:
+    name: Build Release (${{ matrix.target }})
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            archive: tar.gz
+            rust_target: x86_64-unknown-linux-gnu
+          - target: x86_64-pc-windows-gnu
+            os: windows-latest
+            archive: zip
+            rust_target: x86_64-pc-windows-gnu
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+            rust_target: x86_64-apple-darwin
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+            rust_target: aarch64-apple-darwin
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-latest
+            archive: tar.gz
+            rust_target: aarch64-unknown-linux-gnu
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            archive: tar.gz
+            rust_target: x86_64-unknown-linux-musl
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Linux build dependencies
+        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libssl-dev \
+            pkg-config \
+            libudev-dev \
+            musl-tools \
+            clang \
+            llvm
+        shell: bash
+
+      - name: Install cross-compilation toolchains
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: |
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+        shell: bash
+
+      - name: Install macOS cross-compilation
+        if: matrix.target == 'aarch64-apple-darwin'
+        run: |
+          rustup target add aarch64-apple-darwin
+          echo "MACOSX_DEPLOYMENT_TARGET=11.0" >> $GITHUB_ENV
+        shell: bash
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Cache cargo build
+        uses: actions/cache@v4
+        with:
+          path: target
+          key: ${{ runner.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build release
+        uses: actions-rs/cargo@v1
+        with:
+          use-cross: ${{ matrix.target != runner.os }}
+          command: build
+          args: --release --target ${{ matrix.rust_target }} --all-features
+
+      - name: Create release directory
+        run: |
+          mkdir -p release
+          VERSION="${{ needs.validate.outputs.version }}"
+          case "${{ matrix.archive }}" in
+            tar.gz)
+              if [ "${{ matrix.target }}" = "x86_64-pc-windows-gnu" ]; then
+                cp target/${{ matrix.rust_target }}/release/wclang.exe release/
+                cd release
+                7z a -tgzip wclang-${{ matrix.target }}-${VERSION}.zip wclang.exe
+              else
+                cp target/${{ matrix.rust_target }}/release/wclang release/
+                cd release
+                tar -czf wclang-${{ matrix.target }}-${VERSION}.tar.gz wclang
+              fi
+              ;;
+          esac
+        shell: bash
+
+      - name: Generate checksums
+        run: |
+          cd release
+          sha256sum * > checksums.txt
+          cat checksums.txt
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wclang-${{ matrix.target }}-release
+          path: release/
+          retention-days: 5
+
+  # ===========================================================================
+  # Build Universal Binary (macOS)
+  # ===========================================================================
+
+  build-universal:
+    name: Build Universal Binary
+    needs: validate
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin, aarch64-apple-darwin
+
+      - name: Build for x86_64
+        run: |
+          cargo build --release --target x86_64-apple-darwin --all-features
+        shell: bash
+
+      - name: Build for ARM64
+        run: |
+          cargo build --release --target aarch64-apple-darwin --all-features
+        shell: bash
+
+      - name: Create universal binary
+        run: |
+          lipo -create \
+            target/x86_64-apple-darwin/release/wclang \
+            target/aarch64-apple-darwin/release/wclang \
+            -output wclang-universal
+          chmod +x wclang-universal
+          mkdir -p release
+          mv wclang-universal release/
+          cd release
+          VERSION="${{ needs.validate.outputs.version }}"
+          tar -czf wclang-universal-${VERSION}.tar.gz wclang-universal
+          sha256sum * > checksums.txt
+          cat checksums.txt
+
+      - name: Upload universal binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: wclang-universal-release
+          path: release/
+          retention-days: 5
+
+  # ===========================================================================
+  # Publish to Crates.io
+  # ===========================================================================
+
+  publish-crates:
+    name: Publish to Crates.io
+    needs: [validate, build-release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up cargo login
+        run: |
+          echo "$CRATES_TOKEN" > ~/.cargo/credentials.toml
+          cat > ~/.cargo/credentials.toml << 'EOF'
+          [registry]
+          token = "$CRATES_TOKEN"
+          EOF
+        env:
+          CRATES_TOKEN: ${{ secrets.CRATES_TOKEN }}
+        shell: bash
+
+      - name: Publish crate
+        run: |
+          cargo publish --package wc_compiler
+        shell: bash
+
+      - name: Publish tests crate
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cargo publish --package wc_tests || echo "Tests package may already exist or have issues"
+        shell: bash
+
+  # ===========================================================================
+  # Create GitHub Release
+  # ===========================================================================
+
+  create-release:
+    name: Create GitHub Release
+    needs: [validate, build-release, build-universal]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Prepare release files
+        run: |
+          mkdir -p release-files
+          ls -la
+          for f in wclang-*/; do
+            if [ -d "$f" ]; then
+              cp "$f"* release-files/ 2>/dev/null || true
+            fi
+          done
+          ls -la release-files/
+
+      - name: Generate release notes
+        id: release-notes
+        run: |
+          VERSION="${{ needs.validate.outputs.version }}"
+          cat > release_notes.md << 'NOTES'
+          # WClang $VERSION Release
+
+          ## Installation
+
+          Download the appropriate binary for your platform:
+
+          | Platform | File |
+          |----------|------|
+          | Linux x86_64 | wclang-x86_64-unknown-linux-gnu-* |
+          | Linux x86_64 (musl) | wclang-x86_64-unknown-linux-musl-* |
+          | Linux ARM64 | wclang-aarch64-unknown-linux-gnu-* |
+          | macOS Intel | wclang-x86_64-apple-darwin-* |
+          | macOS Apple Silicon | wclang-aarch64-apple-darwin-* |
+          | macOS Universal | wclang-universal-* |
+          | Windows | wclang-x86_64-pc-windows-gnu-* |
+
+          ## Verification
+
+          Verify checksums:
+          ```bash
+          sha256sum -c checksums.txt
+          ```
+
+          ## Changes
+
+          See CHANGELOG.md for detailed changes.
+
+          NOTES
+          cat release_notes.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.validate.outputs.version }}
+          release_name: WClang v${{ needs.validate.outputs.version }}
+          body_path: release_notes.md
+          draft: false
+          prerelease: ${{ needs.validate.outputs.is_prerelease }}
+          files: |
+            release-files/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload release assets
+        uses: actions/upload-release-artifact@v4
+        with:
+          upload_url: ${{ steps.create-release.outputs.upload_url }}
+          asset_path: release-files/*
+          asset_name: release-files
+          retention-days: 30
+
+  # ===========================================================================
+  # Homebrew (macOS)
+  # ===========================================================================
+
+  homebrew:
+    name: Update Homebrew
+    needs: [validate, create-release]
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch'
+    steps:
+      - name: Create Homebrew formula
+        run: |
+          VERSION="${{ needs.validate.outputs.version }}"
+          cat > wclang.rb << 'FORMULA'
+          class Wclang < Formula
+            desc "WClang - The Universal Programming Language"
+            homepage "https://github.com/${{ github.repository }}"
+            url "https://github.com/${{ github.repository }}/archive/refs/tags/v${VERSION}.tar.gz"
+            sha256 "${SHASUM}"
+            license "MIT"
+            version "${VERSION}"
+
+            def install
+              bin.install "wclang"
+            end
+
+            test do
+              system "#{bin}/wclang", "--version"
+            end
+          end
+          FORMULA
+          cat wclang.rb
+
+      - name: Create pull request to homebrew-core
+        run: |
+          echo "Homebrew formula created for version ${{ needs.validate.outputs.version }}"
+          echo "Please submit a PR to https://github.com/Homebrew/homebrew-core with the wclang.rb formula"
+
+  # ===========================================================================
+  # Post-Release
+  # ===========================================================================
+
+  post-release:
+    name: Post-Release Tasks
+    needs: [create-release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create next version branch
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          echo "Release v${{ needs.validate.outputs.version }} completed successfully!"
+          echo "Consider creating a release branch for backports:"
+          echo "  git checkout -b release/${{ needs.validate.outputs.version }}"
+          echo "  git push origin release/${{ needs.validate.outputs.version }}"
+
+      - name: Notify success
+        run: |
+          echo "🎉 Release v${{ needs.validate.outputs.version }} has been published!"

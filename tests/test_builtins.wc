@@ -1,0 +1,213 @@
+// ===========================================
+// WClang Math and Builtin Functions Tests
+// ===========================================
+
+// ===========================================
+// Math Functions
+// ===========================================
+func test_abs() {
+    if abs(-42) != 42 { throw "abs(-42) failed"; }
+    if abs(0) != 0 { throw "abs(0) failed"; }
+    if abs(99) != 99 { throw "abs(99) failed"; }
+}
+
+func test_min_max() {
+    if min(3, 7) != 3 { throw "min(3,7) failed"; }
+    if min(10, 5) != 5 { throw "min(10,5) failed"; }
+    if max(3, 7) != 7 { throw "max(3,7) failed"; }
+    if max(10, 5) != 10 { throw "max(10,5) failed"; }
+}
+
+func test_sqrt() {
+    if sqrt(144) != 12.0 { throw "sqrt(144) failed"; }
+    if sqrt(0) != 0.0 { throw "sqrt(0) failed"; }
+}
+
+func test_pow() {
+    let r = math_pow(2.0, 8.0);
+    if r != 256.0 { throw "pow(2,8) failed"; }
+
+    let r2 = math_pow(9.0, 0.5);
+    if r2 != 3.0 { throw "pow(9,0.5) failed"; }
+}
+
+func test_math_pi() {
+    let pi = math_pi();
+    if pi < 3.14 || pi > 3.1416 { throw "math_pi failed"; }
+}
+
+func test_math_random() {
+    let r1 = math_random();
+    let r2 = math_random();
+    if r1 < 0.0 || r1 > 1.0 { throw "random out of range"; }
+    if r2 < 0.0 || r2 > 1.0 { throw "random2 out of range"; }
+}
+
+func test_math_sum() {
+    if math_sum([1, 2, 3, 4, 5]) != 15 { throw "math_sum failed"; }
+    if math_sum([]) != 0 { throw "math_sum empty failed"; }
+}
+
+func test_math_mean() {
+    let m = math_mean([10.0, 20.0, 30.0]);
+    if m != 20.0 { throw "math_mean failed"; }
+}
+
+func test_math_min() {
+    let m = math_min([5, 2, 8, 1, 9, 3]);
+    if m != 1 { throw "math_min failed"; }
+}
+
+func test_math_max() {
+    let m = math_max([5, 2, 8, 1, 9, 3]);
+    if m != 9 { throw "math_max failed"; }
+}
+
+func test_math_std() {
+    let s = math_std([2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]);
+    if s < 1.0 || s > 3.0 { throw "math_std out of range"; }
+}
+
+func test_trig() {
+    let angle = math_pi() / 4.0;
+    let sin_val = math_sin(angle);
+    let cos_val = math_cos(angle);
+    if sin_val < 0.7 || sin_val > 0.71 { throw "sin(pi/4) out of range"; }
+    if cos_val < 0.7 || cos_val > 0.71 { throw "cos(pi/4) out of range"; }
+}
+
+// ===========================================
+// Type Conversion
+// ===========================================
+func test_to_int() {
+    if to_int(3.7) != 3 { throw "to_int(3.7) failed"; }
+    if to_int("42") != 42 { throw "to_int(\"42\") failed"; }
+}
+
+func test_to_float() {
+    if to_float(42) != 42.0 { throw "to_float(42) failed"; }
+}
+
+func test_to_string() {
+    let s = to_string(42);
+    if s != "42" { throw "to_string(42) failed"; }
+
+    let s2 = to_string(3.14);
+    if s2 != "3.14" { throw "to_string(3.14) failed"; }
+}
+
+// ===========================================
+// Typeof
+// ===========================================
+func test_typeof_variants() {
+    if typeof(42) != "int" { throw "typeof int failed"; }
+    if typeof(3.14) != "float" { throw "typeof float failed"; }
+    if typeof("hello") != "string" { throw "typeof string failed"; }
+    if typeof(true) != "bool" { throw "typeof bool failed"; }
+    if typeof(false) != "bool" { throw "typeof bool false failed"; }
+    if typeof(null) != "null" { throw "typeof null failed"; }
+    if typeof([1, 2, 3]) != "Array" { throw "typeof array failed"; }
+}
+
+// ===========================================
+// Length
+// ===========================================
+func test_len() {
+    if len([1, 2, 3, 4]) != 4 { throw "len array failed"; }
+    if len("hello") != 5 { throw "len string failed"; }
+    if len({}) != 0 { throw "len empty map failed"; }
+    if len({"a": 1}) != 1 { throw "len map failed"; }
+}
+
+// ===========================================
+// Contains
+// ===========================================
+func test_contains() {
+    if !contains("Hello World", "World") { throw "contains substring failed"; }
+    if contains("Hello", "xyz") { throw "contains should be false"; }
+}
+
+// ===========================================
+// Substring
+// ===========================================
+func test_substring() {
+    let s = "Hello World";
+    let sub = substring(s, 0, 5);
+    if sub != "Hello" { throw "substring start failed"; }
+
+    let sub2 = substring(s, 6, 11);
+    if sub2 != "World" { throw "substring end failed"; }
+}
+
+// ===========================================
+// Main
+// ===========================================
+func main() {
+    print("=== Testing Math & Builtins ===");
+
+    // Math
+    test_abs();
+    print("PASS: abs");
+
+    test_min_max();
+    print("PASS: min/max");
+
+    test_sqrt();
+    print("PASS: sqrt");
+
+    test_pow();
+    print("PASS: pow");
+
+    test_math_pi();
+    print("PASS: math_pi");
+
+    test_math_random();
+    print("PASS: math_random");
+
+    test_math_sum();
+    print("PASS: math_sum");
+
+    test_math_mean();
+    print("PASS: math_mean");
+
+    test_math_min();
+    print("PASS: math_min");
+
+    test_math_max();
+    print("PASS: math_max");
+
+    test_math_std();
+    print("PASS: math_std");
+
+    test_trig();
+    print("PASS: trigonometry");
+
+    // Type conversion
+    test_to_int();
+    print("PASS: to_int");
+
+    test_to_float();
+    print("PASS: to_float");
+
+    test_to_string();
+    print("PASS: to_string");
+
+    // Typeof
+    test_typeof_variants();
+    print("PASS: typeof variants");
+
+    // Length
+    test_len();
+    print("PASS: len");
+
+    // Contains
+    test_contains();
+    print("PASS: contains");
+
+    // Substring
+    test_substring();
+    print("PASS: substring");
+
+    print("");
+    print("ALL MATH & BUILTIN TESTS PASSED!");
+}

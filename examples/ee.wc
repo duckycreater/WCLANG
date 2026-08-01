@@ -1,0 +1,14 @@
+const std = @import("std");
+
+pub fn main() !void {
+    // 1. In debug (thường dùng để test, in kèm ký tự xuống dòng \n)
+    std.debug.print("Xin chào từ Zig!\n", .{});
+
+    // 2. In giá trị hoặc biến
+    const age = 5;
+    std.debug.print("Tuổi của tôi là {}\n", .{age});
+
+    // 3. In ra stdout chuẩn
+    const stdout = std.io.getStdOut().writer();
+    try stdout.print("Kết quả tính toán: {d}\n", .{10 + 5});
+}

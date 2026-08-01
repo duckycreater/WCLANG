@@ -1,0 +1,224 @@
+// ===========================================
+// WClang Sentiment Analysis Example
+// Demonstrates: Text processing, word embeddings, classification
+// ===========================================
+
+// Simple sentiment classifier
+class SentimentClassifier {
+    let positive_words: [string];
+    let negative_words: [string];
+    let word_weights: map;
+
+    init() {
+        self.positive_words = [
+            "good", "great", "excellent", "amazing", "wonderful",
+            "fantastic", "love", "happy", "best", "perfect",
+            "awesome", "beautiful", "brilliant", "delightful", "enjoy"
+        ];
+
+        self.negative_words = [
+            "bad", "terrible", "awful", "horrible", "worst",
+            "hate", "sad", "poor", "disappointing", "boring",
+            "ugly", "dreadful", "annoying", "frustrating", "fail"
+        ];
+
+        // Initialize word weights
+        self.word_weights = {};
+        for word in self.positive_words {
+            self.word_weights[word] = 1.0;
+        }
+        for word in self.negative_words {
+            self.word_weights[word] = -1.0;
+        }
+    }
+
+    func tokenize(self, text: string) -> [string] {
+        let lower = to_lower(text);
+
+        // Split by common delimiters
+        let tokens = split(lower, " ");
+        let cleaned = [];
+
+        for token in tokens {
+            let t = trim(token);
+            if len(t) > 0 {
+                // Remove punctuation
+                let clean = self.remove_punct(t);
+                if len(clean) > 0 {
+                    push(cleaned, clean);
+                }
+            }
+        }
+
+        return cleaned;
+    }
+
+    func remove_punct(self, text: string) -> string {
+        let result = "";
+        let punct = ".,!?;:'\"-()[]{}";
+
+        for i in 0..len(text) {
+            let char = text[i];
+            let is_punct = false;
+
+            for p in punct {
+                if char == p {
+                    is_punct = true;
+                }
+            }
+
+            if not is_punct {
+                result = result + char;
+            }
+        }
+
+        return result;
+    }
+
+    func calculate_sentiment_score(self, text: string) -> float {
+        let tokens = self.tokenize(text);
+        let mut score = 0.0;
+        let mut matched = 0;
+
+        for token in tokens {
+            if token in self.word_weights {
+                score = score + self.word_weights[token];
+                matched = matched + 1;
+            }
+        }
+
+        // Normalize by number of matched words
+        if matched > 0 {
+            return score / to_float(matched);
+        }
+
+        return 0.0;
+    }
+
+    func analyze(self, text: string) -> string {
+        let score = self.calculate_sentiment_score(text);
+
+        if score > 0.2 {
+            return "POSITIVE";
+        } else if score < -0.2 {
+            return "NEGATIVE";
+        } else {
+            return "NEUTRAL";
+        }
+    }
+
+    func get_confidence(self, score: float) -> float {
+        // Return confidence as absolute value, capped at 1.0
+        let conf = math_abs(score);
+        if conf > 1.0 {
+            return 1.0;
+        }
+        return conf;
+    }
+}
+
+// Text preprocessing utilities
+func preprocess_text(text: string) -> string {
+    let lower = to_lower(text);
+    let trimmed = trim(lower);
+    return trimmed;
+}
+
+func count_words(text: string) -> int {
+    let tokens = split(text, " ");
+    return len(tokens);
+}
+
+func get_word_frequency(text: string) -> map {
+    let tokens = split(to_lower(text), " ");
+    let freq = {};
+
+    for word in tokens {
+        let t = trim(word);
+        if len(t) > 0 {
+            if t in freq {
+                freq[t] = freq[t] + 1;
+            } else {
+                freq[t] = 1;
+            }
+        }
+    }
+
+    return freq;
+}
+
+func main() {
+    print("=== WClang Sentiment Analysis ===");
+    print("");
+
+    let classifier = SentimentClassifier();
+
+    // Test reviews
+    let reviews = [
+        "This product is absolutely amazing! I love it so much.",
+        "Terrible experience. Complete waste of money. Very disappointed.",
+        "The product arrived on time and works as expected.",
+        "Good quality for the price. Not bad at all.",
+        "I hate this. Worst purchase ever made.",
+        "It's okay, nothing special about it.",
+        "Brilliant design and excellent customer service!",
+        "Poor quality and awful packaging. Do not buy!"
+    ];
+
+    print("Analyzing " + to_string(len(reviews)) + " reviews...");
+    print("");
+
+    let positive_count = 0;
+    let negative_count = 0;
+    let neutral_count = 0;
+
+    for i in 0..len(reviews) {
+        let review = reviews[i];
+        let sentiment = classifier.analyze(review);
+        let score = classifier.calculate_sentiment_score(review);
+        let confidence = classifier.get_confidence(score);
+
+        print("Review " + to_string(i + 1) + ":");
+        print("  Text: \"" + review + "\"");
+        print("  Sentiment: " + sentiment);
+        print("  Score: " + to_string(score));
+        print("  Confidence: " + to_string(confidence * 100.0) + "%");
+        print("");
+
+        if sentiment == "POSITIVE" {
+            positive_count = positive_count + 1;
+        } else if sentiment == "NEGATIVE" {
+            negative_count = negative_count + 1;
+        } else {
+            neutral_count = neutral_count + 1;
+        }
+    }
+
+    // Summary statistics
+    print("=== Summary ===");
+    print("Total reviews: " + to_string(len(reviews)));
+    print("Positive: " + to_string(positive_count) +
+          " (" + to_string((positive_count * 100) / len(reviews)) + "%)");
+    print("Negative: " + to_string(negative_count) +
+          " (" + to_string((negative_count * 100) / len(reviews)) + "%)");
+    print("Neutral: " + to_string(neutral_count) +
+          " (" + to_string((neutral_count * 100) / len(reviews)) + "%)");
+
+    // Word frequency analysis
+    print("");
+    print("=== Word Frequency Analysis ===");
+
+    let all_text = join(reviews, " ");
+    let freq = get_word_frequency(all_text);
+
+    // Find top words (simplified)
+    let words_found = 0;
+    for word in ["good", "great", "bad", "terrible", "amazing"] {
+        if word in freq {
+            print(word + ": " + to_string(freq[word]) + " occurrences");
+        }
+    }
+
+    print("");
+    print("=== Sentiment Analysis Complete ===");
+}

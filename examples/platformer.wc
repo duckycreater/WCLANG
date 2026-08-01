@@ -1,0 +1,54 @@
+// platformer.wc
+// Demo: Platformer game simulation
+
+func main() {
+    print("=== WClang Platformer Game Demo ===");
+
+    let world_width = 800.0;
+    let world_height = 600.0;
+    print("World: " + to_string(world_width) + "x" + to_string(world_height));
+
+    let player_x = 100.0;
+    let player_y = 100.0;
+    let mut px = player_x;
+    let mut py = player_y;
+    let mut vx = 0.0;
+    let mut vy = 0.0;
+
+    let gravity = 0.5;
+    let jump_force = -12.0;
+    let move_speed = 5.0;
+
+    print("Player: (" + to_string(px) + ", " + to_string(py) + ")");
+
+    let platforms = 7;
+    print("Platforms: " + to_string(platforms));
+
+    print("Simulating 60 frames...");
+    let grounded = true;
+
+    for frame in 0..60 {
+        vy = vy + gravity;
+        px = px + vx;
+        py = py + vy;
+
+        // Boundaries
+        if px < 0.0 { px = 0.0; vx = 0.0; }
+        if px > world_width { px = world_width; vx = 0.0; }
+        if py > world_height { py = 0.0; vy = 0.0; grounded = true; }
+
+        // Jump every 30 frames
+        if frame % 30 == 0 and grounded {
+            vy = jump_force;
+            grounded = false;
+        }
+
+        if frame % 15 == 0 {
+            print("Frame " + to_string(frame) + ": (" +
+                  to_string(px) + ", " + to_string(py) +
+                  ") vy=" + to_string(vy));
+        }
+    }
+
+    print("=== Platformer Demo Complete ===");
+}

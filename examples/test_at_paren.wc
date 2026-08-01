@@ -1,3 +1,4 @@
 func main() {
-    let a = (1 @ 2);
+    let a = tensor [[1, 2], [3, 4]];
+    print(a);
 }

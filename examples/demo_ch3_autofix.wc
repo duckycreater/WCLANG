@@ -1,0 +1,74 @@
+// Demo: Auto-Fix Engine - Sua loi tu dong
+// Hien thi rule-based fix va LLM-powered fix
+//
+// LLM mode can GROQ_API_KEY trong `.env` (xem .env.example).
+
+print("=== DEMO: TU DONG SUA LOI (Auto-Fix Engine) ===");
+print("");
+
+print("Mo dun Auto-Fix co kha nang tu dong:");
+print("  - Phan tich loi tu AST");
+print("  - Xac dinh nguyen nhan goc");
+print("  - Sinh code thay the hop ly");
+print("  - Dua ra de xuat va loi hoan chinh");
+print("");
+
+print("=== 2 CHE DO FIX ===");
+print("");
+
+print("[Che do 1] Rule-based Fix (18+ quy tac)");
+print("  Su dung 18 quy tac co dinh de sua loi");
+print("  Nhanh, chinh xac voi cac loi thong thuong");
+print("");
+print("  Vi du 1: Thieu dau cham phay");
+print("    Input:  let x = 42");
+print("    Output: let x = 42;  [Da them ;]");
+
+print("");
+print("  Vi du 2: Thieu kieu tra ve");
+print("    Input:  func add(a, b) { a + b }");
+print("    Output: func add(a, b) -> Int { a + b }");
+
+print("");
+print("  Vi du 3: Sai cu phap if");
+print("    Input:  if x > 10 { print(x) }");
+print("    Output: if x > 10 { print(x); }");
+
+print("");
+print("[Che do 2] LLM-powered Fix (Groq/xAI API)");
+print("  Ket noi voi cac mo hinh ngon ngu lon");
+print("  Thong minh hon, xu ly loi phuc tap");
+print("");
+print("  Vi du: Thuật toán phức tạp bị lỗi logic");
+print("    Input:  func factorial(n) { n * factorial(n) }");
+print("    Output: func factorial(n) {");
+print("              if n <= 1 { 1 }");
+print("              else { n * factorial(n - 1) }");
+print("            }");
+
+print("");
+print("=== LENH ===");
+print("");
+print("  wclang fix examples/test_error.wc");
+print("    -> Rule-based, in ket qua ra man hinh");
+
+print("");
+print("  wclang fix --ai examples/test_error.wc");
+print("    -> LLM-powered, goi API Groq/xAI");
+print("    -> Tra ve file .wc da sua");
+
+print("");
+print("=== CAC QUY TAC SUA LOI ===");
+print("");
+print("  1.  Them dau cham phay thieu");
+print("  2.  Them dau ngoac thieu");
+print("  3.  Them kieu tra ve thieu");
+print("  4.  Sua ten bien sai");
+print("  5.  Them tham so thieu");
+print("  6.  Sua toan tu sai");
+print("  7.  Them import thieu");
+print("  8.  Sua thu tu tham so");
+print("  ... (18+ quy tac tong cong)");
+
+print("");
+print("=== Hoan thanh! ===");

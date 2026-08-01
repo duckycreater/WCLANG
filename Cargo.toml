@@ -1,28 +1,121 @@
 [package]
 name = "wc_compiler"
-version = "0.1.0"
+version = "0.5.0"
 edition = "2021"
+description = "WClang - The Agentic Language for Systems, AI, CV, and Web"
+authors = ["WClang Team"]
+license = "MIT"
 
-[dependencies]
-# inkwell = { version = "0.2", features = ["llvm16-0"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-anyhow = "1.0"
-lazy_static = "1.4"
-rayon = "1.8"  # Parallel computing for C++ level performance
-futures = "0.3"  # Async runtime support
-clap = { version = "4.4", features = ["derive"] }
-colored = "2.0"
-miette = { version = "7.0", features = ["fancy"] }
-thiserror = "1.0"
 
 [features]
 python = ["pyo3"]
+polyglot = ["python", "pyo3", "libloading", "wasmtime"]
+gui = ["winit", "wgpu", "ab_glyph", "glam", "bytemuck"]
+gui_full = ["winit", "wgpu", "ab_glyph", "glam", "bytemuck", "gilrs"]
+plotters = ["dep:plotters"]
+camera = ["nokhwa", "nokhwa-core"]
+llvm = ["inkwell", "llvm-sys"]
+embedded = []
+gpu = []
+lsp = ["dep:lsp-types", "dep:tower-lsp"]
+# `jit` is opt-in. Real Cranelift dependencies will be added once the
+# Sprint 1 backend lands so that the default build remains portable.
+jit = []
+
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+anyhow = "1.0"
+thiserror = "1.0"
+colored = "2.0"
+miette = { version = "7.0", features = ["fancy"] }
+clap = { version = "4.4", features = ["derive"] }
+rayon = "1.8"
+futures = "0.3"
+tokio = { version = "1.35", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+tracing-appender = "0.2"
+dotenvy = "0.15"
+tokio-tungstenite = "0.21"
+futures-util = "0.3"
+redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
+image = "0.25"
+winit = { version = "0.29", optional = true }
+wgpu = { version = "29.0", optional = true }
+glam = { version = "0.32", optional = true }
+bytemuck = { version = "1.0", optional = true }
+gilrs = { version = "0.10", optional = true }
+ab_glyph = { version = "0.2", optional = true }
+csv = "1.3"
+plotters = { version = "0.3", optional = true, default-features = false, features = ["svg_backend", "bitmap_backend"] }
+rustfft = { version = "6.2", optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls"] }
+rand = "0.8"
+uuid = { version = "1.6", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+lazy_static = "1.4"
+once_cell = "1.19"
+parking_lot = "0.12"
+fnv = "1.0"
+regex = "1.10"
+smallvec = "1.13"
+url = "2.5"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+filetime = "0.2"
+glob = "0.3"
+tempfile = "3.8"
+dirs = "5.0"
+whoami = "1.5"
+toml = "0.8"
+inkwell = { version = "0.2", optional = true }
+llvm-sys = { version = "0.2", optional = true }
+nokhwa-core = { version = "0.1", optional = true }
+nokhwa = { version = "0.10", default-features = false, optional = true }
+glutin = { version = "0.31", optional = true }
+sdl2 = { version = "0.36", optional = true }
+metal = { version = "0.29", optional = true }
+vulkano = { version = "0.34", optional = true }
+native-tls = "0.2"
+libloading = { version = "0.8", optional = true }
+wasmtime = { version = "21", optional = true }
+lsp-types = { version = "0.95", optional = true }
+tower-lsp = { version = "0.20", optional = true }
 
 [dependencies.pyo3]
 version = "0.22"
-features = ["extension-module"]
+features = ["extension-module", "gil-refs"]
 optional = true
+
+[dependencies.mlua]
+version = "0.9"
+features = ["lua54"]
+optional = true
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+quickcheck = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+overflow-checks = false
+debug = false
+
+[profile.bench]
+inherits = "release"
+debug = false
+
+[profile.dev]
+opt-level = 1
+debug = false
 
 [lib]
 crate-type = ["rlib", "cdylib"]

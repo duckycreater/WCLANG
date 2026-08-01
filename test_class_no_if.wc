@@ -1,0 +1,17 @@
+class Test {
+    var x;
+
+    func init(self, val) {
+        this.x = val;
+    }
+
+    func get(self) {
+        return this.x;
+    }
+}
+
+func main() {
+    let t = Test(3);
+    let v = t.get();
+    print("value = " + to_string(v));
+}

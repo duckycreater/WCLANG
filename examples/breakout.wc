@@ -1,0 +1,57 @@
+// breakout.wc
+// Demo: Breakout game simulation
+
+class Ball {
+    var x;
+    var y;
+    var vx;
+    var vy;
+
+    func init(x_val: float, y_val: float) {
+        this.x = x_val;
+        this.y = y_val;
+        this.vx = 5.0;
+        this.vy = -5.0;
+    }
+
+    func update() {
+        this.x = this.x + this.vx;
+        this.y = this.y + this.vy;
+    }
+}
+
+func main() {
+    print("=== WClang Breakout Game Demo ===");
+
+    let ball = Ball(400.0, 500.0);
+    print("Ball initialized at (" + to_string(ball.x) + ", " + to_string(ball.y) + ")");
+
+    let score = 0;
+    let lives = 3;
+
+    print("Simulating 100 frames...");
+    for frame in 0..100 {
+        ball.update();
+
+        // Wall bounces
+        if ball.x <= 0.0 or ball.x >= 800.0 {
+            ball.vx = -ball.vx;
+        }
+        if ball.y <= 0.0 {
+            ball.vy = -ball.vy;
+        }
+        if ball.y >= 600.0 {
+            lives = lives - 1;
+            ball.y = 500.0;
+        }
+
+        if frame % 20 == 0 {
+            print("Frame " + to_string(frame) + ": (" +
+                  to_string(ball.x) + ", " + to_string(ball.y) +
+                  ") lives=" + to_string(lives));
+        }
+    }
+
+    print("Final: score=" + to_string(score) + " lives=" + to_string(lives));
+    print("=== Breakout Demo Complete ===");
+}

@@ -1,0 +1,171 @@
+# WClang Test Expected Outputs
+# Format: filename::expected_output
+# Lines starting with # are comments
+
+# =============================================================================
+# Syntax Tests
+# =============================================================================
+
+test_syntax_minimal.wc::Hello, World!
+test_syntax_minimal2.wc::42
+test_syntax_minimal3.wc::30
+test_syntax_minimal4.wc::55
+test_syntax_minimal5.wc::Hello WClang!
+test_syntax_minimal6.wc::100
+test_syntax_minimal7.wc::200
+test_core_syntax.wc::passed
+test_elvis_quick.wc::10
+
+# =============================================================================
+# Control Flow Tests
+# =============================================================================
+
+test_control_flow.wc::passed
+test_dead_code.wc::done
+
+# =============================================================================
+# Collections Tests
+# =============================================================================
+
+test_collections.wc::passed
+
+# =============================================================================
+# OOP Tests
+# =============================================================================
+
+test_oop.wc::passed
+test_trait_def.wc::trait defined
+test_trait_impl.wc::implemented
+test_trait_pass.wc::passed
+test_trait_fail.wc::Error
+test_this.wc::42
+
+# =============================================================================
+# Enum Tests
+# =============================================================================
+
+test_enums.wc::passed
+test_match_only.wc::matched
+test_match_fail.wc::Error
+
+# =============================================================================
+# Error Handling Tests
+# =============================================================================
+
+test_error_handling.wc::passed
+test_error.wc::Error
+test_v2_fail.wc::Error
+
+# =============================================================================
+# Builtin Function Tests
+# =============================================================================
+
+test_builtins.wc::passed
+add.wc::30
+as.wc::converted
+demo_operators.wc::passed
+
+# =============================================================================
+# Advanced Tests
+# =============================================================================
+
+test_advanced.wc::passed
+test_ownership_pass.wc::passed
+test_ownership_fail.wc::Error
+test_borrow_scope.wc::passed
+test_borrow_fail.wc::Error
+test_drop_fail.wc::Error
+test_noalloc_valid.wc::passed
+test_noalloc_invalid.wc::Error
+test_noalloc_block_invalid.wc::Error
+
+# =============================================================================
+# Special Features Tests
+# =============================================================================
+
+test_special_features.wc::passed
+test_defer.wc::cleaned up
+test_at.wc::42
+test_at_paren.wc::passed
+test_unsafe_valid.wc::passed
+test_unsafe_invalid.wc::Error
+test_cap_hang.wc::Error
+async_demo.wc::completed
+
+# =============================================================================
+# Polyglot Tests
+# =============================================================================
+
+test_ai.wc::completed
+test_ai_fix.wc::fixed
+stdlib_demo.wc::passed
+testing_demo.wc::passed
+
+# =============================================================================
+# Additional Example Tests
+# =============================================================================
+
+demo_borrow.wc::passed
+demo_operators.wc::passed
+testing_demo.wc::passed
+grand_unification.wc::completed
+ultimate_showcase.wc::completed
+
+# =============================================================================
+# Numeric Output Tests (comma-separated for multiple values)
+# =============================================================================
+
+# Fibonacci sequence test
+fib_test.wc::0,1,1,2,3,5,8,13,21,34,55,89,144,233,377,610,987,1597,2584,4181
+
+# Array sum test
+array_sum.wc::45
+
+# Factorial tests
+factorial_5.wc::120
+factorial_10.wc::3628800
+
+# Prime number tests
+primes_10.wc::2,3,5,7,11,13,17,19,23,29
+
+# =============================================================================
+# Error Pattern Tests
+# =============================================================================
+
+# These tests expect errors (non-zero exit code)
+expect_type_error.wc::Error
+expect_syntax_error.wc::Error
+expect_runtime_error.wc::Error
+expect_ownership_error.wc::Error
+
+# =============================================================================
+# Performance Benchmark Tests
+# =============================================================================
+
+benchmark_loop.wc::500000500000
+benchmark_sort.wc::sorted
+benchmark_fib_20.wc::6765
+
+# =============================================================================
+# Integration Tests
+# =============================================================================
+
+full_pipeline.wc::success
+multi_file.wc::passed
+module_test.wc::loaded
+
+# =============================================================================
+# Edge Case Tests
+# =============================================================================
+
+empty_program.wc::
+unicode_test.wc::Hello 世界 🌍
+large_number.wc::12345678901234567890
+negative_index.wc::-1
+
+# =============================================================================
+# Comments - These lines are ignored
+# =============================================================================
+
+# This is a comment
+# All test files should have expected output defined above

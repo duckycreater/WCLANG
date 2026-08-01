@@ -1,0 +1,380 @@
+// ===========================================
+// WClang LED Blink Example
+// Demonstrates: Embedded systems, timing, GPIO control
+// ===========================================
+
+// LED states
+let LED_OFF = 0;
+let LED_ON = 1;
+let LED_BLINKING = 2;
+
+// LED representation
+class LED {
+    let pin: int;
+    let name: string;
+    let mut state: int;
+    let mut brightness: int;
+    let mut blink_interval: int;
+
+    init(pin_num: int, led_name: string) {
+        self.pin = pin_num;
+        self.name = led_name;
+        self.state = LED_OFF;
+        self.brightness = 0;
+        self.blink_interval = 500;  // ms
+    }
+
+    func turn_on(self) {
+        self.state = LED_ON;
+        self.brightness = 255;
+        print(self.name + " (pin " + to_string(self.pin) + "): ON");
+    }
+
+    func turn_off(self) {
+        self.state = LED_OFF;
+        self.brightness = 0;
+        print(self.name + " (pin " + to_string(self.pin) + "): OFF");
+    }
+
+    func toggle(self) {
+        if self.state == LED_OFF {
+            self.turn_on();
+        } else {
+            self.turn_off();
+        }
+    }
+
+    func set_brightness(self, level: int) {
+        if level < 0 { level = 0; }
+        if level > 255 { level = 255; }
+        self.brightness = level;
+        self.state = if level > 0 then LED_ON else LED_OFF;
+    }
+
+    func blink(self, times: int, interval_ms: int) {
+        self.blink_interval = interval_ms;
+        self.state = LED_BLINKING;
+        print(self.name + ": Blinking " + to_string(times) +
+              " times at " + to_string(interval_ms) + "ms interval");
+
+        let mut count = 0;
+        while count < times {
+            self.toggle();
+            sleep(interval_ms);
+            count = count + 1;
+        }
+
+        self.state = LED_OFF;
+    }
+
+    func fade_in(self, duration_ms: int, steps: int) {
+        let step_duration = duration_ms / steps;
+        let brightness_step = 255 / steps;
+
+        print(self.name + ": Fading in over " + to_string(duration_ms) + "ms");
+
+        for i in 0..steps {
+            self.set_brightness(i * brightness_step);
+            sleep(step_duration);
+        }
+
+        self.turn_on();
+    }
+
+    func fade_out(self, duration_ms: int, steps: int) {
+        let step_duration = duration_ms / steps;
+        let brightness_step = 255 / steps;
+
+        print(self.name + ": Fading out over " + to_string(duration_ms) + "ms");
+
+        for i in 0..steps {
+            self.set_brightness(255 - i * brightness_step);
+            sleep(step_duration);
+        }
+
+        self.turn_off();
+    }
+
+    func pulse(self, duration_ms: int) {
+        print(self.name + ": Pulse (" + to_string(duration_ms) + "ms)");
+        self.fade_in(duration_ms / 2, 10);
+        self.fade_out(duration_ms / 2, 10);
+    }
+
+    func get_status(self) -> string {
+        let state_str = if self.state == LED_OFF then "OFF"
+                   else if self.state == LED_ON then "ON"
+                   else "BLINKING";
+        return self.name + ": " + state_str +
+               " (brightness: " + to_string(self.brightness) + ")";
+    }
+}
+
+// LED Controller
+class LEDController {
+    let leds: [LED];
+    let mut running: bool;
+
+    init() {
+        self.leds = [];
+        self.running = false;
+    }
+
+    func add_led(self, pin: int, name: string) -> LED {
+        let led = LED(pin, name);
+        push(self.leds, led);
+        print("Added LED: " + name + " on pin " + to_string(pin));
+        return led;
+    }
+
+    func all_on(self) {
+        for led in self.leds {
+            led.turn_on();
+        }
+    }
+
+    func all_off(self) {
+        for led in self.leds {
+            led.turn_off();
+        }
+    }
+
+    func all_blink(self, times: int, interval_ms: int) {
+        print("All LEDs blinking " + to_string(times) + " times");
+
+        let mut count = 0;
+        while count < times {
+            for led in self.leds {
+                led.toggle();
+            }
+            sleep(interval_ms);
+            count = count + 1;
+        }
+    }
+
+    func chase(self, interval_ms: int, times: int) {
+        print("LED chase pattern");
+
+        let mut count = 0;
+        while count < times {
+            for led in self.leds {
+                self.all_off();
+                led.turn_on();
+                sleep(interval_ms);
+            }
+            count = count + 1;
+        }
+
+        self.all_off();
+    }
+
+    func wave(self, interval_ms: int, times: int) {
+        print("LED wave pattern");
+
+        let mut count = 0;
+        while count < times {
+            // Forward wave
+            for i in 0..len(self.leds) {
+                self.all_off();
+                for j in 0..len(self.leds) {
+                    if j <= i {
+                        self.leds[j].turn_on();
+                    }
+                }
+                sleep(interval_ms);
+            }
+
+            // Backward wave
+            for i in 0..len(self.leds) {
+                self.all_off();
+                for j in 0..len(self.leds) {
+                    if j >= len(self.leds) - i - 1 {
+                        self.leds[j].turn_on();
+                    }
+                }
+                sleep(interval_ms);
+            }
+
+            count = count + 1;
+        }
+    }
+
+    func status(self) {
+        print("--- LED Status ---");
+        for led in self.leds {
+            print("  " + led.get_status());
+        }
+    }
+}
+
+// RGB LED
+class RGBLED {
+    let red: LED;
+    let green: LED;
+    let blue: LED;
+
+    init(r_pin: int, g_pin: int, b_pin: int) {
+        self.red = LED(r_pin, "Red");
+        self.green = LED(g_pin, "Green");
+        self.blue = LED(b_pin, "Blue");
+    }
+
+    func set_color(self, r: int, g: int, b: int) {
+        self.red.set_brightness(r);
+        self.green.set_brightness(g);
+        self.blue.set_brightness(b);
+        print("RGB LED: (" + to_string(r) + ", " +
+              to_string(g) + ", " + to_string(b) + ")");
+    }
+
+    func set_preset(self, preset: string) {
+        if preset == "red" {
+            self.set_color(255, 0, 0);
+        } else if preset == "green" {
+            self.set_color(0, 255, 0);
+        } else if preset == "blue" {
+            self.set_color(0, 0, 255);
+        } else if preset == "yellow" {
+            self.set_color(255, 255, 0);
+        } else if preset == "cyan" {
+            self.set_color(0, 255, 255);
+        } else if preset == "magenta" {
+            self.set_color(255, 0, 255);
+        } else if preset == "white" {
+            self.set_color(255, 255, 255);
+        } else if preset == "off" {
+            self.set_color(0, 0, 0);
+        }
+    }
+
+    func cycle_colors(self, interval_ms: int, times: int) {
+        let colors = ["red", "green", "blue", "yellow", "cyan", "magenta"];
+        let mut count = 0;
+
+        while count < times {
+            for color in colors {
+                self.set_preset(color);
+                sleep(interval_ms);
+            }
+            count = count + 1;
+        }
+
+        self.set_preset("off");
+    }
+
+    func rainbow(self, duration_ms: int) {
+        print("Rainbow effect over " + to_string(duration_ms) + "ms");
+
+        let steps = 100;
+        let step_duration = duration_ms / steps;
+
+        for i in 0..steps {
+            let t = to_float(i) / to_float(steps);
+
+            // RGB from hue
+            let r = to_int(255.0 * math_abs(math_sin(t * 3.14159)));
+            let g = to_int(255.0 * math_abs(math_sin(t * 3.14159 + 2.094)));
+            let b = to_int(255.0 * math_abs(math_sin(t * 3.14159 + 4.189)));
+
+            self.set_color(r, g, b);
+            sleep(step_duration);
+        }
+
+        self.set_preset("off");
+    }
+}
+
+func main() {
+    print("=== WClang LED Blink Demo ===");
+    print("");
+
+    // Create LED controller
+    let controller = LEDController();
+
+    // Add individual LEDs
+    controller.add_led(13, "LED 1");
+    controller.add_led(12, "LED 2");
+    controller.add_led(11, "LED 3");
+    controller.add_led(10, "LED 4");
+
+    print("");
+
+    // Basic operations
+    print("--- Basic Operations ---");
+    controller.all_on();
+    sleep(500);
+    controller.all_off();
+    sleep(500);
+    controller.all_on();
+    sleep(500);
+    controller.all_off();
+    print("");
+
+    // Blink all LEDs
+    print("--- Blink Demo ---");
+    controller.all_blink(3, 200);
+    print("");
+
+    // Chase pattern
+    print("--- Chase Pattern ---");
+    controller.chase(100, 2);
+    print("");
+
+    // Wave pattern
+    print("--- Wave Pattern ---");
+    controller.wave(100, 2);
+    print("");
+
+    // RGB LED demo
+    print("--- RGB LED Demo ---");
+    let rgb = RGBLED(9, 6, 5);
+
+    // Preset colors
+    let presets = ["red", "green", "blue", "yellow", "cyan", "magenta", "white"];
+
+    for color in presets {
+        print("Setting: " + color);
+        rgb.set_preset(color);
+        sleep(300);
+    }
+
+    rgb.set_preset("off");
+    print("");
+
+    // Color cycling
+    print("--- Color Cycling ---");
+    rgb.cycle_colors(200, 1);
+    print("");
+
+    // Rainbow effect
+    print("--- Rainbow Effect ---");
+    rgb.rainbow(2000);
+    print("");
+
+    // Individual LED control
+    print("--- Individual Control Demo ---");
+    for led in controller.leds {
+        led.blink(3, 150);
+        sleep(100);
+    }
+    print("");
+
+    // Fade effects
+    print("--- Fade Effects ---");
+    controller.leds[0].fade_in(1000, 20);
+    sleep(300);
+    controller.leds[0].fade_out(1000, 20);
+    sleep(300);
+
+    controller.leds[1].pulse(500);
+    sleep(300);
+    controller.leds[2].pulse(500);
+    print("");
+
+    // Final status
+    print("--- Final Status ---");
+    controller.status();
+
+    print("");
+    print("=== LED Blink Demo Complete ===");
+}

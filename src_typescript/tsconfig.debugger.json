@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/debugger",
+    "rootDir": "./src/debugger",
+    "composite": true,
+    "tsBuildInfoFile": ".tsbuildinfo.debugger"
+  },
+  "include": ["src/debugger/**/*"],
+  "exclude": ["src/lsp/**/*", "src/vscode/**/*"]
+}

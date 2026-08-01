@@ -1,0 +1,13 @@
+// ===========================================
+// WClang MJPEG Live Streaming Demo
+// Stream webcam video to browser!
+// ===========================================
+
+print("=== WClang MJPEG Streaming ===");
+print("Starting live video stream...");
+print("Open http://127.0.0.1:8888 in your browser!");
+print("");
+
+// Stream camera 0 on port 8888
+// This will block and stream continuously until Ctrl+C
+webcam_stream(0, 8888);

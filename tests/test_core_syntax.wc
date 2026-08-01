@@ -1,0 +1,257 @@
+// ===========================================
+// WClang Core Syntax Tests
+// Tests basic language constructs: variables, operators, functions
+// ===========================================
+
+// ===========================================
+// Variables
+// ===========================================
+func test_let_immutable() {
+    let x = 10;
+    let y = "hello";
+    let z = 3.14;
+    let b = true;
+
+    if x != 10 { throw "let immutable failed"; }
+    if y != "hello" { throw "let string failed"; }
+    if z != 3.14 { throw "let float failed"; }
+    if b != true { throw "let bool failed"; }
+}
+
+func test_let_mut() {
+    var mut counter = 0;
+    counter = 1;
+    counter = 2;
+    counter = counter + 1;
+    if counter != 3 { throw "var mut failed"; }
+}
+
+func test_var_mut() {
+    var mut x = 100;
+    x = 200;
+    x = x * 2;
+    if x != 400 { throw "var mut failed"; }
+}
+
+func test_type_annotation() {
+    let a: int = 10;
+    let b: float = 2.5;
+    let c: string = "test";
+    let d: bool = true;
+
+    if a != 10 { throw "int annotation failed"; }
+    if b != 2.5 { throw "float annotation failed"; }
+    if c != "test" { throw "string annotation failed"; }
+    if d != true { throw "bool annotation failed"; }
+}
+
+func test_null() {
+    let n: string = null;
+    if n != null { throw "null assignment failed"; }
+    if !(n == null) { throw "null comparison failed"; }
+}
+
+func test_constants() {
+    const PI = 3.14159;
+    const NAME = "WClang";
+
+    if PI != 3.14159 { throw "const float failed"; }
+    if NAME != "WClang" { throw "const string failed"; }
+}
+
+// ===========================================
+// Arithmetic Operators
+// ===========================================
+func test_arithmetic_int() {
+    let a = 20;
+    let b = 6;
+
+    if (a + b) != 26 { throw "add failed"; }
+    if (a - b) != 14 { throw "subtract failed"; }
+    if (a * b) != 120 { throw "multiply failed"; }
+    if (a / b) != 3 { throw "divide failed"; }
+    if (a % b) != 2 { throw "modulo failed"; }
+    if (-a) != -20 { throw "negate failed"; }
+}
+
+func test_arithmetic_float() {
+    let a: float = 10.0;
+    let b: float = 4.0;
+
+    if (a / b) != 2.5 { throw "float divide failed"; }
+}
+
+func test_compound_assign() {
+    var mut x = 10;
+    x += 5;
+    if x != 15 { throw "+= failed"; }
+    x -= 3;
+    if x != 12 { throw "-= failed"; }
+    x *= 2;
+    if x != 24 { throw "*= failed"; }
+    x /= 4;
+    if x != 6 { throw "/= failed"; }
+}
+
+// ===========================================
+// Comparison Operators
+// ===========================================
+func test_comparison() {
+    let a = 10;
+    let b = 20;
+    let c = 10;
+
+    if !(a == c) { throw "== failed"; }
+    if a == b { throw "== should be false"; }
+    if !(a != b) { throw "!= failed"; }
+    if a != c { throw "!= should be false"; }
+    if !(a < b) { throw "< failed"; }
+    if !(b > a) { throw "> failed"; }
+    if !(a <= c) { throw "<= failed"; }
+    if !(b >= a) { throw ">= failed"; }
+}
+
+// ===========================================
+// Logical Operators
+// ===========================================
+func test_logical() {
+    let t = true;
+    let f = false;
+
+    if !(t && t) { throw "&& true failed"; }
+    if t && f { throw "&& should be false"; }
+    if !(t || f) { throw "|| true failed"; }
+    if f || f { throw "|| should be false"; }
+    if !t { throw "!true failed"; }
+    if !!f { throw "!!false failed"; }
+}
+
+// ===========================================
+// Functions
+// ===========================================
+func test_basic_function() {
+    func add(a: int, b: int) -> int {
+        return a + b;
+    }
+    if add(3, 7) != 10 { throw "basic function failed"; }
+}
+
+func test_function_no_return_type() {
+    func greet(name: string) {
+        print("Hello, " + name + "!");
+    }
+    greet("Test");
+}
+
+func test_recursive_function() {
+    func factorial(n: int) -> int {
+        if n <= 1 { return 1; }
+        return n * factorial(n - 1);
+    }
+    if factorial(5) != 120 { throw "factorial failed"; }
+    if factorial(0) != 1 { throw "factorial(0) failed"; }
+}
+
+func test_function_overloading() {
+    func identity_int(int) -> int { return x; }
+    func identity_str(string) -> string { return x; }
+
+    if identity_int(42) != 42 { throw "overload int failed"; }
+    if identity_str("hello") != "hello" { throw "overload str failed"; }
+}
+
+func test_default_params() {
+    func greet(name: string, greeting: string = "Hello") -> string {
+        return greeting + ", " + name + "!";
+    }
+    if greet("Alice") != "Hello, Alice!" { throw "default param failed"; }
+    if greet("Bob", "Hi") != "Hi, Bob!" { throw "override default failed"; }
+}
+
+func test_varargs() {
+    func sum_all(values: [int]) -> int {
+        var mut total = 0;
+        for v in values {
+            total = total + v;
+        }
+        return total;
+    }
+    if sum_all([1, 2, 3, 4, 5]) != 15 { throw "varargs failed"; }
+}
+
+// ===========================================
+// Closures
+// ===========================================
+func test_closure() {
+    func make_adder(int) -> (int) -> int {
+        func adder(int) -> int {
+            return x + n;
+        }
+        return adder;
+    }
+
+    let add5 = make_adder(5);
+    if add5(10) != 15 { throw "closure failed"; }
+    if add5(0) != 5 { throw "closure edge failed"; }
+}
+
+func test_main() {
+    print("=== Testing Core Syntax ===");
+
+    test_let_immutable();
+    print("PASS: let immutable");
+
+    test_let_mut();
+    print("PASS: var mut");
+
+    test_var_mut();
+    print("PASS: var mut");
+
+    test_type_annotation();
+    print("PASS: type annotations");
+
+    test_null();
+    print("PASS: null");
+
+    test_constants();
+    print("PASS: constants");
+
+    test_arithmetic_int();
+    print("PASS: arithmetic int");
+
+    test_arithmetic_float();
+    print("PASS: arithmetic float");
+
+    test_compound_assign();
+    print("PASS: compound assignment");
+
+    test_comparison();
+    print("PASS: comparison operators");
+
+    test_logical();
+    print("PASS: logical operators");
+
+    test_basic_function();
+    print("PASS: basic functions");
+
+    test_function_no_return_type();
+    print("PASS: function no return type");
+
+    test_recursive_function();
+    print("PASS: recursive function");
+
+    test_function_overloading();
+    print("PASS: function overloading");
+
+    test_default_params();
+    print("PASS: default parameters");
+
+    test_varargs();
+    print("PASS: varargs");
+
+    test_closure();
+    print("PASS: closures");
+
+    print("");
+    print("ALL CORE SYNTAX TESTS PASSED!");
+}

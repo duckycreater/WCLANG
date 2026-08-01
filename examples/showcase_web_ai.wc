@@ -1,0 +1,55 @@
+// ============================================================================
+// WClang Showcase Example 03: Web server with AI endpoint
+// HTTP server that exposes:
+//   GET  /         -> "Hello, WClang!"
+//   POST /embed    -> Embedding for the input text (uses local LLM)
+//   POST /generate -> Text completion (uses local LLM)
+// Demonstrates: HTTP server, async, AI integration, JSON.
+// ============================================================================
+
+import std.http as http
+import std.async as async
+import std.json as json
+import std.ai as ai
+
+const HOST = "127.0.0.1"
+const PORT = 8080
+
+// Request handler: dispatches by route.
+async fn handle_request(req: http.Request) -> http.Response {
+    let path = req.path
+    let method = req.method
+
+    if method == "GET" && path == "/" {
+        return http.Response::ok("Hello, WClang!")
+    }
+
+    if method == "POST" && path == "/embed" {
+        let body = req.body_as_string()
+        let embedding = ai.embed(body)
+        return http.Response::json(json.to_string(embedding))
+    }
+
+    if method == "POST" && path == "/generate" {
+        let body = req.body_as_string()
+        let prompt = json.parse(body).get_string("prompt")
+        let max_tokens = json.parse(body).get_int_or("max_tokens", 128)
+        let generated = ai.generate(prompt, max_tokens=max_tokens)
+        return http.Response::json(json.to_string({
+            "prompt": prompt,
+            "generated": generated,
+        }))
+    }
+
+    return http.Response::not_found("Route not found")
+}
+
+fn main() -> int {
+    print("Starting WClang web server on http://{HOST}:{PORT}\n")
+    let server = http.Server::bind(HOST, PORT)
+    server.route("/", handle_request)
+    server.route("/embed", handle_request)
+    server.route("/generate", handle_request)
+    server.run()
+    return 0
+}

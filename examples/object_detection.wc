@@ -1,0 +1,38 @@
+// object_detection.wc
+// Demo: Object detection simulation
+
+func main() {
+    print("=== WClang Object Detection Demo ===");
+
+    let image_width = 640;
+    let image_height = 480;
+    let window_size = 64;
+    let stride = 32;
+
+    print("Image size: " + to_string(image_width) + "x" + to_string(image_height));
+    print("Window: " + to_string(window_size) + " stride: " + to_string(stride));
+
+    let detections = [];
+
+    let mut y = 0;
+    while y + window_size <= image_height {
+        let mut x = 0;
+        while x + window_size <= image_width {
+            let conf = 0.5 + (to_float((x + y) % 100) / 200.0);
+            if conf > 0.6 {
+                push(detections, { x: x, y: y, w: window_size, h: window_size, conf: conf });
+            }
+            x = x + stride;
+        }
+        y = y + stride;
+    }
+
+    print("Detected " + to_string(len(detections)) + " objects");
+    for i in 0..len(detections) {
+        let d = detections[i];
+        print("  Object " + to_string(i) + ": (" + to_string(d["x"]) + "," +
+              to_string(d["y"]) + ") conf=" + to_string(d["conf"]));
+    }
+
+    print("=== Object Detection Complete ===");
+}

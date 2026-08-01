@@ -1,0 +1,700 @@
+// ============================================================================
+// WClang Test Suite - Part 3: Functions
+// ============================================================================
+// Comprehensive tests for WClang functions, closures, and higher-order functions
+// Each test reports PASS or FAIL using throw statements
+// ============================================================================
+
+func test_basic_function() {
+    // Test basic function declaration and call
+    func greet() -> string {
+        return "Hello, World!";
+    }
+
+    let result: string = greet();
+    if result != "Hello, World!" { throw "test_basic_function: basic call failed"; }
+
+    print("test_basic_function: PASS");
+}
+
+func test_function_with_params() {
+    // Test function with parameters
+    func add(a: int, b: int) -> int {
+        return a + b;
+    }
+
+    let result: int = add(5, 3);
+    if result != 8 { throw "test_function_with_params: add failed"; }
+
+    let result2: int = add(10, 20);
+    if result2 != 30 { throw "test_function_with_params: add larger numbers failed"; }
+
+    print("test_function_with_params: PASS");
+}
+
+func test_function_return_types() {
+    // Test functions with different return types
+    func get_int() -> int { return 42; }
+    func get_float() -> float { return 3.14; }
+    func get_string() -> string { return "test"; }
+    func get_bool() -> bool { return true; }
+
+    if get_int() != 42 { throw "test_function_return_types: int return failed"; }
+    if get_float() != 3.14 { throw "test_function_return_types: float return failed"; }
+    if get_string() != "test" { throw "test_function_return_types: string return failed"; }
+    if get_bool() != true { throw "test_function_return_types: bool return failed"; }
+
+    print("test_function_return_types: PASS");
+}
+
+func test_default_parameters() {
+    // Test function with default parameter values
+    func greet(name: string, greeting: string = "Hello") -> string {
+        return greeting + ", " + name + "!";
+    }
+
+    let result1: string = greet("Alice");
+    if result1 != "Hello, Alice!" { throw "test_default_parameters: with default failed"; }
+
+    let result2: string = greet("Bob", "Hi");
+    if result2 != "Hi, Bob!" { throw "test_default_parameters: override default failed"; }
+
+    print("test_default_parameters: PASS");
+}
+
+func test_multiple_default_params() {
+    // Test multiple default parameters
+    func create_user(name: string, age: int = 18, active: bool = true) -> string {
+        return name + " (" + age + ", active=" + active + ")";
+    }
+
+    let result1: string = create_user("Alice");
+    if result1 != "Alice (18, active=true)" { throw "test_multiple_default_params: all defaults failed"; }
+
+    let result2: string = create_user("Bob", 25);
+    if result2 != "Bob (25, active=true)" { throw "test_multiple_default_params: age override failed"; }
+
+    let result3: string = create_user("Carol", 30, false);
+    if result3 != "Carol (30, active=false)" { throw "test_multiple_default_params: all override failed"; }
+
+    print("test_multiple_default_params: PASS");
+}
+
+func test_void_function() {
+    // Test function that returns nothing (void)
+    var counter: int = 0;
+
+    func increment() {
+        counter += 1;
+    }
+
+    increment();
+    increment();
+    increment();
+
+    if counter != 3 { throw "test_void_function: void function call failed"; }
+
+    print("test_void_function: PASS");
+}
+
+func test_return_early() {
+    // Test early return from function
+    func find_first_even(numbers: [int]) -> int {
+        for n in numbers {
+            if n % 2 == 0 {
+                return n;
+            }
+        }
+        return -1;
+    }
+
+    let result1: int = find_first_even([1, 3, 5, 7, 8, 9]);
+    if result1 != 8 { throw "test_return_early: found even failed"; }
+
+    let result2: int = find_first_even([1, 3, 5, 7, 9]);
+    if result2 != -1 { throw "test_return_early: no even failed"; }
+
+    print("test_return_early: PASS");
+}
+
+func test_multiple_return_values() {
+    // Test function returning multiple values (via tuple/array)
+    func divide(a: int, b: int) -> [int, int] {
+        return [a / b, a % b];
+    }
+
+    let result: [int, int] = divide(17, 5);
+    if result[0] != 3 { throw "test_multiple_return_values: quotient failed"; }
+    if result[1] != 2 { throw "test_multiple_return_values: remainder failed"; }
+
+    print("test_multiple_return_values: PASS");
+}
+
+func test_named_return_values() {
+    // Test named return values
+    func get_stats(numbers: [int]) -> {sum: int, count: int, avg: float} {
+        var sum: int = 0;
+        for n in numbers {
+            sum += n;
+        }
+        let count: int = len(numbers);
+        let avg: float = sum / count;
+        return {sum: sum, count: count, avg: avg};
+    }
+
+    let stats: {string: any} = get_stats([10, 20, 30]);
+    if stats["sum"] != 60 { throw "test_named_return_values: sum failed"; }
+    if stats["count"] != 3 { throw "test_named_return_values: count failed"; }
+
+    print("test_named_return_values: PASS");
+}
+
+func test_recursive_factorial() {
+    // Test recursive factorial function
+    func factorial(n: int) -> int {
+        if n <= 1 {
+            return 1;
+        }
+        return n * factorial(n - 1);
+    }
+
+    if factorial(0) != 1 { throw "test_recursive_factorial: factorial 0 failed"; }
+    if factorial(1) != 1 { throw "test_recursive_factorial: factorial 1 failed"; }
+    if factorial(5) != 120 { throw "test_recursive_factorial: factorial 5 failed"; }
+    if factorial(10) != 3628800 { throw "test_recursive_factorial: factorial 10 failed"; }
+
+    print("test_recursive_factorial: PASS");
+}
+
+func test_recursive_fibonacci() {
+    // Test recursive Fibonacci function
+    func fibonacci(n: int) -> int {
+        if n <= 1 {
+            return n;
+        }
+        return fibonacci(n - 1) + fibonacci(n - 2);
+    }
+
+    // 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55
+    if fibonacci(0) != 0 { throw "test_recursive_fibonacci: fib 0 failed"; }
+    if fibonacci(1) != 1 { throw "test_recursive_fibonacci: fib 1 failed"; }
+    if fibonacci(5) != 5 { throw "test_recursive_fibonacci: fib 5 failed"; }
+    if fibonacci(10) != 55 { throw "test_recursive_fibonacci: fib 10 failed"; }
+
+    print("test_recursive_fibonacci: PASS");
+}
+
+func test_recursive_gcd() {
+    // Test recursive GCD function
+    func gcd(a: int, b: int) -> int {
+        if b == 0 {
+            return a;
+        }
+        return gcd(b, a % b);
+    }
+
+    if gcd(48, 18) != 6 { throw "test_recursive_gcd: gcd 48, 18 failed"; }
+    if gcd(100, 25) != 25 { throw "test_recursive_gcd: gcd 100, 25 failed"; }
+    if gcd(17, 13) != 1 { throw "test_recursive_gcd: gcd 17, 13 (coprime) failed"; }
+
+    print("test_recursive_gcd: PASS");
+}
+
+func test_tail_recursive() {
+    // Test tail-recursive countdown
+    func countdown(n: int) -> int {
+        if n <= 0 {
+            return 0;
+        }
+        return countdown(n - 1);
+    }
+
+    let result: int = countdown(1000);
+    if result != 0 { throw "test_tail_recursive: countdown failed"; }
+
+    // Test tail-recursive sum
+    func tail_sum(n: int, acc: int) -> int {
+        if n <= 0 {
+            return acc;
+        }
+        return tail_sum(n - 1, acc + n);
+    }
+
+    let sum: int = tail_sum(100, 0);
+    if sum != 5050 { throw "test_tail_recursive: tail sum failed"; }
+
+    print("test_tail_recursive: PASS");
+}
+
+func test_closures() {
+    // Test closures (functions that capture environment)
+    var captured: int = 10;
+
+    func closure() -> int {
+        return captured;
+    }
+
+    if closure() != 10 { throw "test_closures: initial capture failed"; }
+
+    captured = 20;
+    if closure() != 20 { throw "test_closures: modified capture failed"; }
+
+    print("test_closures: PASS");
+}
+
+func test_closure_with_params() {
+    // Test closure that uses both parameters and captured variables
+    var multiplier: int = 2;
+
+    func multiply_by_captured(n: int) -> int {
+        return n * multiplier;
+    }
+
+    if multiply_by_captured(5) != 10 { throw "test_closure_with_params: first call failed"; }
+
+    multiplier = 3;
+    if multiply_by_captured(5) != 15 { throw "test_closure_with_params: after modifier failed"; }
+
+    print("test_closure_with_params: PASS");
+}
+
+func test_closure_mutation() {
+    // Test closure that mutates captured variables
+    var counter: int = 0;
+
+    func increment() -> int {
+        counter += 1;
+        return counter;
+    }
+
+    if increment() != 1 { throw "test_closure_mutation: first increment failed"; }
+    if increment() != 2 { throw "test_closure_mutation: second increment failed"; }
+    if increment() != 3 { throw "test_closure_mutation: third increment failed"; }
+
+    print("test_closure_mutation: PASS");
+}
+
+func test_higher_order_function() {
+    // Test higher-order function (function as parameter)
+    func apply_twice(f: (int) -> int, x: int) -> int {
+        return f(f(x));
+    }
+
+    func double(x: int) -> int { return x * 2; }
+    func add_three(x: int) -> int { return x + 3; }
+
+    let result1: int = apply_twice(double, 5);
+    if result1 != 20 { throw "test_higher_order_function: apply double twice failed"; }
+
+    let result2: int = apply_twice(add_three, 0);
+    if result2 != 6 { throw "test_higher_order_function: apply add_three twice failed"; }
+
+    print("test_higher_order_function: PASS");
+}
+
+func test_higher_order_return_function() {
+    // Test higher-order function that returns a function
+    func make_multiplier(factor: int) -> (int) -> int {
+        func multiplier(x: int) -> int {
+            return x * factor;
+        }
+        return multiplier;
+    }
+
+    let doubler: (int) -> int = make_multiplier(2);
+    let tripler: (int) -> int = make_multiplier(3);
+
+    if doubler(5) != 10 { throw "test_higher_order_return_function: doubler failed"; }
+    if tripler(5) != 15 { throw "test_higher_order_return_function: tripler failed"; }
+
+    print("test_higher_order_return_function: PASS");
+}
+
+func test_function_composition() {
+    // Test function composition
+    func compose(f: (int) -> int, g: (int) -> int) -> (int) -> int {
+        func composed(x: int) -> int {
+            return f(g(x));
+        }
+        return composed;
+    }
+
+    func double(x: int) -> int { return x * 2; }
+    func add_ten(x: int) -> int { return x + 10; }
+
+    let double_then_add: (int) -> int = compose(add_ten, double);
+    let result: int = double_then_add(5);  // (5 * 2) + 10 = 20
+    if result != 20 { throw "test_function_composition: compose order failed"; }
+
+    let add_then_double: (int) -> int = compose(double, add_ten);
+    let result2: int = add_then_double(5);  // (5 + 10) * 2 = 30
+    if result2 != 30 { throw "test_function_composition: compose reverse order failed"; }
+
+    print("test_function_composition: PASS");
+}
+
+func test_pipe_with_functions() {
+    // Test pipe operator with functions
+    func add(x: int, y: int) -> int { return x + y; }
+    func mul(x: int, y: int) -> int { return x * y; }
+    func sub(x: int, y: int) -> int { return x - y; }
+
+    // Pipe applies left operand to single-param function
+    let r1: int = 10 |> (func(x: int) -> int { return x + 5; });
+    if r1 != 15 { throw "test_pipe_with_functions: lambda pipe failed"; }
+
+    // Multiple operations with nested approach
+    let temp: int = 5 * 2;
+    let r2: int = temp + 10;
+    if r2 != 20 { throw "test_pipe_with_functions: manual pipe failed"; }
+
+    print("test_pipe_with_functions: PASS");
+}
+
+func test_anonymous_functions() {
+    // Test anonymous (lambda) functions
+    var fn: (int) -> int = func(x: int) -> int { return x * 2; };
+
+    if fn(5) != 10 { throw "test_anonymous_functions: basic lambda failed"; }
+
+    fn = func(x: int) -> int { return x + 1; };
+    if fn(5) != 6 { throw "test_anonymous_functions: reassigned lambda failed"; }
+
+    print("test_anonymous_functions: PASS");
+}
+
+func test_variadic_function() {
+    // Test variadic function (if supported)
+    func sum_all(numbers: [int]) -> int {
+        var total: int = 0;
+        for n in numbers {
+            total += n;
+        }
+        return total;
+    }
+
+    if sum_all([1, 2, 3]) != 6 { throw "test_variadic_function: three numbers failed"; }
+    if sum_all([1, 2, 3, 4, 5]) != 15 { throw "test_variadic_function: five numbers failed"; }
+    if sum_all([]) != 0 { throw "test_variadic_function: empty array failed"; }
+
+    print("test_variadic_function: PASS");
+}
+
+func test_function_overloading() {
+    // Test function overloading (same name, different params)
+    func add(a: int, b: int) -> int { return a + b; }
+    func add(a: string, b: string) -> string { return a + b; }
+    func add(a: [int], b: [int]) -> [int] { return a + b; }
+
+    if add(5, 3) != 8 { throw "test_function_overloading: int overload failed"; }
+    if add("Hello, ", "World!") != "Hello, World!" { throw "test_function_overloading: string overload failed"; }
+
+    print("test_function_overloading: PASS");
+}
+
+func test_method_calls() {
+    // Test method calls on objects
+    class Calculator {
+        var value: int;
+
+        func init() {
+            this.value = 0;
+        }
+
+        func add(n: int) {
+            this.value += n;
+        }
+
+        func get_value() -> int {
+            return this.value;
+        }
+    }
+
+    let calc: Calculator = Calculator();
+    calc.add(10);
+    calc.add(5);
+
+    if calc.get_value() != 15 { throw "test_method_calls: method call failed"; }
+
+    print("test_method_calls: PASS");
+}
+
+func test_chained_method_calls() {
+    // Test chained method calls
+    class StringBuilder {
+        var content: string;
+
+        func init() {
+            this.content = "";
+        }
+
+        func append(s: string) -> StringBuilder {
+            this.content = this.content + s;
+            return this;
+        }
+
+        func to_string() -> string {
+            return this.content;
+        }
+    }
+
+    let result: string = StringBuilder()
+        .append("Hello")
+        .append(", ")
+        .append("World!")
+        .to_string();
+
+    if result != "Hello, World!" { throw "test_chained_method_calls: chained calls failed"; }
+
+    print("test_chained_method_calls: PASS");
+}
+
+func test_currying() {
+    // Test curried functions
+    func curried_add(a: int) -> (int) -> int {
+        func inner(b: int) -> int {
+            return a + b;
+        }
+        return inner;
+    }
+
+    let add_five: (int) -> int = curried_add(5);
+    if add_five(3) != 8 { throw "test_currying: add five failed"; }
+    if add_five(10) != 15 { throw "test_currying: add five again failed"; }
+
+    let add_ten: (int) -> int = curried_add(10);
+    if add_ten(3) != 13 { throw "test_currying: add ten failed"; }
+
+    print("test_currying: PASS");
+}
+
+func test_partial_application() {
+    // Test partial application
+    func multiply(a: int, b: int) -> int {
+        return a * b;
+    }
+
+    func partial_multiply(a: int) -> (int) -> int {
+        func inner(b: int) -> int {
+            return multiply(a, b);
+        }
+        return inner;
+    }
+
+    let double: (int) -> int = partial_multiply(2);
+    let triple: (int) -> int = partial_multiply(3);
+
+    if double(5) != 10 { throw "test_partial_application: double failed"; }
+    if triple(5) != 15 { throw "test_partial_application: triple failed"; }
+    if double(7) != 14 { throw "test_partial_application: double again failed"; }
+
+    print("test_partial_application: PASS");
+}
+
+func test_recursive_with_capture() {
+    // Test recursive function with closure
+    func make_counter(initial: int) -> (int) -> int {
+        var count: int = initial;
+
+        func increment() -> int {
+            count += 1;
+            return count;
+        }
+
+        return increment;
+    }
+
+    let counter1: (int) -> int = make_counter(0);
+    let counter2: (int) -> int = make_counter(100);
+
+    if counter1(0) != 1 { throw "test_recursive_with_capture: counter1 first failed"; }
+    if counter1(0) != 2 { throw "test_recursive_with_capture: counter1 second failed"; }
+    if counter2(0) != 101 { throw "test_recursive_with_capture: counter2 first failed"; }
+    if counter1(0) != 3 { throw "test_recursive_with_capture: counter1 third failed"; }
+
+    print("test_recursive_with_capture: PASS");
+}
+
+func test_mutual_recursion() {
+    // Test mutual recursion (two functions calling each other)
+    func is_even(n: int) -> bool {
+        if n == 0 {
+            return true;
+        }
+        return is_odd(n - 1);
+    }
+
+    func is_odd(n: int) -> bool {
+        if n == 0 {
+            return false;
+        }
+        return is_even(n - 1);
+    }
+
+    if is_even(0) != true { throw "test_mutual_recursion: even 0 failed"; }
+    if is_even(4) != true { throw "test_mutual_recursion: even 4 failed"; }
+    if is_even(3) != false { throw "test_mutual_recursion: even 3 failed"; }
+    if is_odd(0) != false { throw "test_mutual_recursion: odd 0 failed"; }
+    if is_odd(5) != true { throw "test_mutual_recursion: odd 5 failed"; }
+
+    print("test_mutual_recursion: PASS");
+}
+
+func test_nested_functions() {
+    // Test nested function definitions
+    func outer(x: int) -> int {
+        func inner(y: int) -> int {
+            return y * 2;
+        }
+        return inner(x) + inner(x + 1);
+    }
+
+    let result: int = outer(5);  // inner(5) + inner(6) = 10 + 12 = 22
+    if result != 22 { throw "test_nested_functions: nested call failed"; }
+
+    print("test_nested_functions: PASS");
+}
+
+func test_function_passing_closure() {
+    // Test passing closures to higher-order functions
+    func twice(f: (int) -> int, x: int) -> int {
+        return f(f(x));
+    }
+
+    let closure: (int) -> int = func(n: int) -> int { return n + 1; };
+
+    let result: int = twice(closure, 0);
+    if result != 2 { throw "test_function_passing_closure: closure passed failed"; }
+
+    print("test_function_passing_closure: PASS");
+}
+
+func test_callback_pattern() {
+    // Test callback pattern
+    func process_with_callback(items: [int], callback: (int) -> int) -> [int] {
+        var result: [int] = [];
+        for item in items {
+            result.push(callback(item));
+        }
+        return result;
+    }
+
+    let doubled: [int] = process_with_callback([1, 2, 3], func(n: int) -> int { return n * 2; });
+    if doubled[0] != 2 { throw "test_callback_pattern: first doubled failed"; }
+    if doubled[2] != 6 { throw "test_callback_pattern: last doubled failed"; }
+
+    print("test_callback_pattern: PASS");
+}
+
+func test_map_with_lambda() {
+    // Test using lambdas with map pattern
+    func map_array(arr: [int], f: (int) -> int) -> [int] {
+        var result: [int] = [];
+        for item in arr {
+            result.push(f(item));
+        }
+        return result;
+    }
+
+    let arr: [int] = [1, 2, 3, 4, 5];
+    let squared: [int] = map_array(arr, func(n: int) -> int { return n * n; });
+
+    if squared[0] != 1 { throw "test_map_with_lambda: first squared failed"; }
+    if squared[4] != 25 { throw "test_map_with_lambda: last squared failed"; }
+
+    print("test_map_with_lambda: PASS");
+}
+
+func test_filter_with_lambda() {
+    // Test using lambdas with filter pattern
+    func filter_array(arr: [int], pred: (int) -> bool) -> [int] {
+        var result: [int] = [];
+        for item in arr {
+            if pred(item) {
+                result.push(item);
+            }
+        }
+        return result;
+    }
+
+    let arr: [int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    let evens: [int] = filter_array(arr, func(n: int) -> bool { return n % 2 == 0; });
+
+    if len(evens) != 5 { throw "test_filter_with_lambda: evens count failed"; }
+    if evens[0] != 2 { throw "test_filter_with_lambda: first even failed"; }
+    if evens[4] != 10 { throw "test_filter_with_lambda: last even failed"; }
+
+    print("test_filter_with_lambda: PASS");
+}
+
+func test_reduce_with_lambda() {
+    // Test using lambdas with reduce pattern
+    func reduce_array(arr: [int], init: int, op: (int, int) -> int) -> int {
+        var acc: int = init;
+        for item in arr {
+            acc = op(acc, item);
+        }
+        return acc;
+    }
+
+    let arr: [int] = [1, 2, 3, 4, 5];
+    let sum: int = reduce_array(arr, 0, func(a: int, b: int) -> int { return a + b; });
+    if sum != 15 { throw "test_reduce_with_lambda: sum failed"; }
+
+    let product: int = reduce_array(arr, 1, func(a: int, b: int) -> int { return a * b; });
+    if product != 120 { throw "test_reduce_with_lambda: product failed"; }
+
+    print("test_reduce_with_lambda: PASS");
+}
+
+// ============================================================================
+// Main test runner
+// ============================================================================
+
+func main() {
+    print("═══════════════════════════════════════════════════════════");
+    print("     WClang Test Suite - Part 3: Functions");
+    print("═══════════════════════════════════════════════════════════");
+    print("");
+
+    test_basic_function();
+    test_function_with_params();
+    test_function_return_types();
+    test_default_parameters();
+    test_multiple_default_params();
+    test_void_function();
+    test_return_early();
+    test_multiple_return_values();
+    test_named_return_values();
+    test_recursive_factorial();
+    test_recursive_fibonacci();
+    test_recursive_gcd();
+    test_tail_recursive();
+    test_closures();
+    test_closure_with_params();
+    test_closure_mutation();
+    test_higher_order_function();
+    test_higher_order_return_function();
+    test_function_composition();
+    test_pipe_with_functions();
+    test_anonymous_functions();
+    test_variadic_function();
+    test_function_overloading();
+    test_method_calls();
+    test_chained_method_calls();
+    test_currying();
+    test_partial_application();
+    test_recursive_with_capture();
+    test_mutual_recursion();
+    test_nested_functions();
+    test_function_passing_closure();
+    test_callback_pattern();
+    test_map_with_lambda();
+    test_filter_with_lambda();
+    test_reduce_with_lambda();
+
+    print("");
+    print("═══════════════════════════════════════════════════════════");
+    print("     ALL FUNCTION TESTS PASSED ✓");
+    print("═══════════════════════════════════════════════════════════");
+}

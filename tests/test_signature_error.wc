@@ -1,6 +1,0 @@
-func main() {
-    let message = "Hello, Agentic Assistant"
-    print(message)
-    // Intentionally missing assignment to test Agentic Assistant
-    let x;
-}

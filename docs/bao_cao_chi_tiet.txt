@@ -1,0 +1,489 @@
+================================================================================
+             BÁO CÁO CHI TIẾT DỰ ÁN WCLANG
+             Nguyễn Minh Đức | MIT License
+             Ngày: 30/5
+================================================================================
+MỤC LỤC
+────────────────────────────────────────────────────────────────────────────
+Phần 1: Giới thiệu tổng quan
+Phần 2: Kiến trúc hệ thống
+Phần 3: Các thành phần compiler
+Phần 4: Tính năng nổi bật
+Phần 5: Hệ sinh thái và công cụ
+Phần 6: Số liệu dự án
+Phần 7: So sánh với các ngôn ngữ khác
+Phần 8: Hướng dẫn cài đặt và sử dụng
+Phần 9: Roadmap phát triển
+Phần 10: Hỏi đáp kỹ thuật
+================================================================================
+PHẦN 1: GIỚI THIỆU TỔNG QUAN
+────────────────────────────────────────────────────────────────────────────
+1.1. WClang là gì? ────────────────────
+WClang là một ngôn ngữ lập trình đa paradigm, được xây dựng hoàn toàn bằng ngôn ngữ Rust. Điểm đặc biệt nhất của WClang là khả năng gộp 7 lĩnh vực lập trình trong một ngôn ngữ duy nhất:
+Lập trình hệ thống (Systems Programming)
+Tính toán Tensor & Trí tuệ nhân tạo (Tensor Math & AI)
+Thị giác máy tính (Computer Vision)
+Ngôn ngữ DSL cho Web Server (Web Server DSL)
+Khoa học dữ liệu (Data Science)
+Lập trình hàm (Functional Programming)
+Giao diện phản ứng (Reactive UI)
+Tất cả đều được tích hợp sẵn, không cần thư viện bên ngoài cho hầu hết các tính năng.
+1.2. Vấn đề mà WClang giải quyết ────────────────────────────────────
+Trong thực tế phát triển phần mềm hiện đại, một dự án thường cần nhiều ngôn ngữ lập trình cho các phần khác nhau:
+Python/Rust cho AI/ML
+C/C++ cho hệ thống, driver
+JavaScript/TypeScript cho web
+SQL cho cơ sở dữ liệu
+Java/C# cho backend enterprise
+MATLAB/R cho phân tích dữ liệu
+Mỗi ngôn ngữ đi kèm một hệ sinh thái riêng, công cụ riêng, và cách suy nghĩ riêng. Việc chuyển đổi giữa các ngôn ngữ gây ra:
+Chi phí học tập cao
+Khó khăn trong bảo trì code
+Rủi ro về memory safety khi dùng C/C++
+Overhead khi dùng nhiều ngôn ngữ cùng lúc
+WClang ra đời như một giải pháp thống nhất: một ngôn ngữ duy nhất có thể đáp ứng hầu hết các nhu cầu trên, với memory safety được bảo đảm 100% tại thời điểm biên dịch (compile-time).
+1.3. Mục tiêu thiết kế ──────────────────────── WClang được thiết kế theo 5 nguyên tắc cốt lõi:
+Memory Safety tuyệt đối: Tất cả lỗi bộ nhớ được phát hiện tại     compile-time bằng Borrow Checker, không cần Garbage Collector.
+Đa paradigm: Hỗ trợ lập trình hướng đối tượng, hàm, generic,     và procedural cùng lúc.
+Zero-overhead abstractions: Các tính năng cao cấp không gây     overhead không cần thiết khi chạy.
+Polyglot: Có thể gọi trực tiếp hàm từ 13 ngôn ngữ khác như     gọi hàm bình thường trong WClang.
+Production-ready tooling: Đi kèm REPL, linter, formatter, profiler,     debugger, và AI agent.
+PHẦN 2: KIẾN TRÚC HỆ THỐNG
+────────────────────────────────────────────────────────────────────────────
+2.1. Sơ đồ Pipeline ────────────────────
+WClang có pipeline biên dịch gồm 5 giai đoạn chính, tương tự như các trình biên dịch hiện đại khác (LLVM, Rustc):
+```   source.wc
+      │
+      ▼
+  ┌────────┐    ┌────────┐    ┌─────────────┐    ┌────────────────┐
+  │ LEXER  │─── │ PARSER │─── │ TYPE CHECKER│─── │ BORROW CHECKER │▶	▶	▶
+  └────────┘    └────────┘    └─────────────┘    └────────────────┘
+                                                          │
+                                                          ▼
+                                              ┌────────────────────┐
+                                              │ EMSE PROOF ENGINE │
+                                              │ Safety Certificate │
+                                              └────────────────────┘
+                                                          │
+                                                          ▼
+  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
+  │Interprter│ │JVM Bytecode│ │ C Code   │ │ LLVM JIT │ │  WASM   │
+  │(default) │ │Compiler  │ │ Generator│ │(planning)│ │(planning)│
+  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘
+```
+2.2. Chi tiết 5 giai đoạn ───────────────────────────
+GIAI ĐOẠN 1: LEXER (Bộ phân tích từ vựng)
+  Đầu vào: Chuỗi ký tự nguồn (.wc file)
+  Đầu ra: Danh sách Token   Chức năng: Chuyển đổi chuỗi ký tự thành các token có ý nghĩa.
+  Số lượng token: ~58 loại, bao gồm:
+Từ khóa: let, var, func, class, struct, if, else, for, while, async...
+Toán tử: +, -, *, /, %, ==, !=, &&, ||, @ (matrix multiply)...
+Delimiter: (, ), {, }, [, ], ;, ,,
+Literal: số nguyên, số thực, chuỗi, ký tự, comment    - Token đặc biệt: @ (pipe), |>, ->, =>, ::, ...
+  Thuật toán:
+Branchless dispatch sử dụng bảng 256-byte cho O(1) character 
+classification
+Two-character operator dispatch: u16::from_le_bytes cho các toán tử 2 ký 
+tự     - FNV hashmap cho keyword lookup
+GIAI ĐOẠN 2: PARSER (Bộ phân tích cú pháp)
+  Đầu vào: Danh sách Token
+  Đầu ra: AST (Abstract Syntax Tree / Cây cú pháp trừu tượng)
+  Chức năng: Chuyển đổi danh sách token thành cây biểu diễn cấu trúc chương trình.
+  Thuật toán: Recursive Descent Parser (Top-down)
+declarations.rs: func, class, struct, trait, enum, import
+statements.rs: if/else, while, for, return, try/catch, defer, match
+expressions.rs: binary/unary, calls, literals, patterns, lambda  Số lượng AST node types: 35+ statement types, 40+ expression types
+  Xử lý độ ưu tiên toán tử: Precedence Climbing
+GIAI ĐOẠN 3: TYPE CHECKER (Bộ kiểm tra kiểu)
+  Đầu vào: AST đã được parse
+  Đầu ra: AST đã được annotate kiểu + bảng symbol table   Chức năng: Kiểm tra tính nhất quán kiểu của chương trình.
+  Thuật toán:
+Bidirectional Type Checking (2 chiều: Infer + Check)
+Hindley-Milner Let-Polymorphism
+Unification với Occurs-check
+  Số lượng WCType variants: 24 loại
+GIAI ĐOẠN 4: BORROW CHECKER (Bộ kiểm tra borrow)
+  Đầu vào: AST đã được type-check
+  Đầu ra: Danh sách lỗi (nếu có) + OwnershipGraph   Chức năng: Phát hiện lỗi bộ nhớ tại compile-time.
+  Thuật toán: AST-walking với OwnershipGraph
+Step counting: Mỗi điểm trong chương trình có step id
+Ownership snapshot: Ghi nhận tất cả biến đang sống
+Active borrows tracking: Duy trì Stack<Borrow>
+Conflict detection: Kiểm tra xung đột borrow
+Report generation: Xuất lỗi chi tiết
+  4 loại lỗi được phát hiện:
+UseAfterMove: Sử dụng giá trị sau khi di chuyển
+ConflictingBorrow: Borrow vừa mutable vừa immutable
+MoveWhileBorrowed: Di chuyển khi đang borrow
+DoubleMutableBorrow: Hai mutable borrow đồng thời
+GIAI ĐOẠN 5: BACKEND (Bộ sinh mã)
+  Đầu vào: AST đã kiểm tra đầy đủ
+  Đầu ra: Mã thực thi trên nền tảng đích   Chức năng: Sinh mã thực thi cho một hoặc nhiều backend.
+  Các backend hiện có:
+Tree-Walking Interpreter (mặc định)
+JVM Bytecode Compiler
+C Code Generator
+LLVM JIT Backend (đang phát triển)
+WASM Backend (đang phát triển)
+.NET CLR Backend (đang phát triển)
+PHẦN 3: CÁC THÀNH PHẦN COMPILER CHI TIẾT
+────────────────────────────────────────────────────────────────────────────
+3.1. Lexer chi tiết ────────────────────
+Lexer là thành phần đầu tiên của compiler. Nó có nhiệm vụ đọc file nguồn và chuyển đổi thành danh sách token có ý nghĩa. Cấu trúc dữ liệu Token:
+  struct Token {       token_type: TokenType,
+      lexeme: String,       // Văn bản gốc       line: usize,         // Dòng       column: usize,       // Cột
+      literal: Literal     // Giá trị literal (nếu có)   }
+Các loại Literal được hỗ trợ:
+Integer: i8, i16, i32, i64, i128, u8, u16, u32, u64, u128
+Float: f32, f64 (hỗ trợ scientific notation: 1e-10)
+String: Hỗ trợ escape sequences (\n, \t, \", \\)
+Char: Unicode
+Boolean: true, false
+Array literal: [1, 2, 3]
+Map literal: {"key": value}
+Null: null
+3.2. Parser chi tiết ──────────────────── Recursive Descent Parser hoạt động bằng cách gọi đệ quy các hàm parse. Cấu trúc Parser chính:
+  struct Parser {       tokens: Vec<Token>,       pos: usize,
+      errors: Vec<ParseError>   }
+Các hàm navigation quan trọng:
+peek(): Nhìn token hiện tại mà không bỏ qua
+advance(): Lấy token hiện tại và chuyển sang token tiếp theo
+check(): Kiểm tra loại token hiện tại
+match_token(): Khớp với một trong các loại token
+consume(): Bắt buộc phải có loại token này, nếu không thì báo lỗiVí dụ parse một hàm:
+  parse_fn() -> FnDecl {
+      consume(FUNC)?;           // 'func'       name = consume(IDENT)?;  // Tên hàm       consume(LPAREN)?;         // '('       params = parse_params()?; // Tham số       consume(RPAREN)?;         // ')'       ret_type = parse_return_type()?;       body = parse_block()?;    // Thân hàm       FnDecl { name, params, ret_type, body }
+  } Xử lý độ ưu tiên toán tử bằng precedence climbing:
+  precedence của các toán tử (thấp đến cao):     or          -> ||     and         -> &&     equality     -> == !=     comparison  -> < > <= >=     term        -> +     factor      -> * / %     unary       -> - !     call        -> ()
+    primary     -> literals, identifiers
+3.3. Type Checker chi tiết ──────────────────────────── WClang sử dụng Bidirectional Type Checking — kết hợp 2 chiều:
+Infer mode (Bottom-up):
+     Khi gặp biểu thức, compiler suy ra kiểu từ các thành phần con.
+     Ví dụ: 10 + 20 -> Int + Int -> Int
+Check mode (Top-down):     Khi gọi hàm, compiler kiểm tra kiểu đối số có khớp với      kiểu tham số không.      Ví dụ: print("hello") -> print(String) -> OK 24 biến thể WCType:
+  Kiểu cơ bản:
+    WCType::Int(i32)          // Số nguyên 32-bit
+    WCType::Float(f64)        // Số thực 64-bit
+    WCType::Bool              // Boolean
+    WCType::Char              // Ký tự Unicode
+    WCType::String            // Chuỗi UTF-8
+    WCType::Unit              // Kiểu đơn vị ()
+    WCType::Never             // Bottom type (không bao giờ return)
+    WCType::Unknown           // Kiểu chưa biết
+  Kiểu tham chiếu:
+    WCType::Ref(Box<WCType>)        // &T - Borrow bất biến
+    WCType::MutRef(Box<WCType>)     // &mut T - Borrow có thể thay đổi
+  Kiểu generic:
+    WCType::App(String, Vec<WCType>) // Vec<T>, Option<T>, Result<T, E>
+    WCType::Var(TypeVarId)            // Biến kiểu cho inference
+  Kiểu phức hợp:
+    WCType::Tuple(Vec<WCType>)
+    WCType::Fn { params: Vec<WCType>, ret: Box<WCType> }
+    WCType::Array(Box<WCType>, usize)
+    WCType::Slice(Box<WCType>)
+    WCType::Ptr(Box<WCType>)
+  Kiểu đặc biệt:
+    WCType::Tensor(Vec<usize>)           // Tensor với shape
+    WCType::Async(Box<WCType>)           // Future/Async
+    WCType::WithLifetime(String, Box<WCType>) // Lifetime annotation
+    WCType::Intersection(Vec<WCType>)     // AND types
+    WCType::DynTrait(String)            // Dynamic dispatch     WCType::Named(String)               // User-defined types Type inference hoạt động như sau:
+Tạo TypeVar mới cho mỗi biến chưa biết
+Suy luận kiểu từ ngữ cảnh
+Unify các type variables với kiểu cụ thể
+Occurs-check: X = Vec<X> bị từ chối
+Ví dụ:
+  let x = [1, 2, 3];       // x: Array<Int, 3>   let y = x[0];             // y: Int
+  let z = identity(42);     // T = Int -> identity<Int>(42): Int
+3.4. Borrow Checker chi tiết ─────────────────────────────
+Borrow Checker là thành phần quan trọng nhất của WClang, đảm bảo memory safety không cần Garbage Collector. Cấu trúc dữ liệu chính:
+  struct OwnershipGraph {       nodes: HashMap<String, OwnerNode>,
+      borrows: Vec<Borrow>,       current_scope: ScopeId   }
+  struct Borrow {
+      borrower: String,       // Tên biến borrow       owner: String,          // Tên biến owner       kind: BorrowKind,      // Shared | Exclusive       start_step: usize,     // Bước bắt đầu       end_step: usize,       // Bước kết thúc
+      mutable: bool   }
+  struct BorrowInterval {       start: StepId,       end: StepId,
+      owner_lifetime: Interval   } 5 bước thuật toán:
+  Bước 1: Step Counting     Mỗi điểm trong chương trình được gán một step id duy nhất.
+    Step id tăng dần theo thứ tự thực thi.
+  Bước 2: Ownership Snapshot     Tại mỗi step i, tạo OwnershipSnapshot ghi nhận:
+Tất cả biến đang sống (alive)
+Tất cả biến đã bị di chuyển (moved)
+Tất cả biến đang bị borrow
+  Bước 3: Active Borrows Tracking     Duy trì Stack<Borrow> cho các borrow đang hoạt động.
+    Khi borrow kết thúc scope -> pop khỏi stack.
+  Bước 4: Conflict Detection     Tại mỗi step, kiểm tra:
+Borrow mới có nằm trong lifetime của owner không?
+Có conflicting borrow đang active không?
+    Quy tắc:
+1 Exclusive (mutable) borrow: OK
+Nhiều Shared (immutable) borrows: OK
+Exclusive + Shared: LỖI
+2 Exclusive: LỖI
+  Bước 5: Report Generation     Nếu có lỗi, xuất báo cáo gồm:
+Vị trí lỗi (file, dòng, cột)
+Loại lỗi (BorrowErrorKind)
+Giá trị liên quan
+Gợi ý sửa lỗiVí dụ thực tế:
+  let x = vec![1, 2, 3];    // x owned   let r1 = &x;              // r1 borrowed shared   let r2 = &x;              // OK: nhiều shared borrow   let r3 = &mut x;          // LỖI: shared + exclusive conflict   print(r1);                // LỖI: r3 đã được tạo trước
+3.5. EMSE Proof Engine chi tiết ────────────────────────────────
+EMSE Proof Engine là hệ thống chứng minh định lý tích hợp, tạo ra Safety Certificate có thể kiểm chứng bằng máy.
+3 tiêu chuẩn được chứng minh:
+  AXIOM 1: EXCLUSIVITY (Tính độc quyền)     p, v: ExclusiveBorrow(p, v) → ¬ q ≠ p: SharedBorrow(q, v)∀	∃     Nghĩa: Tại bất kỳ điểm nào, không thể vừa có mutable borrow vừa     có immutable borrow cùng lúc.
+  AXIOM 2: MOVE SEMANTICS (Ngữ nghĩa di chuyển)     p, v: Moved(v) → ¬ p: Used(p, v)∀	∃
+    Nghĩa: Sau khi một giá trị bị di chuyển, nó không thể được     sử dụng nữa.
+  AXIOM 3: LIFETIME BOUNDS (Giới hạn thời gian sống)     p, v: Borrow(p, v) → Lifetime(p)  Lifetime(v)∀	⊆     Nghĩa: Thời gian sống của một borrow không thể vượt quá     thời gian sống của owner. Cấu trúc Safety Certificate:
+  struct SafetyCertificate {       function_name: String,
+      rules: Vec<String>,        // ["AXIOM-1_EXCLUSIVITY", ...]
+      proof_tree: ProofTree,       metadata: CertificateMeta   }
+  struct ProofTree {       function_name: String,       steps: Vec<ProofStep>,
+      result: ProofResult  // ProvedSafe | ProofFailed   } Lệnh xuất chứng chỉ:
+  wclang check file.wc --explain
+Output gồm:
+Safety Certificate với danh sách axioms đã kiểm tra
+Proof tree với từng bước chứng minh
+Trạng thái: ProvedSafe hoặc ProofFailed
+PHẦN 4: TÍNH NĂNG NỔI BẬT
+────────────────────────────────────────────────────────────────────────────
+4.1. Hệ thống kiểu tự động suy luận ─────────────────────────────────────
+WClang sử dụng Hindley-Milner, cùng thuật toán mà Haskell và ML sử dụng. Người dùng không cần khai báo kiểu tường minh trong hầu hết trường hợp.
+Ví dụ:
+  // Không cần khai báo kiểu   let x = 10;              // Int   let y = 3.14;            // Float   let name = "WClang";     // String
+  // Compiler tự suy ra kiểu hàm
+  fn add(a, b) { a + b }   // fn(Int, Int) -> Int   fn first(arr) { arr[0] }  // fn(Array<T>, N) -> T
+  // Có thể khai báo tường minh khi cần   fn add_explicit(a: Int, b: Int) -> Int { a + b }
+4.2. Borrow Checker ───────────────────
+Tương tự Rust nhưng với AST-walking approach. Phát hiện 4 loại lỗi tại compile-time. Ví dụ các lỗi được phát hiện:
+  // UseAfterMove   let v = vec![1, 2];
+  let v2 = v;        // v đã di chuyển sang v2   print(v);           // LỖI: v không còn valid
+  // ConflictingBorrow
+  let r1 = &x;       // Shared borrow
+  let r2 = &mut x;   // LỖI: đang có shared borrow mà tạo exclusive   print(r1);
+  // DoubleMutableBorrow   let r1 = &mut x;
+  let r2 = &mut x;   // LỖI: 2 mutable borrow đồng thời
+4.3. Auto-Fix Engine ──────────────────── Khi gặp lỗi, WClang có thể tự động sửa nếu biết cách. Hai chế độ:
+Rule-based fix (18+ quy tắc):     wclang fix file.wc
+     Ví dụ: Thiếu import -> tự động thêm import
+             Gõ sai tên hàm -> đề xuất tên gần đúng
+LLM-powered fix:     wclang fix --ai file.wc
+     Sử dụng Groq/xAI API để sửa lỗi phức tạp.
+     Có offline fallback khi không có API key.
+4.4. Nhiều Backend ─────────────────── Một mã nguồn WClang có thể biên dịch ra nhiều nền tảng:
+Interpreter (mặc định):
+Chạy trực tiếp trên AST
+Nhanh để phát triển
+Chậm hơn native code
+JVM Bytecode:
+Biên dịch sang bytecode JVM
+Gọi được thư viện Java
+Tốc độ ngang Java
+C Code Generator:
+Sinh mã C thuần
+Biên dịch bằng GCC/Clang
+Tốc độ ngang C
+LLVM JIT (đang phát triển):
+Sinh machine code trực tiếp
+Tối ưu hóa cao
+WASM (đang phát triển):
+Chạy trong trình duyệt
+Kích thước nhỏ
+.NET CLR (đang phát triển):
+Sinh IL code
+Gọi được thư viện C#
+4.5. Computer Vision tích hợp ─────────────────────────────── Không cần OpenCV! Tất cả đều là built-in sử dụng thư viện image của Rust.
+  Đọc/ghi ảnh:     let img = img_read("photo.jpg");     img_write("out.png", processed);
+  Xử lý ảnh:     let resized = resize(img, 640, 480);     let gray = grayscale(img);     let blurred = blur(img, 5);     let edges = edge_detection(img);     let thresh = threshold(img, 128);     let cropped = crop(img, x, y, w, h);     let flipped = flip(img, horizontal: true);
+  Webcam:     let cam = webcam_stream(0);     for frame in cam.frames() {
+        let processed = edge_detection(frame);
+        show(processed);     }   Nhận diện:
+    let faces = detect_faces(img);     let objects = detect_objects(img);
+4.6. Tensor & AI ───────────────── Tính toán tensor tích hợp với autograd cho deep learning.
+  Tạo tensor:     let zeros = tensor_zeros([3, 3]);     let ones = tensor_ones([100, 100]);     let rand = tensor_rand([10, 10]);     let eye = tensor_eye(4);
+  Toán tử:     let c = a @ b;              // Matrix multiplication
+    let sum = tensor_sum(t);     let mean = tensor_mean(t);
+  Autograd:
+    x.requires_grad = true;     let y = x @ weights;
+    y.backward();     print(x.grad);
+  Layers:
+    Dense, Conv2D, MaxPool2D, AvgPool2D
+    BatchNorm, LayerNorm, Dropout
+  Activation:
+    relu, sigmoid, tanh, softmax, gelu, silu, mish
+4.7. Polyglot Engine ──────────────────── Gọi hàm từ 13 ngôn ngữ khác như gọi hàm bình thường.
+  Python:     import python:numpy as np     let arr = np.array([[1, 2], [3, 4]]);
+  C:     import c:"mylib.h" as lib     let result = lib.calculate(10);
+  Java:     import java:java.util.HashMap     let map = HashMap::new();
+  WASM:     import wasm:"module.wasm" as wasm_mod     let result = wasm_mod.add(1, 2);
+4.8. Async Runtime ─────────────────── Xây dựng trên Tokio, cùng runtime như Rust production.
+  async fn fetch(url: String) -> String {       let resp = http_get(url).await;
+      resp.body   }   fn main() {       let result = spawn(fetch("https://..."));
+      let data = result.await;
+      print(data);   }
+  // Channels
+  let (tx, rx) = channel();   spawn(|| { tx.send(42); });   let value = rx.recv();
+PHẦN 5: HỆ SINH THÁI VÀ CÔNG CỤ
+────────────────────────────────────────────────────────────────────────────
+5.1. REPL ────────── Console tương tác trực tiếp:
+  wclang repl
+  > let x = 10 + 20 * 3
+  > print(x)
+  70
+  > fn square(n: Int) -> Int { n * n }
+  > square(5)
+  25
+5.2. Formatter ────────────── Tự động định dạng code theo chuẩn:
+  wclang fmt file.wc
+5.3. Linter ──────────── Phát hiện code smell và best practices:
+  wclang lint file.wc
+5.4. AI Agent ────────────── Trợ lý AI tích hợp:
+  wclang agent "Viết hàm tính fibonacci"
+5.5. Debugger ────────────── Debug chương trình với breakpoint:
+  wclang debug file.wc
+5.6. Profiler ────────────── Đo hiệu suất chương trình:   wclang profile file.wc
+PHẦN 6: SỐ LIỆU DỰ ÁN ────────────────────────────────────────────────────────────────────────────
+  Người phát triển:        1 người (Nguyễn Minh Đức)
+  Tổng số file Rust:       ~198 files
+  Dòng code Rust:          ~15,000+ dòng
+  Ví dụ mẫu:              79 files (.wc)
+  Module chính:            24 modules
+  Hàm built-in:            150+
+  Token Lexer:             58+
+  AST Node types:          35+ statements, 40+ expressions
+  WCType variants:         24 types
+  Test cases:              127+
+  Ngôn ngữ bridge:        13
+  Backend:                 6 (3 stable, 3 WIP)
+  Cargo dependencies:      35+ crates
+  Phien ban spec:          v4.0
+  Phien ban Cargo.toml:    v0.5.0
+PHẦN 7: SO SÁNH VỚI CÁC NGÔN NGỮ KHÁC
+────────────────────────────────────────────────────────────────────────────
+                    WClang        Rust        Python       JavaScript
+  ───────────────────────────────────────────────────────────────────
+  Memory Safety      Compile-time  Compile-time  GC         GC
+  Performance        Medium        High         Low        Medium
+  Type Inference     Yes          Yes          Yes        Yes
+  Generic Types      Yes          Yes          No         Yes
+  Async Runtime      Yes          Yes          Yes        Yes
+  Built-in CV        Yes          No          No         No
+  Built-in Tensor    Yes          External     Yes        External
+  Web Server DSL     Yes          No          No         Yes
+  Multiple Backend   Yes          No          No         No
+  Polyglot           13 lang      Limited      Yes        No
+  Formal Proof       EMSE         No          No         No
+  Dev Time           Low          High        Very Low   Low
+  WClang vs Rust:
+Giống: Memory safety compile-time, ownership model, syntax
+Khác: WClang có built-in CV/Tensor/Web, Rust có ecosystem lớn hơn
+WClang có EMSE Proof Engine, Rust không có
+  WClang vs Python:
+Giống: Type inference, easy to write, REPL
+Khác: WClang compile-time safe, nhanh hơn, không GC
+PHẦN 8: HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG
+────────────────────────────────────────────────────────────────────────────
+8.1. Yêu cầu hệ thống ──────────────────────
+Rust toolchain (rustup, cargo) phiên bản 1.70+
+Hệ điều hành: Windows, macOS, Linux
+RAM: Tối thiểu 4GB, khuyến nghị 8GB+
+Disk: 500MB cho source + build
+8.2. Cài đặt ─────────────
+  # Clone repository
+  git clone https://github.com/minhducck/WClang.git
+  cd WClang
+  # Build (mặc định)   wclang build --release
+  # Build với Python bridge   wclang build --release --features python
+  # Build với tất cả bridges   wclang build --release --features polyglot
+8.3. Các lệnh sử dụng ──────────────────────
+  # Chạy chương trình   wclang run examples/demo.wc
+  # Kiểm tra kiểu   wclang check examples/demo.wc
+  # Xuất Safety Certificate   wclang check examples/demo.wc --explain
+  # Tự sửa lỗi   wclang fix examples/buggy.wc   wclang fix --ai examples/buggy.wc
+  # Chạy REPL   wclang repl
+  # Liệt kê backend   wclang list-backends
+  # Biên dịch sang JVM   wclang compile-jvm examples/demo.wc
+  # Biên dịch sang C   wclang compile-c examples/demo.wc
+  # Xuất IR (Intermediate Representation)   wclang lower examples/demo.wc
+  # Chạy test   wclang test
+8.4. Ví dụ chương trình đầu tiên ────────────────────────────────── Tạo file hello.wc:
+  func main() {       print("Hello, WClang!");       let x = 42;       let y = x * 2;       print("x =", x, "y =", y);   } Chạy:
+  wclang run hello.wc Output:
+  Hello, WClang!   x = 42 y = 84 PHẦN 9: ROADMAP PHÁT TRIỂN
+────────────────────────────────────────────────────────────────────────────
+  v0.5.0 (HIỆN TẠI) — Đã stable:      Lexer, Parser, Type Checker✅
+     Borrow Checker✅
+     Interpreter, JVM, C Backend✅
+     150+ built-in functions✅
+     Computer Vision, Async Runtime✅
+     Auto-Fix Engine (rule-based)✅      EMSE Proof Engine✅
+  v0.6.0:
+     Package Manager (NPM-style)🔄
+     Improved error messages🔄      Auto-Fix với LLM🔄
+  v0.7.0:
+     LLVM JIT Backend (hoàn chỉnh)📋      IR Optimizer📋
+  v0.8.0:
+     WASM Backend📋      Web-based editor/demo📋
+  v0.9.0:
+     GPU Acceleration (CUDA/OpenCL)📋
+     Full LSP (IntelliSense, go-to-definition)📋
+  v1.0.0:
+     Stable specification📋      Production-ready📋
+PHẦN 10: HỎI ĐÁP KỸ THUẬT
+────────────────────────────────────────────────────────────────────────────
+CÂU HỎI 1: Hệ thống kiểu hoạt động như thế nào?
+──────────────────────────────────────────────────
+WClang sử dụng Bidirectional Type Checking kết hợp Hindley-Milner Let-Polymorphism. Gồm 2 chế độ:
+Infer mode (Bottom-up): Compiler tự suy ra kiểu từ các thành phần.
+Check mode (Top-down): Compiler kiểm tra kiểu đối số có khớp tham số.
+Ví dụ:   let x = 10 + 20        // Compiler suy ra: x: Int
+  let y = x * 3.14       // Promotion tự động Int -> Float => y: Float   fn add(a, b) { a + b }  // Compiler suy ra: fn(Int, Int) -> Int
+Có 24 biến thể WCType, bao gồm kiểu cơ bản, tham chiếu, generic, tensor, function, và kiểu với lifetime. Đặc biệt có occurs-check để ngăn kiểu vô hạn như X = Vec<X>.
+CÂU HỎI 2: Borrow Checker khác gì so với Rust?
+──────────────────────────────────────────────────
+Nguyên tắc giống nhau: tại mỗi thời điểm chỉ một writer hoặc nhiều readers. Nhưng cách thức khác nhau:
+  • Rust: Borrow checker tích hợp sau phân tích lifetime, dùng     lifetime annotation (`&'a T`).   • WClang: AST-walking approach với OwnershipGraph. Mỗi borrow có     BorrowInterval với start_step và end_step.
+Đặc biệt, WClang có EMSE Proof Engine sinh Safety Certificate với 3 axioms toán học, cho phép machine-verify tính an toàn.
+CÂU HỎI 3: Interpreter có nhanh không?
+──────────────────────────────────────────────────
+Tree-Walking Interpreter tốt hơn Python một chút vì dùng direct enum matching thay vì PyObject dispatch. Tuy nhiên, nó chậm hơn C/Rust vì phải interpret từng AST node.
+Để tăng tốc, sử dụng C Code Generator hoặc JVM Backend:   wclang compile-c examples/demo.wc   wclang compile-jvm examples/demo.wc
+CÂU HỎI 4: EMSE Proof Engine có ý nghĩa gì?
+──────────────────────────────────────────────────
+EMSE Proof Engine là hệ thống chứng minh định lý tích hợp, tạo ra Safety Certificate có thể kiểm chứng bằng máy.
+Khác với Rust chỉ báo lỗi, WClang xuất proof tree như bài toán toán học, chứng minh 3 axioms:
+EXCLUSIVITY: mutable && shared = false
+MOVE SEMANTICS: moved && used = false
+LIFETIME_BOUNDS: borrow_lifetime  owner_lifetime⊆
+Lệnh xuất chứng chỉ:   wclang check file.wc --explain
+CÂU HỎI 5: Tại sao cần thêm ngôn ngữ khi đã có Rust/Python?
+────────────────────────────────────────────────── 4 lý do chính:
+Không ngôn ngữ nào gộp 7 lĩnh vực trong 1.
+Memory safety without GC: An toàn như Python nhưng không có GC overhead.
+Polyglot tự nhiên: Gọi 13 ngôn ngữ khác như gọi hàm bình thường.
+Bài học về thiết kế ngôn ngữ: Xây dựng compiler hoàn chỉnh từ đầu.
+CÂU HỎI 6: Computer Vision không cần OpenCV?
+──────────────────────────────────────────────────
+Đúng! WClang có built-in Computer Vision sử dụng thư viện image của Rust. Không cần cài đặt OpenCV, không cần Python.
+Ví dụ:   let img = img_read("photo.jpg");
+  let edges = edge_detection(resize(img, 640, 480));   img_write("out.png", edges);
+Chạy demo:   wclang run examples/webcam_demo.wc   wclang run examples/face_detection.wc CÂU HỎI 7: Async runtime có đáng tin cậy?
+──────────────────────────────────────────────────
+Có! Async runtime dựa trên Tokio, cùng runtime được dùng trong các sản phẩm Rust production như Discord, AWS, Cloudflare.
+Borrow Checker có kiểm tra AsyncBorrowEscape để đảm bảo borrow không bị "thoát" ra khỏi task.
+Ví dụ:   async fn fetch(url: String) -> String { ... }   let result = spawn(fetch("https://...")).await;
+CÂU HỎI 8: Polyglot Engine gọi 13 ngôn ngữ như thế nào?
+────────────────────────────────────────────────── Mỗi ngôn ngữ dùng cơ chế khác nhau:
+Python: PyO3 (gọi CPython interpreter trực tiếp)
+C: libffi (call C function lúc runtime)
+Java: JNI (Java Native Interface)
+WASM: wasm-bindgen
+Build để dùng:   cargo build --features       # Python   cargo build --features polyglot    # Tất cả
+================================================================================
+                              KẾT LUẬN
+================================================================================
+WClang là một dự án thử nghiệm về thiết kế ngôn ngữ lập trình, cho thấy rằng có thể xây dựng một ngôn ngữ đa paradigm gồm nhiều lĩnh vực trong khi vẫn duy trì memory safety tuyệt đối tại compile-time.
+Dự án vẫn đang trong giai đoạn phát triển (v0.5.0) và cần thêm thời gian để trở thành production-ready. Tuy nhiên, các thành phần cốt lõi đã hoạt động ổn định và có thể sử dụng cho mục đích học tập và nghiên cứu.
+Mã nguồn: github.com/minhducck/WClang
+Tài liệu: docs/SPECIFICATION.md
+================================================================================
+                           — HẾT BÁO CÁO —
+================================================================================
